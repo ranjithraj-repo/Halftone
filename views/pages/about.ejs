@@ -1,0 +1,451 @@
+<%- include('../partials/head', { styles: ["/css/styles.css","/css/about.css"] }) %>
+<body data-page="about" data-mode="hand-crafted" class="about-page">
+<%- include('../partials/page-loader', { loaderLabel: "Warming up the press" }) %>
+
+  <!-- ======================================================================
+       PRINTER (top view). The header is the printer's front edge;
+       half-A4 (A5 landscape) sheets feed out of the paper slot below it.
+       ====================================================================== -->
+  <header class="printer" id="printer">
+    <div class="printer-body">
+      <div class="printer-side printer-side-left">
+        <span class="printer-vents" aria-hidden="true"></span>
+        <div class="printer-lcd" aria-live="polite">
+          <span class="printer-led" aria-hidden="true"></span>
+          <span class="printer-lcd-text">
+            <span id="printer-status">WARMING UP</span>
+            <span id="printer-page">PAGE 01 / 13</span>
+          </span>
+        </div>
+      </div>
+
+      <a href="/" class="printer-logo" aria-label="Halftoned.in home">
+        <img src="/images/logo.svg" alt="" width="84" height="36" />
+      </a>
+
+      <div class="printer-side printer-side-right">
+        <div class="printer-ink" aria-hidden="true" title="Ink levels">
+          <span class="printer-ink-label">INK</span>
+          <span class="ink-bar ink-k"><i style="--lvl:82%"></i></span>
+          <span class="ink-bar ink-r"><i style="--lvl:64%"></i></span>
+          <span class="ink-bar ink-c"><i style="--lvl:71%"></i></span>
+          <span class="ink-bar ink-m"><i style="--lvl:58%"></i></span>
+          <span class="ink-bar ink-y"><i style="--lvl:90%"></i></span>
+        </div>
+        <button type="button" class="printer-power" id="printer-power" aria-label="Printer power button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8" /><path d="M6.3 6.8a8 8 0 1 0 11.4 0" /></svg>
+        </button>
+        <span class="printer-vents" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="printer-lip" aria-hidden="true">
+      <span class="printer-slot"><span class="printer-rollers"></span></span>
+    </div>
+  </header>
+
+  <main id="top" class="about-main">
+    <div class="print-run" id="print-run">
+      <div class="print-stage" id="print-stage">
+
+        <!-- 01 · COVER -->
+        <article class="sheet-wrap" style="--tilt:0deg;--dx:0px" aria-label="Page 1: About us">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <button type="button" class="reg-mark" id="egg-reg-mark" title="Registration mark — try clicking" aria-label="Toggle screen registration">
+              <svg width="20" height="20" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="13" cy="13" r="6.5" /><line x1="13" y1="1" x2="13" y2="25" /><line x1="1" y1="13" x2="25" y2="13" /></svg>
+            </button>
+            <div class="founder-stamp" id="founder-stamp" aria-hidden="true">
+              <span>Pressman's proof</span>
+              <strong>Choolaimedu · 1995</strong>
+              <span>Umamaheswari Prints</span>
+            </div>
+            <header class="sheet-head"><span>Halftoned.in — About Us</span><span>Pressroom Edition · 2026</span></header>
+            <div class="sheet-body spread">
+              <div class="col">
+                <p class="sheet-kicker">About Us</p>
+                <h1 class="cover-title" id="cover-title">Print, with a <em>human touch.</em></h1>
+                <div class="pill-row">
+                  <span class="pill">Umamaheswari Prints</span>
+                  <button type="button" class="pill pill-btn" id="egg-1995-badge" title="Est. 1995 — click to inspect">Est. 1995 · Choolaimedu</button>
+                </div>
+                <p class="sheet-lead">
+                  <strong>Halftoned.in</strong> is the online stationery and print store of <strong>Umamaheswari Prints</strong>, Chennai — where our story began in 1995 with a single silk screen.
+                </p>
+              </div>
+              <figure class="sheet-photo sheet-fill">
+                <img src="https://images.unsplash.com/photo-1456456496250-d5e7c0a9b44d?auto=format&fit=crop&w=900&q=80" alt="Printer holding a silk screen frame near natural window light" loading="eager" decoding="async" />
+                <figcaption>Fig. 00 · The silk screen bench</figcaption>
+              </figure>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Keep scrolling to print the next page ↓</span><span>01 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 02 · CONTENTS -->
+        <article class="sheet-wrap" style="--tilt:-0.9deg;--dx:-6px" aria-label="Page 2: Contents">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Contents</span><span>Print run · 13 sheets</span></header>
+            <div class="sheet-body">
+              <p class="sheet-kicker">Contents</p>
+              <h2 class="sheet-title">In this print run.</h2>
+              <nav class="sheet-toc sheet-fill" aria-label="Contents">
+                <ol>
+                  <li><button type="button" data-goto-page="3"><span>Where it all started · 1995</span><i></i><b>03</b></button></li>
+                  <li><button type="button" data-goto-page="4"><span>Offset &amp; in-house binding</span><i></i><b>04</b></button></li>
+                  <li><button type="button" data-goto-page="5"><span>Multicolour &amp; finishing</span><i></i><b>05</b></button></li>
+                  <li><button type="button" data-goto-page="6"><span>Why Halftoned.in exists</span><i></i><b>06</b></button></li>
+                  <li><button type="button" data-goto-page="7"><span>Two ways to enjoy print</span><i></i><b>07</b></button></li>
+                  <li><button type="button" data-goto-page="8"><span>Our first collection</span><i></i><b>08</b></button></li>
+                  <li><button type="button" data-goto-page="9"><span>Pictures from the pressroom</span><i></i><b>09</b></button></li>
+                  <li><button type="button" data-goto-page="10"><span>Pull a test sheet</span><i></i><b>10</b></button></li>
+                  <li><button type="button" data-goto-page="11"><span>Reels on Instagram</span><i></i><b>11</b></button></li>
+                  <li><button type="button" data-goto-page="12"><span>Follow the pressroom</span><i></i><b>12</b></button></li>
+                  <li><button type="button" data-goto-page="13"><span>Our promise</span><i></i><b>13</b></button></li>
+                </ol>
+              </nav>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Click any line to jump to that sheet</span><span>02 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 03 · 1995 -->
+        <article class="sheet-wrap" style="--tilt:0.7deg;--dx:8px" aria-label="Page 3: Where it all started">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 01</span><span>Where it all started</span></header>
+            <div class="sheet-body spread">
+              <div class="col">
+                <span class="big-year">1995</span>
+                <h2 class="sheet-title">Where it all started.</h2>
+                <p>Umamaheswari Prints opened in Choolaimedu, Chennai with traditional hand screen printing — visiting cards, wedding and function invitations, company letterheads, diary covers and personalised names on diaries.</p>
+                <div class="tag-row"><span>Visiting cards</span><span>Invitations</span><span>Letterheads</span><span>Diary covers</span></div>
+              </div>
+              <div class="col">
+                <figure class="sheet-photo sheet-fill">
+                  <img src="https://images.unsplash.com/photo-1777428411947-85a202ae3634?auto=format&fit=crop&w=900&q=75" alt="Close-up of traditional printing press mechanics" loading="lazy" decoding="async" />
+                  <figcaption>Fig. 01 · Where ink first met paper</figcaption>
+                </figure>
+                <p class="small">Every job taught us how board drinks ink, how pressure changes an edge, and why care at the table shows in the finished piece.</p>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Umamaheswari Prints · Est. 1995</span><span>03 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 04 · OFFSET & BINDING -->
+        <article class="sheet-wrap" style="--tilt:-0.5deg;--dx:-4px" aria-label="Page 4: Offset and binding">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 02</span><span>Growing with our customers</span></header>
+            <div class="sheet-body spread spread-flip">
+              <figure class="sheet-photo sheet-fill">
+                <img src="https://images.unsplash.com/photo-1503694978374-8a2fa686963a?auto=format&fit=crop&w=900&q=75" alt="Stacked bound books with crisp paper edges" loading="lazy" decoding="async" />
+                <figcaption>Fig. 02 · Bound in-house</figcaption>
+              </figure>
+              <div class="col">
+                <p class="sheet-kicker">2000s</p>
+                <h2 class="sheet-title">Offset &amp; in-house binding.</h2>
+                <p>As the businesses around us grew, so did our floor. We added single-colour offset printing for the books that keep offices running.</p>
+                <p>Bookbinding stayed <strong>in-house</strong> — printing, numbering, binding and trimming under one roof, so we stand behind every book we deliver.</p>
+                <div class="tag-row"><span>Invoice books</span><span>Delivery challans</span><span>Ledgers</span><span>Account books</span></div>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Printed · Bound · Delivered</span><span>04 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 05 · MULTICOLOUR -->
+        <article class="sheet-wrap" style="--tilt:1deg;--dx:6px" aria-label="Page 5: Multicolour and finishing">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 02</span><span>Growing with our customers</span></header>
+            <div class="sheet-body">
+              <div class="spread sheet-fill">
+                <div class="col">
+                  <p class="sheet-kicker">2010s</p>
+                  <h2 class="sheet-title">Multicolour &amp; finishing.</h2>
+                  <p>Clients asked for pamphlets, brochures, calendars, catalogues, greeting cards and festival wishes. For large multicolour machinery we work with trusted partners — and handle coordination, finishing and quality ourselves.</p>
+                  <p class="small">For medical and laboratory clients, we craft tabletop calendars and catalogues that representatives present to doctors.</p>
+                </div>
+                <figure class="sheet-photo">
+                  <img src="https://images.unsplash.com/photo-1581079289196-67865ea83118?auto=format&fit=crop&w=900&q=75" alt="Fan deck of colourful paper swatches" loading="lazy" decoding="async" />
+                  <figcaption>Fig. 03 · Colour matching</figcaption>
+                </figure>
+              </div>
+              <dl class="stat-strip">
+                <div><dt>Screen</dt><dd>Hand-pulled</dd></div>
+                <div><dt>Offset</dt><dd>Single colour</dd></div>
+                <div><dt>Binding</dt><dd>In-house</dd></div>
+                <div><dt>Multicolour</dt><dd>With partners</dd></div>
+              </dl>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>From one screen to a full pressroom</span><span>05 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 06 · WHY (solid black flood) -->
+        <article class="sheet-wrap" style="--tilt:-0.7deg;--dx:-8px" aria-label="Page 6: Why Halftoned.in">
+          <div class="sheet sheet-dark">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 03</span><span>Printed in solid black flood</span></header>
+            <div class="sheet-body spread">
+              <div class="col">
+                <p class="sheet-kicker">2026 · The online chapter</p>
+                <h2 class="sheet-title">Why Halftoned.in exists.</h2>
+                <p>In an age of AI visuals, laser printers and automated production, we wanted to make space for things that carry a human touch.</p>
+                <p>Screen printing is our foundation — ink pushed through a screen, colour by colour, giving bold contrast and small variations that prove a person pulled your sheet.</p>
+              </div>
+              <div class="col">
+                <blockquote class="pull-quote">“Handmade does not mean mass-made is worthless. Both have their own value.”</blockquote>
+                <figure class="sheet-photo sheet-fill">
+                  <img src="https://images.unsplash.com/photo-1543168256-4ae2229821f1?auto=format&fit=crop&w=900&q=75" alt="Minimal printed wall calendar on crisp stock" loading="lazy" decoding="async" />
+                </figure>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Halftoned.in</span><span>06 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 07 · TWO WAYS -->
+        <article class="sheet-wrap" style="--tilt:0.5deg;--dx:4px" aria-label="Page 7: Two ways to enjoy print">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 04</span><span>Two ways to enjoy print</span></header>
+            <div class="sheet-body">
+              <p class="sheet-kicker">Two print experiences</p>
+              <h2 class="sheet-title">Two ways to enjoy print. Neither compromises.</h2>
+              <div class="craft-grid sheet-fill">
+                <section class="craft-card">
+                  <span class="swatches" aria-label="Spot inks"><i style="background:#111"></i><i style="background:#D9381E"></i><i style="background:#E85D2A"></i></span>
+                  <h3>Hand Crafted</h3>
+                  <p>Screen-printed by hand in two colours — black with red or orange — on carefully selected board. Rich contrast, quiet character.</p>
+                  <a href="/shop" class="btn btn-primary btn-sm" data-set-mode-link="hand-crafted">Browse Hand Crafted →</a>
+                </section>
+                <section class="craft-card">
+                  <span class="swatches" aria-label="Full colour"><i style="background:#00AEEF"></i><i style="background:#EC008C"></i><i style="background:#FFF200"></i><i style="background:#111"></i></span>
+                  <h3>Full Colour</h3>
+                  <p>The same formats through modern multicolour printing — brighter, full-spectrum designs for colour-forward desks.</p>
+                  <a href="/shop" class="btn btn-secondary btn-sm" data-set-mode-link="tech-crafted">Browse Full Colour →</a>
+                </section>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Hand Crafted · Full Colour</span><span>07 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 08 · FIRST COLLECTION -->
+        <article class="sheet-wrap" style="--tilt:-1deg;--dx:-6px" aria-label="Page 8: Our first collection">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 04</span><span>Our first collection</span></header>
+            <div class="sheet-body spread">
+              <div class="col">
+                <p class="sheet-kicker">Launch edition</p>
+                <h2 class="sheet-title">Small, useful, considered.</h2>
+                <p>Our first launch is intentionally small — everyday stationery for desks, cubicles and walls, pulled in black with red or black with orange.</p>
+                <ul class="format-notes">
+                  <li><b>A6</b> Tabletop calendar cards</li>
+                  <li><b>A4</b> Cubicle calendars to pin or paste</li>
+                  <li><b>A3</b> Large wall calendars</li>
+                </ul>
+              </div>
+              <section class="formats sheet-fill" aria-label="Formats in actual proportion">
+                <p class="toc-title">Actual proportions</p>
+                <div class="format-row">
+                  <div class="format format-a6"><span>A6</span></div>
+                  <div class="format format-a4"><span>A4</span></div>
+                  <div class="format format-a3"><span>A3</span></div>
+                </div>
+              </section>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>More products, revealed in stages</span><span>08 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 09 · PICTURES -->
+        <article class="sheet-wrap" style="--tilt:0.4deg;--dx:5px" aria-label="Page 9: Pictures from the pressroom">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 05</span><span>Contact sheet</span></header>
+            <div class="sheet-body">
+              <div class="title-row">
+                <h2 class="sheet-title">Inside the pressroom.</h2>
+                <button type="button" class="btn btn-secondary btn-sm" id="egg-loupe-btn" aria-pressed="false">◎ Inspect halftone dots</button>
+              </div>
+              <div class="proof-gallery sheet-fill" id="proof-gallery">
+                <figure class="proof-frame span-2" tabindex="0" role="button">
+                  <img src="https://images.unsplash.com/photo-1456456496250-d5e7c0a9b44d?auto=format&fit=crop&w=700&q=75" alt="Inspecting a silk screen mesh against window light" loading="lazy" decoding="async" />
+                  <figcaption><b>01</b><span>Checking mesh against daylight</span></figcaption>
+                </figure>
+                <figure class="proof-frame" tabindex="0" role="button">
+                  <img src="https://images.unsplash.com/photo-1777428411947-85a202ae3634?auto=format&fit=crop&w=500&q=75" alt="Printing press rollers and metal plates" loading="lazy" decoding="async" />
+                  <figcaption><b>02</b><span>Rollers &amp; ink fountain</span></figcaption>
+                </figure>
+                <figure class="proof-frame" tabindex="0" role="button">
+                  <img src="https://images.unsplash.com/photo-1483546416237-76fd26bbcdd1?auto=format&fit=crop&w=500&q=75" alt="Heavy paper notebooks and stationery on a desk" loading="lazy" decoding="async" />
+                  <figcaption><b>03</b><span>Paper grain</span></figcaption>
+                </figure>
+                <figure class="proof-frame" tabindex="0" role="button">
+                  <img src="https://images.unsplash.com/photo-1581079289196-67865ea83118?auto=format&fit=crop&w=500&q=75" alt="Colour swatch fan deck" loading="lazy" decoding="async" />
+                  <figcaption><b>04</b><span>Spot colours</span></figcaption>
+                </figure>
+                <figure class="proof-frame" tabindex="0" role="button">
+                  <img src="https://images.unsplash.com/photo-1513077202514-c511b41bd4c7?auto=format&fit=crop&w=500&q=75" alt="Workspace desk with printed stationery" loading="lazy" decoding="async" />
+                  <figcaption><b>05</b><span>Made for desks</span></figcaption>
+                </figure>
+                <figure class="proof-frame span-2" tabindex="0" role="button">
+                  <img src="https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=700&q=75" alt="Flat lay of finished stationery, pens and notebooks" loading="lazy" decoding="async" />
+                  <figcaption><b>06</b><span>Finished runs, packed by hand</span></figcaption>
+                </figure>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Tap any frame to enlarge</span><span>09 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 10 · TEST SHEET -->
+        <article class="sheet-wrap" style="--tilt:-0.6deg;--dx:-5px" aria-label="Page 10: Pull a test sheet">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Interactive</span><span>Test sheet · Pass 01</span></header>
+            <div class="sheet-body spread spread-narrow">
+              <div class="col">
+                <p class="sheet-kicker">Try it yourself</p>
+                <h2 class="sheet-title">Pull a test sheet.</h2>
+                <p>In screen printing, ink only meets paper when the squeegee is pulled across the mesh. Drag the squeegee across the blank board — or press the button.</p>
+                <div class="squeegee-controls">
+                  <button type="button" class="btn btn-primary btn-sm" id="squeegee-pull-btn">Pull ink →</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="squeegee-reset-btn" hidden>Fresh sheet</button>
+                </div>
+              </div>
+              <div class="squeegee-bench sheet-fill" id="squeegee-bench" aria-label="Interactive screen print squeegee">
+                <div class="squeegee-paper-blank" aria-hidden="true">
+                  <span class="paper-stock-mark">350 GSM board · ready for pass 01</span>
+                </div>
+                <div class="squeegee-revealed">
+                  <div class="squeegee-print-art">
+                    <span class="print-art-kicker">Edition #001 · Hand-pulled in Choolaimedu</span>
+                    <p class="print-art-quote">“Someone stood at the bench for this sheet. That's the whole point.”</p>
+                    <div class="print-art-footer"><span>Umamaheswari Prints · Est. 1995</span><span class="print-art-dot" aria-hidden="true"></span><span>2-colour spot ink</span></div>
+                  </div>
+                </div>
+                <input type="range" min="0" max="100" value="0" class="squeegee-slider" id="squeegee-slider" aria-label="Pull the squeegee from left to right" />
+                <div class="squeegee-bar" aria-hidden="true"></div>
+                <span class="squeegee-handle" aria-hidden="true">Squeegee ⇄</span>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>Ink: carbon black · spot vermilion</span><span>10 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 11 · REELS -->
+        <article class="sheet-wrap" style="--tilt:0.8deg;--dx:7px" aria-label="Page 11: Reels on Instagram">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 06</span><span>Behind the scenes</span></header>
+            <div class="sheet-body">
+              <div class="title-row">
+                <h2 class="sheet-title">From the pressroom — Reels.</h2>
+                <span class="sheet-kicker">Tap to watch · opens Instagram ↗</span>
+              </div>
+              <div class="reels-grid sheet-fill" id="reels-grid"></div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>@halftoned.in</span><span>11 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 12 · FOLLOW -->
+        <article class="sheet-wrap" style="--tilt:-0.4deg;--dx:-3px" aria-label="Page 12: Follow the pressroom">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 06</span><span>On Instagram &amp; Facebook</span></header>
+            <div class="sheet-body spread">
+              <div class="col">
+                <p class="sheet-kicker">Follow along</p>
+                <h2 class="sheet-title">Follow the pressroom.</h2>
+                <ul class="share-list">
+                  <li>New products &amp; collections</li>
+                  <li>Screen-printing processes</li>
+                  <li>Works in progress</li>
+                  <li>Finished print details</li>
+                  <li>Behind the scenes with our team</li>
+                  <li>The human effort behind each piece</li>
+                </ul>
+              </div>
+              <div class="follow-big sheet-fill">
+                <span class="follow-handle">@halftoned.in</span>
+                <a href="https://instagram.com/halftoned.in" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" id="reels-follow-link">Follow on Instagram ↗</a>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>@halftoned.in</span><span>12 / 13</span></footer>
+          </div>
+        </article>
+
+        <!-- 13 · PROMISE -->
+        <article class="sheet-wrap" style="--tilt:0.6deg;--dx:4px" aria-label="Page 13: Our promise">
+          <div class="sheet">
+            <span class="crop crop-tl" aria-hidden="true"></span><span class="crop crop-tr" aria-hidden="true"></span>
+            <span class="crop crop-bl" aria-hidden="true"></span><span class="crop crop-br" aria-hidden="true"></span>
+            <header class="sheet-head"><span>Chapter 07</span><span>Our promise</span></header>
+            <div class="sheet-body">
+              <h2 class="sheet-title">Small runs. Careful hands.</h2>
+              <ol class="promise-grid sheet-fill">
+                <li><b>01</b><h3>30+ years of print</h3><p>Rooted in Umamaheswari Prints since 1995.</p></li>
+                <li><b>02</b><h3>In-house press &amp; binding</h3><p>Screen, offset and binding by our own team.</p></li>
+                <li><b>03</b><h3>Screen-print character</h3><p>Two-colour spot inks with real contrast.</p></li>
+                <li><b>04</b><h3>Modern full colour</h3><p>Bright, detailed editions for colour lovers.</p></li>
+                <li><b>05</b><h3>Concept to finishing</h3><p>Careful handling from stock to final trim.</p></li>
+                <li><b>06</b><h3>Curated, never cluttered</h3><p>A small collection, revealed in stages.</p></li>
+              </ol>
+              <div class="promise-bottom">
+                <div class="cta-row">
+                  <a href="/shop" class="btn btn-primary btn-sm">Explore the collection →</a>
+                  <a href="/" class="btn btn-secondary btn-sm">Back to home</a>
+                </div>
+                <button type="button" class="egg-counter" id="egg-counter" title="Click for a hint">
+                  <span class="egg-dot" aria-hidden="true"></span><span id="egg-counter-text">0 / 4 pressroom secrets found</span>
+                </button>
+              </div>
+            </div>
+            <footer class="sheet-foot"><span class="colour-bar" aria-hidden="true"><i></i><i></i><i></i></span><span>— End of print job —</span><span>13 / 13</span></footer>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Gallery lightbox -->
+  <div class="about-lightbox" id="about-lightbox" role="dialog" aria-modal="true" aria-label="Photograph preview" aria-hidden="true">
+    <div class="about-lightbox-shell">
+      <div class="about-lightbox-bar">
+        <span id="lightbox-meta">01 / 06</span>
+        <button type="button" class="icon-close-btn" id="lightbox-close" aria-label="Close preview">✕</button>
+      </div>
+      <div class="about-lightbox-media"><img id="lightbox-img" src="" alt="" /></div>
+      <div class="about-lightbox-foot">
+        <p id="lightbox-caption"></p>
+        <div class="about-lightbox-nav">
+          <button type="button" class="hero-arrow" id="lightbox-prev" aria-label="Previous photo">←</button>
+          <button type="button" class="hero-arrow" id="lightbox-next" aria-label="Next photo">→</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<%- include('../partials/site-footer') %>
+
+<%- include('../partials/scripts', { scripts: ["/js/app.js","/js/about.js"] }) %>

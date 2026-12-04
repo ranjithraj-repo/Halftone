@@ -1,0 +1,146 @@
+<%- include('../partials/head', { styles: ["/css/styles.css"] }) %>
+<body data-page="home" data-mode="hand-crafted">
+<%- include('../partials/page-loader') %>
+<%- include('../partials/site-header') %>
+
+  <main id="top">
+    <!-- Intro slide -->
+    <section class="hero-section" aria-label="Collection introduction">
+      <div class="container">
+        <div class="hero-banner">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <div class="hero-meta-row">
+                <span class="meta-pill" id="hero-edition-tag"></span>
+              </div>
+              <h1 class="hero-title" id="hero-title"></h1>
+              <p class="hero-desc" id="hero-desc"></p>
+              <div class="hero-actions">
+                <a href="#suggested" class="btn btn-primary" id="hero-primary-cta">Explore Collection</a>
+                <a href="#categories" class="btn btn-secondary" id="hero-secondary-cta">Browse Categories</a>
+              </div>
+              <dl class="hero-specs">
+                <div>
+                  <dt id="spec-process-label">Process</dt>
+                  <dd id="spec-process"></dd>
+                </div>
+                <div>
+                  <dt id="spec-ink-label">Ink system</dt>
+                  <dd id="spec-ink"></dd>
+                </div>
+                <div>
+                  <dt id="spec-stock-label">Stock</dt>
+                  <dd id="spec-stock"></dd>
+                </div>
+              </dl>
+            </div>
+            <div class="hero-visual" id="hero-visual"></div>
+          </div>
+        </div>
+        <div class="hero-slider-nav" id="hero-slider-nav" hidden>
+          <div class="hero-dots" id="hero-dots" role="group" aria-label="Choose banner"></div>
+          <div class="hero-slider-controls">
+            <span class="hero-counter" id="hero-counter" aria-live="polite"></span>
+            <button type="button" class="hero-arrow" id="hero-prev" aria-label="Previous banner">←</button>
+            <button type="button" class="hero-arrow" id="hero-next" aria-label="Next banner">→</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Suggested products -->
+    <section class="catalog-section" id="suggested" aria-labelledby="suggested-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker" id="suggested-kicker"></p>
+            <h2 class="section-title" id="suggested-heading">Suggested for you</h2>
+          </div>
+          <a href="/shop" class="section-link" id="suggested-view-all">View all →</a>
+        </div>
+
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+
+        <div class="view-more-row">
+          <a href="/shop" class="btn btn-primary" id="view-more-btn">View more products →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="category-section" id="categories" aria-labelledby="categories-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker" id="categories-kicker">Shop by category</p>
+            <h2 class="section-title" id="categories-heading">Categories</h2>
+          </div>
+        </div>
+        <div class="category-grid" id="category-grid"></div>
+      </div>
+    </section>
+
+    <!-- Selected customer reviews (notification cards) -->
+    <section class="home-reviews-section" id="home-reviews" aria-labelledby="home-reviews-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker" id="home-reviews-kicker">Customer impressions</p>
+            <h2 class="section-title" id="home-reviews-heading">Notes from desks across India</h2>
+          </div>
+          <span class="catalog-meta" id="home-reviews-count"></span>
+        </div>
+        <div class="review-notif-grid" id="home-reviews-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Story strip -->
+    <section class="story-section" id="about" aria-labelledby="story-heading">
+      <div class="container">
+        <div class="story-box">
+          <div class="story-media" id="story-media" hidden></div>
+          <div class="story-col-left">
+            <span class="section-kicker" id="story-kicker">Umamaheswari Prints · Choolaimedu</span>
+            <h2 class="story-title" id="story-heading">Two ways to enjoy print. Neither compromises.</h2>
+          </div>
+          <div class="story-col-right">
+            <p id="story-p1">
+              Born from over three decades of screen printing, offset work, and in-house bookbinding, <strong>Halftoned.in</strong> brings our pressroom online.
+            </p>
+            <p id="story-p2">
+              Choose <strong>Hand Crafted</strong> for tactile, high-contrast two-colour screen prints pulled by hand — or <strong>Tech Crafted</strong> for vibrant, full-colour modern editions printed with precision machinery.
+            </p>
+            <div class="story-tags" id="story-tags">
+              <span>Since 1995</span>
+              <span>In-house screen press</span>
+              <span>Small curated runs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="explainer-backdrop" id="explainer-backdrop" aria-hidden="true"></div>
+  <!-- How screen printing works: interactive modal opened from the floating chat button -->
+  <div class="explainer-slot" id="explainer-slot">
+    <div class="explainer" id="explainer" data-step="banner" aria-label="How screen printing works"></div>
+  </div>
+
+  <div class="explainer-fab-wrap" id="explainer-fab-wrap">
+    <div class="explainer-chat" id="explainer-chat" role="dialog" aria-labelledby="explainer-chat-title" hidden>
+      <p class="explainer-chat-kicker">How it's made</p>
+      <p class="explainer-chat-title" id="explainer-chat-title">Want to know how screen printing works?</p>
+      <p class="explainer-chat-caption">A 30-second interactive walkthrough.</p>
+      <div class="explainer-chat-actions">
+        <button type="button" class="btn btn-primary" id="explainer-chat-yes">Yes</button>
+        <button type="button" class="btn btn-secondary" id="explainer-chat-no">No</button>
+      </div>
+    </div>
+    <button type="button" class="explainer-fab" id="explainer-fab" aria-label="How screen printing works" aria-expanded="false" aria-controls="explainer-chat">
+      <img src="/images/logo.svg" alt="" width="40" height="17" />
+    </button>
+  </div>
+<%- include('../partials/site-footer') %>
+
+<%- include('../partials/scripts', { scripts: ["/js/app.js","/js/explainer.js"], razorpay: true }) %>

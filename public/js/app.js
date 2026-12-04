@@ -1,0 +1,1967 @@
+/* ==========================================================================
+   Halftoned.in — storefront logic (shared by /, /shop and /about)
+   Powered by HalftonedStore (store-data.js) for live CMS / Editor updates.
+   ========================================================================== */
+
+(() => {
+  'use strict';
+
+  const store = window.HalftonedStore;
+  if (!store) {
+    console.error('HalftonedStore is missing. Ensure store-data.js is loaded before app.js.');
+    return;
+  }
+
+  let DATA = store.load();
+
+  const CART_STORAGE_KEY = 'halftoned_cart_v2';
+  const CUSTOMER_STORAGE_KEY = 'halftoned_customer_v1';
+  const MODE_STORAGE_KEY = 'halftoned_mode';
+  const PAGE = document.body.dataset.page;
+
+  const esc = store.escapeHtml;
+  const formatInline = store.formatInlineText;
+  const resolveImage = (image, width = 1000) => store.resolveImageUrl(image, width);
+
+  const $ = (id) => document.getElementById(id);
+
+  function loadCustomer() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY));
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveCustomer(customer) {
+    try {
+      localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(customer));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     State
+     ------------------------------------------------------------------------ */
+  const state = {
+    mode: loadMode(),
+    category: 'all',
+    cart: loadCart(),
+    customer: loadCustomer(),
+    lastPaidOrder: null,
+    checkoutBusy: false,
+    checkoutError: '',
+    activeProduct: null,
+    selectedColorIdx: 0,
+    selectedTextureIdx: 0,
+    quantity: 1,
+    carouselIdx: 0,
+  };
+
+  /* ------------------------------------------------------------------------
+     Helpers
+     ------------------------------------------------------------------------ */
+  const categoryHref = (key) => `/shop?category=${encodeURIComponent(key)}`;
+  const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const getWhatsappNumber = () => String(DATA.settings.whatsappNumber || '').replace(/[^\d]/g, '') || '919840019950';
+  const whatsappUrl = (text) => `https://wa.me/${getWhatsappNumber()}?text=${encodeURIComponent(text)}`;
+
+  function formatWhatsappDisplay(num) {
+    if (num.length === 12 && num.startsWith('91')) {
+      return `+${num.slice(0, 2)} ${num.slice(2, 7)} ${num.slice(7)}`;
+    }
+    return `+${num}`;
+  }
+
+  function getAverageRating(reviews) {
+    if (!reviews || !reviews.length) return '5.0';
+    return (reviews.reduce((acc, r) => acc + Number(r.rating || 5), 0) / reviews.length).toFixed(1);
+  }
+
+  function renderStars(score) {
+    const full = Math.min(5, Math.max(0, Math.round(Number(score))));
+    return '★'.repeat(full) + '☆'.repeat(5 - full);
+  }
+
+  function loadMode() {
+    try {
+      const saved = localStorage.getItem(MODE_STORAGE_KEY);
+      return DATA.modes[saved] ? saved : Object.keys(DATA.modes)[0] || 'hand-crafted';
+    } catch {
+      return Object.keys(DATA.modes)[0] || 'hand-crafted';
+    }
+  }
+
+  function loadCart() {
+    try {
+      return JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCart() {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  const productsFor = (mode, category = 'all') =>
+    DATA.products.filter((p) => p.mode === mode && (category === 'all' || p.category === category));
+
+  function mediaImg(image, { eager = false, width = 1000 } = {}) {
+    const src = resolveImage(image, width);
+    if (!src) {
+      return '<div class="media-img media-img-empty" aria-hidden="true"></div>';
+    }
+    const alt = esc((image && image.alt) || '');
+    return `<img class="media-img" src="${esc(src)}" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" draggable="false" />`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Shared shell (announcement, header, overlays, footer)
+     ------------------------------------------------------------------------ */
+  function renderAnnouncement() {
+    const slot = document.querySelector('[data-shell="announcement"]');
+    if (!slot) return;
+    const ann = DATA.announcement || {};
+    if (!ann.enabled || (!ann.text && !ann.badge)) {
+      slot.innerHTML = '';
+      return;
+    }
+    const lightClass = ann.theme === 'light' ? ' is-light' : '';
+    const layoutClass = ann.layout === 'split'
+      ? ' is-split'
+      : ann.layout === 'boxed'
+        ? ' is-boxed'
+        : '';
+    const badgeHtml = ann.badge ? `<span class="announcement-badge">${esc(ann.badge)}</span>` : '';
+    const ctaHtml = ann.ctaLabel && ann.ctaHref
+      ? `<a class="announcement-cta" href="${esc(ann.ctaHref)}">${esc(ann.ctaLabel)}</a>`
+      : '';
+    slot.innerHTML = `
+      <div class="announcement-bar${lightClass}${layoutClass}" role="region" aria-label="Store announcement">
+        <div class="container announcement-bar-inner">
+          <span class="announcement-main">${badgeHtml}<span>${esc(ann.text || '')}</span></span>
+          ${ctaHtml}
+        </div>
+      </div>`;
+  }
+
+  function renderHeader() {
+    const brandName = DATA.settings.brandName || 'Halftoned.in';
+    const hc = DATA.modes['hand-crafted'] || { label: 'Hand Crafted', shortLabel: 'Hand' };
+    const tc = DATA.modes['tech-crafted'] || { label: 'Tech Crafted', shortLabel: 'Tech' };
+    const staleBackdrop = $('search-backdrop');
+    if (staleBackdrop) staleBackdrop.classList.remove('is-visible');
+    document.body.classList.remove('is-search-open');
+
+    document.querySelector('[data-shell="header"]').innerHTML = `
+      <div class="container header-inner">
+        <a href="/" class="brand-logo" aria-label="${esc(brandName)} home">
+          <img src="/images/logo.svg" alt="" class="brand-logo-mark" width="52" height="22" />
+          <span class="brand-logo-divider" aria-hidden="true"></span>
+          <span>${esc(brandName)}</span>
+        </a>
+        <div class="mode-switcher-wrap" role="tablist" aria-label="Craft mode switcher">
+          <span class="mode-switcher-thumb" aria-hidden="true"></span>
+          <button type="button" class="mode-btn" role="tab" data-mode-select="hand-crafted"><span class="mode-dot" aria-hidden="true"></span><span class="mode-label-full">${esc(hc.label)}</span><span class="mode-label-short">${esc(hc.shortLabel || 'Hand')}</span></button>
+          <button type="button" class="mode-btn" role="tab" data-mode-select="tech-crafted"><span class="mode-dot" aria-hidden="true"></span><span class="mode-label-full">${esc(tc.label)}</span><span class="mode-label-short">${esc(tc.shortLabel || 'Tech')}</span></button>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="cart-trigger search-trigger" id="search-toggle-btn" aria-label="Search products" aria-expanded="false" aria-controls="header-search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+          </button>
+          <button type="button" class="cart-trigger" id="cart-open-btn" aria-label="Open shopping cart" aria-haspopup="dialog" aria-controls="cart-overlay">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M5 7h14l-1.2 12H6.2L5 7Z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></svg>
+            <span class="cart-label">Cart</span>
+            <span class="cart-badge" id="cart-count-badge">0</span>
+          </button>
+        </div>
+      </div>
+      <div class="header-search" id="header-search" hidden>
+        <form class="header-search-form" id="header-search-form" role="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+          <input type="search" class="header-search-input" id="header-search-input" placeholder="Search calendars, planners, books…" aria-label="Search products" autocomplete="off" />
+          <button type="button" class="header-search-close" id="header-search-close" aria-label="Close search">✕</button>
+        </form>
+        <div class="header-search-results" id="header-search-results" aria-live="polite"></div>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Header search
+     ------------------------------------------------------------------------ */
+  function isSearchOpen() {
+    const panel = $('header-search');
+    return !!panel && !panel.hidden;
+  }
+
+  let searchScrollY = 0;
+
+  function getSearchBackdrop() {
+    let backdrop = $('search-backdrop');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.className = 'search-backdrop';
+      backdrop.id = 'search-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(backdrop);
+    }
+    return backdrop;
+  }
+
+  function openSearch() {
+    const panel = $('header-search');
+    if (!panel) return;
+    panel.hidden = false;
+    searchScrollY = window.scrollY;
+    $('search-toggle-btn').setAttribute('aria-expanded', 'true');
+    const backdrop = getSearchBackdrop();
+    requestAnimationFrame(() => {
+      panel.classList.add('is-open');
+      backdrop.classList.add('is-visible');
+      document.body.classList.add('is-search-open');
+    });
+    $('header-search-input').focus({ preventScroll: true });
+    renderSearchResults();
+  }
+
+  function closeSearch() {
+    const panel = $('header-search');
+    getSearchBackdrop().classList.remove('is-visible');
+    document.body.classList.remove('is-search-open');
+    if (!panel || panel.hidden) return;
+    panel.classList.remove('is-open');
+    panel.hidden = true;
+    $('header-search-input').value = '';
+    $('header-search-results').innerHTML = '';
+    const toggle = $('search-toggle-btn');
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  window.addEventListener('scroll', () => {
+    if (isSearchOpen() && Math.abs(window.scrollY - searchScrollY) > 8) closeSearch();
+  }, { passive: true });
+
+  function suggestedSearchProducts() {
+    const inMode = DATA.products.filter((p) => p.mode === state.mode);
+    return [...inMode.filter((p) => p.featured), ...inMode.filter((p) => !p.featured)];
+  }
+
+  function searchProducts(query) {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    return DATA.products
+      .filter((p) => {
+        const cat = DATA.categories[p.category];
+        const mode = DATA.modes[p.mode];
+        const haystack = [p.name, p.shortDesc, p.description, p.sku, cat && cat.label, mode && mode.label]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return terms.every((t) => haystack.includes(t));
+      })
+      .sort((a, b) => (a.mode === state.mode ? 0 : 1) - (b.mode === state.mode ? 0 : 1));
+  }
+
+  function renderSearchResults() {
+    const results = $('header-search-results');
+    const query = $('header-search-input').value.trim();
+    const matches = (query ? searchProducts(query) : suggestedSearchProducts()).slice(0, query ? 8 : 6);
+    if (!matches.length) {
+      results.innerHTML = query
+        ? `<p class="header-search-empty">No products match “${esc(query)}”.</p>`
+        : '';
+      return;
+    }
+    const heading = query
+      ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`
+      : `Suggested · ${esc((DATA.modes[state.mode] && DATA.modes[state.mode].label) || '')}`;
+    results.innerHTML = `<p class="header-search-heading">${heading}</p><ul class="header-search-list">${matches
+      .map((p) => {
+        const cat = DATA.categories[p.category];
+        const mode = DATA.modes[p.mode];
+        const img = (p.images && p.images[0]) || { id: '', alt: p.name };
+        return `
+          <li>
+            <button type="button" class="header-search-item" data-search-product-id="${esc(p.id)}">
+              <span class="header-search-thumb" aria-hidden="true">${mediaImg(img, { width: 160 })}</span>
+              <span class="header-search-info">
+                <span class="header-search-name">${esc(p.name)}</span>
+                <span class="header-search-meta">${esc(mode ? mode.label : p.mode)} · ${esc(cat ? cat.label : p.category)}</span>
+              </span>
+              <span class="header-search-arrow" aria-hidden="true">→</span>
+            </button>
+          </li>`;
+      })
+      .join('')}</ul>`;
+  }
+
+  function renderFooter() {
+    const s = DATA.settings;
+    const brandName = s.brandName || 'Halftoned.in';
+    const hcLabel = (DATA.modes['hand-crafted'] && DATA.modes['hand-crafted'].label) || 'Hand Crafted';
+    const tcLabel = (DATA.modes['tech-crafted'] && DATA.modes['tech-crafted'].label) || 'Tech Crafted';
+    const waNum = getWhatsappNumber();
+    const waHref = whatsappUrl(`Hi ${brandName}, I have a question about your stationery.`);
+
+    document.querySelector('[data-shell="footer"]').innerHTML = `
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand-col">
+            <a href="/" class="footer-logo">
+              <img src="/images/logo.svg" alt="" class="footer-logo-mark" width="60" height="26" />
+              <span class="footer-logo-divider" aria-hidden="true"></span>
+              <span>${esc(brandName)}</span>
+            </a>
+            <p class="footer-tagline">${esc(s.footerTagline || '')}</p>
+            <div class="footer-socials">
+              ${s.instagramUrl ? `<a href="${esc(s.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>` : ''}
+              ${s.facebookUrl ? `<a href="${esc(s.facebookUrl)}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
+            </div>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-heading">Shop</h3>
+            <ul class="footer-links">
+              ${Object.entries(DATA.categories).map(([key, c]) => `<li><a href="${categoryHref(key)}">${esc(c.label)}</a></li>`).join('')}
+              <li><a href="/shop">All Products</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-heading">Navigation</h3>
+            <ul class="footer-links">
+              <li><button type="button" class="footer-link-btn" data-footer-mode="hand-crafted">${esc(hcLabel)}</button></li>
+              <li><button type="button" class="footer-link-btn" data-footer-mode="tech-crafted">${esc(tcLabel)}</button></li>
+              <li><button type="button" class="footer-link-btn" data-info-modal="track">Track Order</button></li>
+              <li><a href="/#about">Our Story</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-heading">Policies</h3>
+            <ul class="footer-links">
+              <li><button type="button" class="footer-link-btn" data-info-modal="shipping">Shipping Policy</button></li>
+              <li><button type="button" class="footer-link-btn" data-info-modal="returns">Returns &amp; Refunds</button></li>
+              <li><button type="button" class="footer-link-btn" data-info-modal="privacy">Privacy Policy</button></li>
+              <li><button type="button" class="footer-link-btn" data-info-modal="terms">Terms of Service</button></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-heading">Contact</h3>
+            <ul class="footer-links">
+              ${s.addressLine1 ? `<li>${esc(s.addressLine1)}</li>` : ''}
+              ${s.addressLine2 ? `<li>${esc(s.addressLine2)}</li>` : ''}
+              <li><a id="footer-whatsapp-link" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp: ${esc(formatWhatsappDisplay(waNum))} ↗</a></li>
+              ${s.email ? `<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>` : ''}
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>${esc(s.copyrightText || '')}</span>
+          <span>${esc(s.footerCredit || '')}</span>
+        </div>
+      </div>`;
+  }
+
+  const OVERLAYS_HTML = `
+    <div class="modal-backdrop" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-product-title" aria-hidden="true">
+      <div class="modal-shell">
+        <div class="modal-topbar">
+          <div class="modal-topbar-meta"><span id="modal-mode-label"></span><span>·</span><span id="modal-sku-label"></span></div>
+          <button type="button" class="icon-close-btn" id="modal-close-btn" aria-label="Close product details"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="modal-scroll-body" id="modal-scroll-body">
+          <div class="modal-product-top">
+            <div class="carousel-wrap">
+              <div class="carousel-viewport" id="carousel-viewport">
+                <div class="carousel-track" id="carousel-track"></div>
+                <button type="button" class="carousel-nav carousel-prev" id="carousel-prev" aria-label="Previous image"><span aria-hidden="true">&#8592;</span></button>
+                <button type="button" class="carousel-nav carousel-next" id="carousel-next" aria-label="Next image"><span aria-hidden="true">&#8594;</span></button>
+                <div class="carousel-footer">
+                  <div class="carousel-dots" id="carousel-dots" role="tablist" aria-label="Product images"></div>
+                  <div class="carousel-counter" id="carousel-counter"></div>
+                </div>
+              </div>
+            </div>
+            <div class="modal-details-col">
+              <section class="detail-section detail-head">
+                <button type="button" class="rating-pill" id="jump-to-reviews-btn">
+                  <span id="modal-rating-stars"></span><span id="modal-rating-score"></span><span id="modal-review-count"></span><span aria-hidden="true">↓</span>
+                </button>
+                <h2 class="modal-product-title" id="modal-product-title"></h2>
+                <div class="modal-price-row"><span class="modal-price" id="modal-product-price"></span><span class="modal-tax-note">Incl. of all taxes</span></div>
+              </section>
+              <section class="detail-section">
+                <h3 class="detail-label">About this piece</h3>
+                <p class="modal-description" id="modal-product-desc"></p>
+              </section>
+              <section class="detail-section">
+                <h3 class="detail-label">Specifications</h3>
+                <dl class="spec-table" id="modal-specs-list"></dl>
+              </section>
+              <section class="detail-section">
+                <div class="detail-label-row"><h3 class="detail-label">Colour</h3><span class="detail-selected" id="selected-color-label"></span></div>
+                <div class="option-row" id="color-options" role="radiogroup" aria-label="Select colour"></div>
+              </section>
+              <section class="detail-section">
+                <div class="detail-label-row"><h3 class="detail-label">Texture / Paper</h3><span class="detail-selected" id="selected-texture-label"></span></div>
+                <div class="option-row" id="texture-options" role="radiogroup" aria-label="Select paper texture"></div>
+              </section>
+              <section class="detail-section">
+                <div class="detail-label-row"><h3 class="detail-label">Quantity</h3></div>
+                <div class="purchase-row">
+                  <div class="qty-stepper" aria-label="Quantity">
+                    <button type="button" class="qty-btn" id="qty-decrease" aria-label="Decrease quantity">−</button>
+                    <span class="qty-value" id="qty-value">1</span>
+                    <button type="button" class="qty-btn" id="qty-increase" aria-label="Increase quantity">+</button>
+                  </div>
+                  <button type="button" class="btn btn-primary add-to-cart-btn" id="modal-add-to-cart"><span>Add to Cart</span><span id="modal-add-price"></span></button>
+                </div>
+              </section>
+            </div>
+          </div>
+          <section class="modal-reviews-section" id="modal-reviews-section" aria-labelledby="reviews-heading">
+            <div class="reviews-header">
+              <div><span class="section-kicker">Customer impressions</span><h3 class="reviews-title" id="reviews-heading">Ratings &amp; Reviews</h3></div>
+              <div class="reviews-summary-box">
+                <div class="reviews-big-score" id="reviews-avg-big"></div>
+                <div><div class="reviews-stars" id="reviews-stars-big"></div><div class="reviews-total-label" id="reviews-total-label"></div></div>
+              </div>
+            </div>
+            <div class="reviews-list" id="reviews-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="cart-backdrop" id="cart-overlay" role="dialog" aria-modal="true" aria-labelledby="cart-heading" aria-hidden="true">
+      <div class="cart-panel">
+        <div class="cart-header">
+          <div><span class="section-kicker">Your order</span><h2 class="cart-title" id="cart-heading">Cart (<span id="cart-header-count">0</span>)</h2></div>
+          <button type="button" class="icon-close-btn" id="cart-close-btn" aria-label="Close cart"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="cart-body" id="cart-body"></div>
+        <div class="cart-footer" id="cart-footer">
+          <div class="cart-summary-rows">
+            <div class="cart-summary-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+            <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span id="cart-shipping">₹0</span></div>
+            <div class="cart-summary-row cart-summary-total"><span>Total</span><span id="cart-total">₹0</span></div>
+          </div>
+          <div class="cart-error" id="cart-checkout-error" style="margin:0 0 10px" hidden></div>
+          <button type="button" class="btn btn-primary btn-full" id="cart-proceed-btn"><span>Pay with Razorpay</span><span aria-hidden="true">→</span></button>
+          <p class="cart-checkout-note" id="cart-checkout-note">Secure automated checkout powered by Razorpay (UPI, Cards, Netbanking).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title" aria-hidden="true">
+      <div class="info-modal-shell">
+        <div class="modal-topbar">
+          <span class="modal-topbar-meta" id="info-modal-kicker"></span>
+          <button type="button" class="icon-close-btn" id="info-modal-close" aria-label="Close dialog"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="info-modal-body">
+          <h2 class="info-modal-title" id="info-modal-title"></h2>
+          <div class="info-modal-content" id="info-modal-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-hidden="true"></div>`;
+
+  function renderMaintenance() {
+    const s = DATA.settings || {};
+    const enabled = Boolean(s.maintenanceMode);
+    document.body.classList.toggle('is-maintenance', enabled);
+
+    let screen = $('maintenance-screen');
+    if (!enabled) {
+      if (screen) screen.hidden = true;
+      return;
+    }
+
+    if (!screen) {
+      screen = document.createElement('section');
+      screen.id = 'maintenance-screen';
+      screen.className = 'maintenance-screen';
+      screen.setAttribute('aria-label', 'Site under maintenance');
+      document.body.appendChild(screen);
+    }
+
+    const brandName = s.brandName || 'Halftoned.in';
+    const waHref = whatsappUrl(`Hi ${brandName}, reaching out while the site is under maintenance.`);
+    document.title = `${s.maintenanceTitle || "We'll be back soon"} — ${brandName}`;
+
+    screen.hidden = false;
+    screen.innerHTML = `
+      <div class="maintenance-card">
+        <div class="maintenance-brand">
+          <img src="/images/logo.svg" alt="" class="maintenance-brand-mark" width="52" height="22" />
+          <span class="brand-logo-divider" aria-hidden="true"></span>
+          <span class="maintenance-brand-name">${esc(brandName)}</span>
+        </div>
+        <span class="meta-pill">${esc(s.maintenanceKicker || 'Site Under Maintenance')}</span>
+        <h1 class="maintenance-title">${esc(s.maintenanceTitle || "We'll be back soon")}</h1>
+        <p class="maintenance-message">${esc(s.maintenanceMessage || 'We are currently under maintenance and will be back shortly.')}</p>
+        ${s.maintenanceEta ? `<p class="maintenance-eta">${esc(s.maintenanceEta)}</p>` : ''}
+        <div class="maintenance-actions">
+          <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Message on WhatsApp ↗</a>
+          ${s.email ? `<a href="mailto:${esc(s.email)}" class="btn btn-secondary">${esc(s.email)}</a>` : ''}
+        </div>
+      </div>`;
+  }
+
+  renderAnnouncement();
+  renderHeader();
+  document.querySelector('[data-shell="overlays"]').innerHTML = OVERLAYS_HTML;
+  renderFooter();
+
+  const els = {
+    body: document.body,
+    productGrid: $('product-grid'),
+
+    cartOverlay: $('cart-overlay'),
+    cartCloseBtn: $('cart-close-btn'),
+    cartBody: $('cart-body'),
+    cartFooter: $('cart-footer'),
+    cartSubtotal: $('cart-subtotal'),
+    cartTotal: $('cart-total'),
+    cartProceedBtn: $('cart-proceed-btn'),
+
+    modalBackdrop: $('product-modal'),
+    modalCloseBtn: $('modal-close-btn'),
+    modalScrollBody: $('modal-scroll-body'),
+    carouselViewport: $('carousel-viewport'),
+    carouselTrack: $('carousel-track'),
+    carouselDots: $('carousel-dots'),
+    carouselCounter: $('carousel-counter'),
+    colorOptions: $('color-options'),
+    textureOptions: $('texture-options'),
+    qtyValue: $('qty-value'),
+    modalAddPrice: $('modal-add-price'),
+    modalReviewsSection: $('modal-reviews-section'),
+
+    infoModal: $('info-modal'),
+    infoModalClose: $('info-modal-close'),
+    infoModalContent: $('info-modal-content'),
+    toast: $('toast'),
+  };
+
+  let toastTimer = null;
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('is-visible');
+    els.toast.setAttribute('aria-hidden', 'false');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toast.classList.remove('is-visible');
+      els.toast.setAttribute('aria-hidden', 'true');
+    }, 2400);
+  }
+
+  /* ------------------------------------------------------------------------
+     Product cards & stacking
+     ------------------------------------------------------------------------ */
+  function productCardHTML(product, index, animate) {
+    const colors = Array.isArray(product.colors) ? product.colors : [];
+    const swatches = colors
+      .map((c) => `<span class="card-swatch-dot" style="background: linear-gradient(135deg, ${esc(c.primary)} 50%, ${esc(c.accent)} 50%);" title="${esc(c.name)}"></span>`)
+      .join('');
+    const cat = DATA.categories[product.category];
+    const catLabel = cat ? cat.label : product.category;
+    const leadImg = (product.images && product.images[0]) || { id: '', alt: product.name };
+
+    return `
+      <div class="stack-item" style="--i:${index}">
+        <article class="product-card${animate ? ' is-entering' : ''}" style="--card-index:${index}" tabindex="0" role="button" data-product-id="${esc(product.id)}" aria-label="View ${esc(product.name)}, ${formatINR(product.price)}">
+          <div class="product-card-media">
+            ${mediaImg(leadImg, { eager: index < 2 })}
+            <span class="product-card-tag">${esc(catLabel)}</span>
+            <span class="product-card-rating">★ ${getAverageRating(product.reviews)}</span>
+          </div>
+          <div class="product-card-body">
+            <div class="product-card-top">
+              <h3 class="product-card-name">${esc(product.name)}</h3>
+              <span class="product-card-price">${formatINR(product.price)}</span>
+            </div>
+            <p class="product-card-desc">${esc(product.shortDesc)}</p>
+            <div class="product-card-footer">
+              <div class="card-swatches" aria-label="Available colours">${swatches}</div>
+              <span class="card-cta-label">View →</span>
+            </div>
+          </div>
+        </article>
+      </div>`;
+  }
+
+  function renderGrid(products, animate) {
+    els.productGrid.innerHTML = products.map((p, i) => productCardHTML(p, i, animate)).join('');
+    updateStack();
+  }
+
+  let stackRaf = 0;
+  function updateStack() {
+    stackRaf = 0;
+    if (!els.productGrid) return;
+    const items = els.productGrid.querySelectorAll('.stack-item');
+    items.forEach((item, i) => {
+      const next = items[i + 1];
+      let progress = 0;
+      if (next) {
+        const rect = item.getBoundingClientRect();
+        const nextTop = next.getBoundingClientRect().top;
+        progress = Math.min(1, Math.max(0, (rect.bottom - nextTop) / (rect.height || 1)));
+      }
+      item.style.setProperty('--stack-p', progress.toFixed(3));
+    });
+  }
+
+  const requestStackUpdate = () => {
+    if (!stackRaf) stackRaf = requestAnimationFrame(updateStack);
+  };
+  window.addEventListener('scroll', requestStackUpdate, { passive: true });
+  window.addEventListener('resize', requestStackUpdate);
+
+  /* ------------------------------------------------------------------------
+     Mode switching
+     ------------------------------------------------------------------------ */
+  function setMode(mode, { animate = true } = {}) {
+    if (!DATA.modes[mode]) return;
+    const changed = state.mode !== mode;
+    state.mode = mode;
+    els.body.dataset.mode = mode;
+    try {
+      localStorage.setItem(MODE_STORAGE_KEY, mode);
+    } catch {
+      /* storage unavailable */
+    }
+
+    document.querySelectorAll('[data-mode-select]').forEach((btn) => {
+      const active = btn.dataset.modeSelect === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    const shouldAnimate = animate && changed;
+    if (PAGE === 'home') renderHome(shouldAnimate);
+    if (PAGE === 'shop') renderShop(shouldAnimate);
+  }
+
+  /* ------------------------------------------------------------------------
+     Home page
+     ------------------------------------------------------------------------ */
+  function applyMeta() {
+    const s = DATA.settings;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (PAGE === 'home') {
+      if (s.homeTitle) document.title = s.homeTitle;
+      if (metaDesc && s.homeMetaDesc) metaDesc.setAttribute('content', s.homeMetaDesc);
+    } else if (PAGE === 'shop') {
+      if (metaDesc && s.shopMetaDesc) metaDesc.setAttribute('content', s.shopMetaDesc);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Hero banner slider (multiple banners per mode, auto-rotating)
+     ------------------------------------------------------------------------ */
+  const hero = { idx: 0, mode: null, timer: 0, paused: false };
+
+  const heroSlides = () => {
+    const cfg = DATA.modes[state.mode] || {};
+    return Array.isArray(cfg.slides) && cfg.slides.length ? cfg.slides : [{}];
+  };
+
+  function heroIntervalMs() {
+    const secs = Number(DATA.settings.heroIntervalSeconds);
+    return Math.max(2, Number.isFinite(secs) && secs > 0 ? secs : 6) * 1000;
+  }
+
+  function stopHeroTimer() {
+    clearTimeout(hero.timer);
+    hero.timer = 0;
+  }
+
+  function scheduleHeroTimer() {
+    stopHeroTimer();
+    const nav = $('hero-slider-nav');
+    const autoplay = DATA.settings.heroAutoplay !== false && heroSlides().length > 1;
+    if (nav) {
+      nav.style.setProperty('--hero-interval', `${heroIntervalMs()}ms`);
+      nav.classList.toggle('is-autoplay', autoplay && !hero.paused && !document.hidden);
+    }
+    if (!autoplay || hero.paused || document.hidden) return;
+    hero.timer = setTimeout(() => goToHeroSlide(hero.idx + 1, 1), heroIntervalMs());
+  }
+
+  function renderHeroSlide(direction) {
+    const cfg = DATA.modes[state.mode] || {};
+    const slides = heroSlides();
+    hero.idx = ((hero.idx % slides.length) + slides.length) % slides.length;
+    const slide = slides[hero.idx] || {};
+
+    const heroBanner = document.querySelector('.hero-banner');
+    if (heroBanner) heroBanner.dataset.layout = slide.layout || 'split-classic';
+
+    $('hero-edition-tag').textContent = slide.editionTag || '';
+    $('hero-edition-tag').hidden = !slide.editionTag;
+    $('hero-title').textContent = slide.title || '';
+    $('hero-desc').textContent = slide.desc || '';
+
+    const primaryCta = $('hero-primary-cta');
+    const secondaryCta = $('hero-secondary-cta');
+    if (primaryCta) {
+      primaryCta.textContent = slide.primaryCtaLabel || 'Explore Collection';
+      primaryCta.setAttribute('href', slide.primaryCtaHref || '#suggested');
+      primaryCta.hidden = slide.primaryCtaLabel === '';
+    }
+    if (secondaryCta) {
+      secondaryCta.textContent = slide.secondaryCtaLabel || 'Browse Categories';
+      secondaryCta.setAttribute('href', slide.secondaryCtaHref || '#categories');
+      secondaryCta.hidden = slide.secondaryCtaLabel === '';
+    }
+
+    const specs = cfg.specs || {};
+    if ($('spec-process-label')) $('spec-process-label').textContent = specs.processLabel || 'Process';
+    if ($('spec-ink-label')) $('spec-ink-label').textContent = specs.inkLabel || 'Ink system';
+    if ($('spec-stock-label')) $('spec-stock-label').textContent = specs.stockLabel || 'Stock';
+    $('spec-process').textContent = specs.process || '';
+    $('spec-ink').textContent = specs.ink || '';
+    $('spec-stock').textContent = specs.stock || '';
+
+    const heroImg = slide.hero || { id: '', alt: '', caption: '' };
+    $('hero-visual').innerHTML = `${mediaImg(heroImg, { eager: true, width: 1200 })}
+      ${heroImg.caption ? `<span class="hero-visual-caption">${esc(heroImg.caption)}</span>` : ''}`;
+
+    if (direction) {
+      const heroGrid = document.querySelector('.hero-grid');
+      heroGrid.classList.remove('slide-from-right', 'slide-from-left');
+      void heroGrid.offsetWidth;
+      heroGrid.classList.add(direction > 0 ? 'slide-from-right' : 'slide-from-left');
+    }
+
+    const nav = $('hero-slider-nav');
+    if (nav) {
+      nav.hidden = slides.length < 2;
+      $('hero-dots').innerHTML = slides
+        .map((s, i) => `<button type="button" class="hero-dot${i === hero.idx ? ' is-active' : ''}" data-hero-slide="${i}" aria-label="Show banner ${i + 1}${s.title ? `: ${esc(s.title)}` : ''}"${i === hero.idx ? ' aria-current="true"' : ''}><span class="hero-dot-fill"></span></button>`)
+        .join('');
+      $('hero-counter').textContent = `${pad2(hero.idx + 1)} / ${pad2(slides.length)}`;
+    }
+    scheduleHeroTimer();
+  }
+
+  function goToHeroSlide(idx, direction) {
+    hero.idx = idx;
+    renderHeroSlide(direction);
+  }
+
+  if (PAGE === 'home') {
+    $('hero-slider-nav').addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-hero-slide]');
+      if (dot) {
+        const next = Number(dot.dataset.heroSlide);
+        if (next !== hero.idx) goToHeroSlide(next, next > hero.idx ? 1 : -1);
+        return;
+      }
+      if (e.target.closest('#hero-prev')) goToHeroSlide(hero.idx - 1, -1);
+      if (e.target.closest('#hero-next')) goToHeroSlide(hero.idx + 1, 1);
+    });
+
+    const heroSection = document.querySelector('.hero-section');
+    const setPaused = (paused) => {
+      if (hero.paused === paused) return;
+      hero.paused = paused;
+      scheduleHeroTimer();
+    };
+    const keyboardFocusInside = () => {
+      const active = document.activeElement;
+      return heroSection.contains(active) && active.matches(':focus-visible');
+    };
+    heroSection.addEventListener('mouseenter', () => setPaused(true));
+    heroSection.addEventListener('mouseleave', () => setPaused(keyboardFocusInside()));
+    heroSection.addEventListener('focusin', () => setPaused(heroSection.matches(':hover') || keyboardFocusInside()));
+    heroSection.addEventListener('focusout', (e) => {
+      if (!heroSection.contains(e.relatedTarget)) setPaused(heroSection.matches(':hover'));
+    });
+    document.addEventListener('visibilitychange', scheduleHeroTimer);
+
+    // Swipe between banners on touch devices
+    let touchX = null;
+    const heroBannerEl = document.querySelector('.hero-banner');
+    heroBannerEl.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    heroBannerEl.addEventListener('touchend', (e) => {
+      if (touchX === null || heroSlides().length < 2) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 50) goToHeroSlide(hero.idx + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
+  function renderHome(animate) {
+    applyMeta();
+    const cfg = DATA.modes[state.mode] || {};
+    const hs = DATA.homeSections || {};
+
+    if (hero.mode !== state.mode) {
+      hero.mode = state.mode;
+      hero.idx = 0;
+    }
+    renderHeroSlide(animate ? (state.mode === 'tech-crafted' ? 1 : -1) : 0);
+
+    // Suggested: prefer explicitly featured products or lead product per category
+    const modeProducts = productsFor(state.mode);
+    const pickedIds = new Set();
+    const suggested = [];
+    Object.keys(DATA.categories).forEach((key) => {
+      const catProducts = productsFor(state.mode, key);
+      const pick = catProducts.find((p) => p.featured) || catProducts[0];
+      if (pick && !pickedIds.has(pick.id)) {
+        pickedIds.add(pick.id);
+        suggested.push(pick);
+      }
+    });
+    modeProducts.forEach((p) => {
+      if (p.featured && !pickedIds.has(p.id)) {
+        pickedIds.add(p.id);
+        suggested.push(p);
+      }
+    });
+
+    $('suggested-kicker').textContent = `Hand-picked · ${cfg.label}`;
+    if ($('suggested-heading')) $('suggested-heading').textContent = hs.suggestedHeading || 'Suggested for you';
+    if ($('suggested-view-all')) $('suggested-view-all').textContent = hs.suggestedLinkLabel || 'View all →';
+
+    renderGrid(suggested, animate);
+
+    const total = modeProducts.length;
+    $('view-more-btn').textContent = `View all ${total} ${total === 1 ? 'product' : 'products'} →`;
+
+    if ($('categories-kicker')) $('categories-kicker').textContent = hs.categoriesKicker || 'Shop by category';
+    if ($('categories-heading')) $('categories-heading').textContent = hs.categoriesHeading || 'Categories';
+
+    $('category-grid').innerHTML = Object.entries(DATA.categories)
+      .map(([key, c], index) => {
+        const count = productsFor(state.mode, key).length;
+        return `
+          <a class="category-tile${animate ? ' is-entering' : ''}" style="--card-index:${index}" href="${categoryHref(key)}">
+            <div class="category-tile-media">${mediaImg(c.image || {}, { width: 700 })}</div>
+            <div class="category-tile-body">
+              <div>
+                <h3 class="category-tile-name">${esc(c.label)}</h3>
+                <span class="category-tile-count">${pad2(count)} ${count === 1 ? 'piece' : 'pieces'}</span>
+              </div>
+              <span class="category-tile-arrow" aria-hidden="true">→</span>
+            </div>
+          </a>`;
+      })
+      .join('');
+
+    // Explainer floating button visibility
+    const explainerFab = $('explainer-fab-wrap');
+    if (explainerFab) {
+      explainerFab.hidden = DATA.settings.showExplainer === false;
+    }
+
+    // Selected homepage reviews (notification cards)
+    const homeReviewsSection = $('home-reviews');
+    const homeReviewsGrid = $('home-reviews-grid');
+    if (homeReviewsSection && homeReviewsGrid) {
+      const selectedReviews = [];
+      DATA.products.forEach((p) => {
+        (p.reviews || []).forEach((r) => {
+          if (r.featuredOnHome) {
+            selectedReviews.push({ product: p, review: r });
+          }
+        });
+      });
+
+      const showReviews = hs.showHomeReviews !== false && selectedReviews.length > 0;
+      homeReviewsSection.hidden = !showReviews;
+      if (showReviews) {
+        if ($('home-reviews-kicker')) $('home-reviews-kicker').textContent = hs.homeReviewsKicker || 'Customer impressions';
+        if ($('home-reviews-heading')) $('home-reviews-heading').textContent = hs.homeReviewsHeading || 'Notes from desks across India';
+        if ($('home-reviews-count')) {
+          $('home-reviews-count').textContent = `${pad2(selectedReviews.length)} ${selectedReviews.length === 1 ? 'review' : 'reviews'}`;
+        }
+        homeReviewsGrid.innerHTML = selectedReviews
+          .map(({ product, review }) => `
+            <article class="review-notif-card" tabindex="0" role="button" data-review-product-id="${esc(product.id)}" aria-label="Read review by ${esc(review.author)} on ${esc(product.name)}">
+              <div class="review-notif-head">
+                <span class="review-notif-app">
+                  <span class="review-notif-dot" aria-hidden="true"></span>
+                  <span class="review-notif-product">${esc(product.name)}</span>
+                </span>
+                <span class="review-notif-time">${esc(review.date || '')}</span>
+              </div>
+              <div class="review-notif-bubble">
+                <div class="review-notif-bubble-top">
+                  <span class="review-notif-author">${esc(review.author || '')}</span>
+                  <span class="review-notif-stars" aria-label="${esc(review.rating)} out of 5 stars">${renderStars(review.rating)}</span>
+                </div>
+                <p class="review-notif-quote">“${esc(review.text || '')}”</p>
+              </div>
+            </article>`)
+          .join('');
+      }
+    }
+
+    // Story section
+    const storyMedia = $('story-media');
+    if (storyMedia) {
+      const storyImg = hs.storyImage || {};
+      const hasImg = Boolean(resolveImage(storyImg, 1400));
+      storyMedia.hidden = !hasImg;
+      storyMedia.innerHTML = hasImg ? mediaImg(storyImg, { width: 1400 }) : '';
+      storyMedia.closest('.story-box').classList.toggle('has-media', hasImg);
+    }
+    if ($('story-kicker')) $('story-kicker').textContent = hs.storyKicker || '';
+    if ($('story-heading')) $('story-heading').textContent = hs.storyHeading || '';
+    if ($('story-p1')) $('story-p1').innerHTML = formatInline(hs.storyParagraph1 || '');
+    if ($('story-p2')) $('story-p2').innerHTML = formatInline(hs.storyParagraph2 || '');
+    if ($('story-tags')) {
+      $('story-tags').innerHTML = (hs.storyTags || [])
+        .filter((t) => String(t).trim())
+        .map((t) => `<span>${esc(t)}</span>`)
+        .join('');
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Shop page
+     ------------------------------------------------------------------------ */
+  function readCategoryFromUrl() {
+    const key = new URLSearchParams(window.location.search).get('category');
+    return DATA.categories[key] ? key : 'all';
+  }
+
+  function renderShop(animate) {
+    applyMeta();
+    if (state.category !== 'all' && !DATA.categories[state.category]) {
+      state.category = 'all';
+    }
+    const { category } = state;
+    const cat = DATA.categories[category];
+    const products = productsFor(state.mode, category);
+    const brandName = DATA.settings.brandName || 'Halftoned.in';
+
+    document.title = `${cat ? cat.label : 'All Products'} — ${brandName}`;
+    $('shop-kicker').textContent = `${DATA.modes[state.mode].label} edition`;
+    $('shop-title').textContent = cat ? cat.label : 'All Products';
+    $('shop-desc').textContent = cat ? cat.desc : 'Every calendar, planner, book and stationery piece in this edition.';
+    $('shop-count').textContent = `${pad2(products.length)} ${products.length === 1 ? 'object' : 'objects'}`;
+    $('breadcrumb-sep').hidden = !cat;
+    $('breadcrumb-current').textContent = cat ? cat.label : '';
+
+    const tabs = [['all', 'All'], ...Object.entries(DATA.categories).map(([k, c]) => [k, c.label])];
+    $('category-tabs').innerHTML = tabs
+      .map(([key, label]) => {
+        const count = productsFor(state.mode, key).length;
+        const href = key === 'all' ? '/shop' : categoryHref(key);
+        const active = key === category;
+        return `<a href="${href}" class="category-tab${active ? ' is-active' : ''}" data-category="${esc(key)}"${active ? ' aria-current="page"' : ''}>${esc(label)}<span>${count}</span></a>`;
+      })
+      .join('');
+
+    $('shop-empty').hidden = products.length > 0;
+    renderGrid(products, animate);
+  }
+
+  if (PAGE === 'shop') {
+    state.category = readCategoryFromUrl();
+
+    $('category-tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-category]');
+      if (!tab) return;
+      e.preventDefault();
+      if (tab.dataset.category === state.category) return;
+      state.category = tab.dataset.category;
+      history.pushState({ category: state.category }, '', tab.getAttribute('href'));
+      renderShop(true);
+    });
+
+    window.addEventListener('popstate', () => {
+      state.category = readCategoryFromUrl();
+      renderShop(true);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Product modal
+     ------------------------------------------------------------------------ */
+  function syncModalBodyHeight() {
+    if (!els.modalScrollBody) return;
+    const h = els.modalScrollBody.clientHeight;
+    if (h > 0) {
+      els.modalScrollBody.style.setProperty('--modal-body-h', `${h}px`);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (state.activeProduct) syncModalBodyHeight();
+  });
+
+  function openProductModal(productId) {
+    const product = DATA.products.find((p) => p.id === productId);
+    if (!product) return;
+
+    Object.assign(state, { activeProduct: product, selectedColorIdx: 0, selectedTextureIdx: 0, quantity: 1, carouselIdx: 0 });
+
+    const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
+    const catLabel = (DATA.categories[product.category] && DATA.categories[product.category].label) || product.category;
+
+    $('modal-mode-label').textContent = `${modeLabel} · ${catLabel}`;
+    $('modal-sku-label').textContent = product.sku || '';
+    $('modal-product-title').textContent = product.name;
+    $('modal-product-price').textContent = formatINR(product.price);
+    $('modal-product-desc').textContent = product.description || product.shortDesc || '';
+    $('modal-specs-list').innerHTML = (product.specs || [])
+      .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
+      .join('');
+
+    const reviews = Array.isArray(product.reviews) ? product.reviews : [];
+    const avg = getAverageRating(reviews);
+    $('modal-rating-stars').textContent = renderStars(avg);
+    $('modal-rating-score').textContent = avg;
+    $('modal-review-count').textContent = `(${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'})`;
+    $('reviews-avg-big').textContent = avg;
+    $('reviews-stars-big').textContent = renderStars(avg);
+    $('reviews-total-label').textContent = reviews.length
+      ? `Based on ${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`
+      : 'No customer reviews yet';
+    $('reviews-list').innerHTML = reviews.length
+      ? reviews
+        .map((r) => `
+          <article class="review-card">
+            <div class="review-card-head">
+              <div><div class="review-author">${esc(r.author)}</div><div class="review-meta">${esc(r.location)} · ${esc(r.date)}</div></div>
+              <div class="review-stars" aria-label="${esc(r.rating)} out of 5 stars">${renderStars(r.rating)}</div>
+            </div>
+            <p class="review-text">${esc(r.text)}</p>
+            ${r.variant ? `<div class="review-variant-tag">${esc(r.variant)}</div>` : ''}
+          </article>`)
+        .join('')
+      : '<p class="modal-description">Be the first to share your impression of this piece.</p>';
+
+    renderModalVariants();
+    renderCarousel();
+    updateModalPurchaseUI();
+
+    els.modalScrollBody.scrollTop = 0;
+    els.modalBackdrop.classList.add('is-open');
+    els.modalBackdrop.setAttribute('aria-hidden', 'false');
+    els.body.classList.add('no-scroll');
+    syncModalBodyHeight();
+    requestAnimationFrame(syncModalBodyHeight);
+    els.modalCloseBtn.focus({ preventScroll: true });
+  }
+
+  function closeProductModal() {
+    els.modalBackdrop.classList.remove('is-open');
+    els.modalBackdrop.setAttribute('aria-hidden', 'true');
+    els.body.classList.remove('no-scroll');
+    state.activeProduct = null;
+  }
+
+  function renderModalVariants() {
+    const product = state.activeProduct;
+    const colors = Array.isArray(product.colors) && product.colors.length
+      ? product.colors
+      : [{ name: 'Standard', primary: '#111111', accent: '#F5F3EE' }];
+    const textures = Array.isArray(product.textures) && product.textures.length
+      ? product.textures
+      : ['Standard Stock'];
+
+    if (state.selectedColorIdx >= colors.length) state.selectedColorIdx = 0;
+    if (state.selectedTextureIdx >= textures.length) state.selectedTextureIdx = 0;
+
+    els.colorOptions.innerHTML = colors
+      .map((c, idx) => `
+        <button type="button" class="option-btn${idx === state.selectedColorIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedColorIdx}" data-color-idx="${idx}">
+          <span class="swatch-pair" aria-hidden="true"><span style="background:${esc(c.primary)}"></span><span style="background:${esc(c.accent)}"></span></span>
+          <span>${esc(c.name)}</span>
+        </button>`)
+      .join('');
+
+    els.textureOptions.innerHTML = textures
+      .map((t, idx) => `<button type="button" class="option-btn${idx === state.selectedTextureIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedTextureIdx}" data-texture-idx="${idx}">${esc(t)}</button>`)
+      .join('');
+
+    $('selected-color-label').textContent = colors[state.selectedColorIdx].name;
+    $('selected-texture-label').textContent = textures[state.selectedTextureIdx];
+  }
+
+  function renderCarousel() {
+    const rawImages = Array.isArray(state.activeProduct.images) ? state.activeProduct.images : [];
+    const images = rawImages.length ? rawImages : [{ id: '', alt: state.activeProduct.name, caption: 'Preview' }];
+
+    els.carouselTrack.innerHTML = images
+      .map((image, idx) => {
+        const src = resolveImage(image, 1200);
+        const imgHtml = src
+          ? `<img src="${esc(src)}" alt="${esc(image.alt || state.activeProduct.name)}" loading="${idx === 0 ? 'eager' : 'lazy'}" decoding="async" draggable="false" />`
+          : '<div class="media-img media-img-empty" style="width:100%;height:100%"></div>';
+        return `
+          <div class="carousel-slide">
+            ${imgHtml}
+            <span class="carousel-slide-caption">${pad2(idx + 1)} · ${esc(image.caption || '')}</span>
+          </div>`;
+      })
+      .join('');
+
+    els.carouselDots.innerHTML = images
+      .map((_, idx) => `<button type="button" class="carousel-dot" role="tab" aria-label="View image ${idx + 1}" data-slide-idx="${idx}"></button>`)
+      .join('');
+
+    goToSlide(0);
+  }
+
+  const slideCount = () => {
+    if (!state.activeProduct || !Array.isArray(state.activeProduct.images) || !state.activeProduct.images.length) return 1;
+    return state.activeProduct.images.length;
+  };
+
+  function goToSlide(index) {
+    const total = slideCount();
+    state.carouselIdx = (index + total) % total;
+    els.carouselTrack.style.transform = `translate3d(-${state.carouselIdx * 100}%, 0, 0)`;
+    els.carouselCounter.textContent = `${state.carouselIdx + 1} / ${total}`;
+
+    els.carouselTrack.querySelectorAll('.carousel-slide').forEach((slide, idx) => slide.classList.toggle('is-current', idx === state.carouselIdx));
+    els.carouselDots.querySelectorAll('.carousel-dot').forEach((dot, idx) => {
+      dot.classList.toggle('is-active', idx === state.carouselIdx);
+      dot.setAttribute('aria-selected', String(idx === state.carouselIdx));
+    });
+  }
+
+  function updateModalPurchaseUI() {
+    els.qtyValue.textContent = String(state.quantity);
+    els.modalAddPrice.textContent = formatINR(state.activeProduct.price * state.quantity);
+  }
+
+  let dragStartX = 0;
+  let dragStartTime = 0;
+  let dragDeltaX = 0;
+  let isDragging = false;
+
+  els.carouselViewport.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartTime = performance.now();
+    dragDeltaX = 0;
+    els.carouselTrack.classList.add('is-dragging');
+    els.carouselViewport.setPointerCapture(e.pointerId);
+  });
+
+  els.carouselViewport.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const raw = e.clientX - dragStartX;
+    const atEdge = (state.carouselIdx === 0 && raw > 0) || (state.carouselIdx === slideCount() - 1 && raw < 0);
+    dragDeltaX = atEdge ? raw * 0.32 : raw;
+    const offsetPct = (dragDeltaX / (els.carouselViewport.clientWidth || 1)) * 100;
+    els.carouselTrack.style.transform = `translate3d(${-state.carouselIdx * 100 + offsetPct}%, 0, 0)`;
+  });
+
+  function finishDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    els.carouselTrack.classList.remove('is-dragging');
+    const velocity = Math.abs(dragDeltaX) / Math.max(1, performance.now() - dragStartTime);
+    const shouldMove = Math.abs(dragDeltaX) > 48 || (velocity > 0.35 && Math.abs(dragDeltaX) > 20);
+    const next = state.carouselIdx + (dragDeltaX < 0 ? 1 : -1);
+    goToSlide(shouldMove && next >= 0 && next < slideCount() ? next : state.carouselIdx);
+    dragDeltaX = 0;
+  }
+
+  els.carouselViewport.addEventListener('pointerup', finishDrag);
+  els.carouselViewport.addEventListener('pointercancel', finishDrag);
+
+  /* ------------------------------------------------------------------------
+     Cart & WhatsApp checkout
+     ------------------------------------------------------------------------ */
+  function addCurrentProductToCart() {
+    const product = state.activeProduct;
+    if (!product) return;
+
+    const colors = Array.isArray(product.colors) && product.colors.length ? product.colors : [{ name: 'Standard' }];
+    const textures = Array.isArray(product.textures) && product.textures.length ? product.textures : ['Standard Stock'];
+    const color = colors[state.selectedColorIdx] ? colors[state.selectedColorIdx].name : colors[0].name;
+    const texture = textures[state.selectedTextureIdx] || textures[0];
+    const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
+
+    const key = `${product.id}__${color}__${texture}`;
+    const existing = state.cart.find((item) => item.key === key);
+
+    if (existing) {
+      existing.quantity += state.quantity;
+    } else {
+      state.cart.push({ key, productId: product.id, sku: product.sku, modeLabel, name: product.name, price: product.price, color, texture, quantity: state.quantity });
+    }
+
+    saveCart();
+    updateCartBadge(true);
+    showToast(`Added ${product.name} to cart`);
+  }
+
+  function updateCartBadge(bump = false) {
+    const totalItems = state.cart.reduce((sum, item) => sum + item.quantity, 0);
+    const badge = $('cart-count-badge');
+    const headerCount = $('cart-header-count');
+    if (badge) badge.textContent = String(totalItems);
+    if (headerCount) headerCount.textContent = String(totalItems);
+    if (bump && badge) {
+      badge.classList.remove('is-bumped');
+      void badge.offsetWidth;
+      badge.classList.add('is-bumped');
+    }
+  }
+
+  function isRazorpayEnabled() {
+    return DATA.settings.razorpayEnabled !== false;
+  }
+
+  function getShippingFee() {
+    return Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
+  }
+
+  function setCheckoutError(message) {
+    state.checkoutError = message || '';
+    const errEl = $('cart-checkout-error');
+    if (errEl) {
+      errEl.textContent = state.checkoutError;
+      errEl.hidden = !state.checkoutError;
+    }
+  }
+
+  function renderCart() {
+    updateCartBadge();
+
+    if (state.lastPaidOrder && !state.cart.length) {
+      const ord = state.lastPaidOrder;
+      const c = ord.customer || {};
+      const waText = `Hi ${DATA.settings.brandName || 'Halftoned.in'}, I just paid for order ${ord.receipt} (Payment ID: ${ord.razorpay_payment_id}).`;
+      els.cartBody.innerHTML = `
+        <div class="cart-confirmed">
+          <span class="meta-pill">Payment Confirmed</span>
+          <h3 class="cart-confirmed-title">Thank you, ${esc(c.name || 'Friend')}.</h3>
+          <p class="modal-description">Your payment was verified and your order is now queued at our pressroom. A confirmation email has been sent to <strong>${esc(c.email || '')}</strong>.</p>
+          <div class="cart-confirmed-meta">
+            <div><span>Order Reference</span><strong>${esc(ord.receipt)}</strong></div>
+            <div><span>Payment ID</span><strong>${esc(ord.razorpay_payment_id)}</strong></div>
+            <div><span>Total Paid</span><strong>${formatINR(ord.total)}</strong></div>
+          </div>
+          <p class="cart-item-variants" style="margin:0">Delivering to: ${esc(c.address || '')}, ${esc(c.city || '')}, ${esc(c.state || '')} — ${esc(c.pincode || '')}</p>
+          <div class="cart-confirmed-actions">
+            <button type="button" class="btn btn-primary btn-full" id="cart-confirmed-done">Continue Shopping</button>
+            <a href="${esc(whatsappUrl(waText))}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-full">Share Note on WhatsApp ↗</a>
+          </div>
+        </div>`;
+      els.cartFooter.hidden = true;
+      return;
+    }
+
+    if (!state.cart.length) {
+      els.cartBody.innerHTML = `
+        <div class="cart-empty">
+          <h3 class="cart-empty-title">Your cart is empty.</h3>
+          <p>Explore calendars, planners, books and stationery in Hand Crafted or Tech Crafted editions.</p>
+          <a href="/shop" class="btn btn-primary">Browse all products</a>
+        </div>`;
+      els.cartFooter.hidden = true;
+      return;
+    }
+
+    els.cartFooter.hidden = false;
+    let subtotal = 0;
+
+    const itemsHtml = state.cart
+      .map((item, idx) => {
+        const lineSubtotal = item.price * item.quantity;
+        subtotal += lineSubtotal;
+        const product = DATA.products.find((p) => p.id === item.productId);
+        const thumbSrc = product && product.images && product.images[0] ? resolveImage(product.images[0], 200) : '';
+        const thumb = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
+
+        return `
+          <div class="cart-item">
+            <div class="cart-item-thumb">${thumb}</div>
+            <div class="cart-item-info">
+              <div class="cart-item-top">
+                <h3 class="cart-item-name">${esc(item.name)}</h3>
+                <button type="button" class="cart-remove-btn" data-cart-remove="${idx}" aria-label="Remove ${esc(item.name)}">Remove</button>
+              </div>
+              <div class="cart-item-variants">
+                <div>${esc(item.modeLabel)} · ${esc(item.sku)}</div>
+                <div>Colour: ${esc(item.color)}</div>
+                <div>Texture: ${esc(item.texture)}</div>
+              </div>
+              <div class="cart-item-bottom">
+                <div class="cart-mini-qty" aria-label="Adjust quantity for ${esc(item.name)}">
+                  <button type="button" data-cart-dec="${idx}" aria-label="Decrease quantity">−</button>
+                  <span>${item.quantity}</span>
+                  <button type="button" data-cart-inc="${idx}" aria-label="Increase quantity">+</button>
+                </div>
+                <span class="cart-item-subtotal">${formatINR(lineSubtotal)}</span>
+              </div>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    const rzpEnabled = isRazorpayEnabled();
+    const shipping = rzpEnabled ? getShippingFee() : 0;
+    const grandTotal = subtotal + shipping;
+    const c = state.customer || {};
+
+    const formHtml = rzpEnabled ? `
+      <section class="cart-checkout-section" aria-label="Delivery details">
+        <h3 class="cart-checkout-heading">Delivery Details</h3>
+        <div class="cart-form-grid" id="cart-customer-form">
+          <div class="cart-field is-full">
+            <label for="chk-name">Full Name *</label>
+            <input class="cart-input" id="chk-name" data-cust-field="name" value="${esc(c.name || '')}" placeholder="Your full name" autocomplete="name" required />
+          </div>
+          <div class="cart-field">
+            <label for="chk-phone">Phone / WhatsApp *</label>
+            <input class="cart-input" id="chk-phone" type="tel" data-cust-field="phone" value="${esc(c.phone || '')}" placeholder="10-digit mobile" autocomplete="tel" required />
+          </div>
+          <div class="cart-field">
+            <label for="chk-email">Email *</label>
+            <input class="cart-input" id="chk-email" type="email" data-cust-field="email" value="${esc(c.email || '')}" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+          <div class="cart-field is-full">
+            <label for="chk-address">Street Address *</label>
+            <input class="cart-input" id="chk-address" data-cust-field="address" value="${esc(c.address || '')}" placeholder="House / Flat, Street, Landmark" autocomplete="street-address" required />
+          </div>
+          <div class="cart-field">
+            <label for="chk-city">City *</label>
+            <input class="cart-input" id="chk-city" data-cust-field="city" value="${esc(c.city || '')}" placeholder="e.g. Chennai" autocomplete="address-level2" required />
+          </div>
+          <div class="cart-field">
+            <label for="chk-state">State *</label>
+            <input class="cart-input" id="chk-state" data-cust-field="state" value="${esc(c.state || '')}" placeholder="e.g. Tamil Nadu" autocomplete="address-level1" required />
+          </div>
+          <div class="cart-field">
+            <label for="chk-pincode">PIN Code *</label>
+            <input class="cart-input" id="chk-pincode" inputmode="numeric" maxlength="6" data-cust-field="pincode" value="${esc(c.pincode || '')}" placeholder="600094" autocomplete="postal-code" required />
+          </div>
+          <div class="cart-field">
+            <label for="chk-notes">Order Note (optional)</label>
+            <input class="cart-input" id="chk-notes" data-cust-field="notes" value="${esc(c.notes || '')}" placeholder="Custom text / delivery note" />
+          </div>
+        </div>
+      </section>` : '';
+
+    els.cartBody.innerHTML = itemsHtml + formHtml;
+    setCheckoutError(state.checkoutError);
+    els.cartSubtotal.textContent = formatINR(subtotal);
+    if ($('cart-shipping')) {
+      $('cart-shipping').textContent = rzpEnabled
+        ? (shipping > 0 ? formatINR(shipping) : 'Free')
+        : 'Calculated on WhatsApp';
+    }
+    els.cartTotal.textContent = formatINR(grandTotal);
+
+    els.cartProceedBtn.disabled = state.checkoutBusy;
+    if (rzpEnabled) {
+      els.cartProceedBtn.innerHTML = state.checkoutBusy
+        ? '<span>Opening Razorpay…</span>'
+        : `<span>Pay ${formatINR(grandTotal)} with Razorpay</span><span aria-hidden="true">→</span>`;
+      if ($('cart-checkout-note')) {
+        $('cart-checkout-note').textContent = 'Secure automated checkout powered by Razorpay (UPI, Cards, Netbanking).';
+      }
+    } else {
+      els.cartProceedBtn.innerHTML = '<span>Proceed via WhatsApp</span><span aria-hidden="true">↗</span>';
+      if ($('cart-checkout-note')) {
+        $('cart-checkout-note').textContent = 'Clicking Proceed sends your formatted order to our business WhatsApp to confirm and dispatch.';
+      }
+    }
+  }
+
+  function validateCustomerDetails() {
+    const c = state.customer || {};
+    const name = String(c.name || '').trim();
+    const phone = String(c.phone || '').replace(/[^\d+]/g, '');
+    const email = String(c.email || '').trim();
+    const address = String(c.address || '').trim();
+    const city = String(c.city || '').trim();
+    const stateName = String(c.state || '').trim();
+    const pincode = String(c.pincode || '').trim();
+
+    if (!name) return { ok: false, field: 'chk-name', error: 'Please enter your full name.' };
+    if (phone.replace(/\D/g, '').length < 10) return { ok: false, field: 'chk-phone', error: 'Please enter a valid 10-digit phone number.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, field: 'chk-email', error: 'Please enter a valid email address.' };
+    if (!address) return { ok: false, field: 'chk-address', error: 'Please enter your street address.' };
+    if (!city) return { ok: false, field: 'chk-city', error: 'Please enter your city.' };
+    if (!stateName) return { ok: false, field: 'chk-state', error: 'Please enter your state.' };
+    if (!/^\d{6}$/.test(pincode)) return { ok: false, field: 'chk-pincode', error: 'Please enter a valid 6-digit PIN code.' };
+
+    return {
+      ok: true,
+      customer: { name, phone, email, address, city, state: stateName, pincode, notes: String(c.notes || '').trim() },
+    };
+  }
+
+  function ensureRazorpayLoaded() {
+    if (typeof window.Razorpay === 'function') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[src*="checkout.razorpay.com"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error('Could not load Razorpay Checkout script.')), { once: true });
+        setTimeout(() => {
+          if (typeof window.Razorpay === 'function') resolve();
+          else reject(new Error('Razorpay Checkout script failed to load. Please reload and try again.'));
+        }, 4000);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Could not load Razorpay Checkout script.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function startRazorpayCheckout() {
+    if (!state.cart.length || state.checkoutBusy) return;
+    const check = validateCustomerDetails();
+    if (!check.ok) {
+      setCheckoutError(check.error);
+      showToast(check.error);
+      const badEl = $(check.field);
+      if (badEl) {
+        badEl.focus();
+        badEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      return;
+    }
+
+    setCheckoutError('');
+    state.checkoutBusy = true;
+    renderCart();
+
+    try {
+      await ensureRazorpayLoaded();
+      if (typeof window.Razorpay !== 'function') {
+        throw new Error('Razorpay checkout script failed to load. Please check your connection and reload.');
+      }
+
+      const createRes = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: state.cart.map((i) => ({
+            productId: i.productId,
+            quantity: i.quantity,
+            color: i.color,
+            texture: i.texture,
+          })),
+          customer: check.customer,
+        }),
+      });
+
+      const rawText = await createRes.text();
+      let orderPayload = null;
+      try {
+        orderPayload = JSON.parse(rawText);
+      } catch {
+        orderPayload = null;
+      }
+
+      if (!createRes.ok || !orderPayload || !orderPayload.ok) {
+        throw new Error((orderPayload && orderPayload.error) || `Checkout error (HTTP ${createRes.status}). Please try again in a moment.`);
+      }
+
+      const rzp = new window.Razorpay({
+        key: orderPayload.key_id,
+        amount: orderPayload.amount,
+        currency: orderPayload.currency || 'INR',
+        name: orderPayload.brand_name || DATA.settings.brandName || 'Halftoned.in',
+        description: `Order ${orderPayload.receipt}`,
+        order_id: orderPayload.order_id,
+        prefill: {
+          name: check.customer.name,
+          email: check.customer.email,
+          contact: check.customer.phone,
+        },
+        notes: {
+          receipt: orderPayload.receipt,
+          pincode: check.customer.pincode,
+        },
+        theme: { color: '#111111' },
+        modal: {
+          ondismiss: () => {
+            state.checkoutBusy = false;
+            setCheckoutError('Payment cancelled. You can try again anytime.');
+            renderCart();
+            showToast('Payment cancelled');
+          },
+        },
+        handler: async (paymentResp) => {
+          try {
+            const verifyRes = await fetch('/api/orders/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: paymentResp.razorpay_order_id,
+                razorpay_payment_id: paymentResp.razorpay_payment_id,
+                razorpay_signature: paymentResp.razorpay_signature,
+              }),
+            });
+            const verified = await verifyRes.json().catch(() => null);
+            if (!verifyRes.ok || !verified || !verified.ok) {
+              throw new Error((verified && verified.error) || 'Payment received, but verification failed. Please contact support with your payment ID.');
+            }
+            state.cart = [];
+            saveCart();
+            state.lastPaidOrder = verified.order;
+            state.checkoutBusy = false;
+            state.checkoutError = '';
+            renderCart();
+            showToast('Payment successful! Order confirmed.');
+          } catch (verifyErr) {
+            state.checkoutBusy = false;
+            setCheckoutError(verifyErr.message);
+            renderCart();
+          }
+        },
+      });
+
+      rzp.on('payment.failed', (resp) => {
+        state.checkoutBusy = false;
+        const desc = resp && resp.error && resp.error.description ? resp.error.description : 'Payment was not completed.';
+        setCheckoutError(desc);
+        renderCart();
+      });
+
+      rzp.open();
+    } catch (err) {
+      state.checkoutBusy = false;
+      const msg = err.message || 'Unable to start Razorpay checkout.';
+      setCheckoutError(msg);
+      renderCart();
+      showToast(msg);
+    }
+  }
+
+  function openCart() {
+    state.checkoutError = '';
+    if (state.cart.length) state.lastPaidOrder = null;
+    renderCart();
+    els.cartOverlay.classList.add('is-open');
+    els.cartOverlay.setAttribute('aria-hidden', 'false');
+    els.body.classList.add('no-scroll');
+    els.cartCloseBtn.focus({ preventScroll: true });
+  }
+
+  function closeCart() {
+    els.cartOverlay.classList.remove('is-open');
+    els.cartOverlay.setAttribute('aria-hidden', 'true');
+    els.body.classList.remove('no-scroll');
+  }
+
+  function buildWhatsAppOrderMessage() {
+    const brandName = DATA.settings.brandName || 'Halftoned.in';
+    const lines = [`Hello ${brandName}! I would like to place an order:`, ''];
+    let grandTotal = 0;
+
+    state.cart.forEach((item, index) => {
+      const subtotal = item.price * item.quantity;
+      grandTotal += subtotal;
+      lines.push(`${index + 1}. ${item.name} (${item.modeLabel})`);
+      lines.push(`   • Colour: ${item.color}`);
+      lines.push(`   • Texture: ${item.texture}`);
+      lines.push(`   • Quantity: ${item.quantity} × ${formatINR(item.price)} = ${formatINR(subtotal)}`);
+      lines.push('');
+    });
+
+    lines.push(`Order Total: ${formatINR(grandTotal)}`, '', 'Please share the shipping total and Razorpay payment link to confirm my order.');
+    return lines.join('\n');
+  }
+
+  /* ------------------------------------------------------------------------
+     Info dialog
+     ------------------------------------------------------------------------ */
+  function openInfoModal(key) {
+    const data = DATA.infoContent[key];
+    if (!data) return;
+    $('info-modal-kicker').textContent = data.kicker || '';
+    $('info-modal-title').textContent = data.title || '';
+
+    if (key === 'track') {
+      els.infoModalContent.innerHTML = `
+        <p>${formatInline(data.description || '')}</p>
+        <form class="track-form" id="track-order-form">
+          <input type="text" class="track-input" id="track-order-input" placeholder="${esc(data.placeholder || 'e.g. HT-20261204-123')}" required />
+          <button type="submit" class="btn btn-primary" id="track-submit-btn">${esc(data.buttonLabel || 'Track Order')}</button>
+        </form>
+        <div class="track-result" id="track-order-result" hidden></div>`;
+    } else if (Array.isArray(data.paragraphs)) {
+      els.infoModalContent.innerHTML = data.paragraphs
+        .filter((p) => String(p).trim())
+        .map((p) => `<p>${formatInline(p)}</p>`)
+        .join('');
+    } else {
+      els.infoModalContent.innerHTML = data.html || '';
+    }
+
+    els.infoModal.classList.add('is-open');
+    els.infoModal.setAttribute('aria-hidden', 'false');
+    els.body.classList.add('no-scroll');
+    els.infoModalClose.focus({ preventScroll: true });
+  }
+
+  function closeInfoModal() {
+    els.infoModal.classList.remove('is-open');
+    els.infoModal.setAttribute('aria-hidden', 'true');
+    els.body.classList.remove('no-scroll');
+  }
+
+  /* ------------------------------------------------------------------------
+     Delegated shell events (survive re-rendering of header/footer)
+     ------------------------------------------------------------------------ */
+  document.addEventListener('click', (e) => {
+    const modeBtn = e.target.closest('[data-mode-select]');
+    if (modeBtn) {
+      setMode(modeBtn.dataset.modeSelect);
+      return;
+    }
+
+    if (e.target.closest('#search-toggle-btn')) {
+      if (isSearchOpen()) closeSearch();
+      else openSearch();
+      return;
+    }
+
+    if (e.target.closest('#header-search-close')) {
+      closeSearch();
+      $('search-toggle-btn').focus({ preventScroll: true });
+      return;
+    }
+
+    const searchItem = e.target.closest('[data-search-product-id]');
+    if (searchItem) {
+      const productId = searchItem.dataset.searchProductId;
+      closeSearch();
+      openProductModal(productId);
+      return;
+    }
+
+    if (isSearchOpen() && !e.target.closest('#header-search')) {
+      closeSearch();
+    }
+
+    if (e.target.closest('#cart-open-btn')) {
+      openCart();
+      return;
+    }
+
+    const footerModeBtn = e.target.closest('[data-footer-mode]');
+    if (footerModeBtn) {
+      setMode(footerModeBtn.dataset.footerMode);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const infoBtn = e.target.closest('[data-info-modal]');
+    if (infoBtn) {
+      openInfoModal(infoBtn.dataset.infoModal);
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'header-search-input') renderSearchResults();
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'header-search-form') return;
+    e.preventDefault();
+    const first = document.querySelector('[data-search-product-id]');
+    if (first) first.click();
+  });
+
+  els.productGrid.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-product-id]');
+    if (card) openProductModal(card.dataset.productId);
+  });
+
+  els.productGrid.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest('[data-product-id]');
+    if (card) {
+      e.preventDefault();
+      openProductModal(card.dataset.productId);
+    }
+  });
+
+  const homeReviewsGrid = $('home-reviews-grid');
+  if (homeReviewsGrid) {
+    const openFromNotif = (card) => {
+      openProductModal(card.dataset.reviewProductId);
+      requestAnimationFrame(() => {
+        if (els.modalReviewsSection) {
+          els.modalScrollBody.scrollTo({ top: els.modalReviewsSection.offsetTop, behavior: 'smooth' });
+        }
+      });
+    };
+    homeReviewsGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-review-product-id]');
+      if (card) openFromNotif(card);
+    });
+    homeReviewsGrid.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('[data-review-product-id]');
+      if (card) {
+        e.preventDefault();
+        openFromNotif(card);
+      }
+    });
+  }
+
+  els.modalCloseBtn.addEventListener('click', closeProductModal);
+  els.modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.modalBackdrop) closeProductModal();
+  });
+
+  $('carousel-prev').addEventListener('click', () => goToSlide(state.carouselIdx - 1));
+  $('carousel-next').addEventListener('click', () => goToSlide(state.carouselIdx + 1));
+  els.carouselDots.addEventListener('click', (e) => {
+    const dot = e.target.closest('[data-slide-idx]');
+    if (dot) goToSlide(Number(dot.dataset.slideIdx));
+  });
+
+  els.colorOptions.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-color-idx]');
+    if (!btn) return;
+    state.selectedColorIdx = Number(btn.dataset.colorIdx);
+    renderModalVariants();
+  });
+
+  els.textureOptions.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-texture-idx]');
+    if (!btn) return;
+    state.selectedTextureIdx = Number(btn.dataset.textureIdx);
+    renderModalVariants();
+  });
+
+  $('qty-decrease').addEventListener('click', () => {
+    if (state.quantity > 1) {
+      state.quantity -= 1;
+      updateModalPurchaseUI();
+    }
+  });
+
+  $('qty-increase').addEventListener('click', () => {
+    if (state.quantity < 99) {
+      state.quantity += 1;
+      updateModalPurchaseUI();
+    }
+  });
+
+  $('modal-add-to-cart').addEventListener('click', addCurrentProductToCart);
+
+  $('jump-to-reviews-btn').addEventListener('click', () => {
+    els.modalScrollBody.scrollTo({ top: els.modalReviewsSection.offsetTop, behavior: 'smooth' });
+  });
+
+  els.cartCloseBtn.addEventListener('click', closeCart);
+  els.cartOverlay.addEventListener('click', (e) => {
+    if (e.target === els.cartOverlay) closeCart();
+  });
+
+  els.cartBody.addEventListener('input', (e) => {
+    const field = e.target.dataset.custField;
+    if (!field) return;
+    state.customer[field] = e.target.value;
+    saveCustomer(state.customer);
+    if (state.checkoutError) setCheckoutError('');
+  });
+
+  els.cartBody.addEventListener('click', (e) => {
+    if (e.target.closest('#cart-confirmed-done')) {
+      state.lastPaidOrder = null;
+      closeCart();
+      return;
+    }
+
+    const dec = e.target.closest('[data-cart-dec]');
+    const inc = e.target.closest('[data-cart-inc]');
+    const rem = e.target.closest('[data-cart-remove]');
+
+    if (dec) {
+      const idx = Number(dec.dataset.cartDec);
+      if (state.cart[idx].quantity > 1) state.cart[idx].quantity -= 1;
+      else state.cart.splice(idx, 1);
+    } else if (inc) {
+      state.cart[Number(inc.dataset.cartInc)].quantity += 1;
+    } else if (rem) {
+      state.cart.splice(Number(rem.dataset.cartRemove), 1);
+    } else {
+      return;
+    }
+    saveCart();
+    renderCart();
+  });
+
+  els.cartProceedBtn.addEventListener('click', () => {
+    if (!state.cart.length) return;
+    if (isRazorpayEnabled()) {
+      startRazorpayCheckout();
+    } else {
+      window.open(whatsappUrl(buildWhatsAppOrderMessage()), '_blank', 'noopener,noreferrer');
+    }
+  });
+
+  els.infoModalClose.addEventListener('click', closeInfoModal);
+  els.infoModal.addEventListener('click', (e) => {
+    if (e.target === els.infoModal) closeInfoModal();
+  });
+
+  els.infoModalContent.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'track-order-form') return;
+    e.preventDefault();
+    const ref = $('track-order-input').value.trim();
+    if (!ref) return;
+
+    const brandName = DATA.settings.brandName || 'Halftoned.in';
+    const waHref = whatsappUrl(`Hi ${brandName}, I would like to track my order: ${ref}`);
+    const resultEl = $('track-order-result');
+    const submitBtn = $('track-submit-btn');
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Checking…';
+    }
+    if (resultEl) {
+      resultEl.hidden = false;
+      resultEl.innerHTML = '<p style="margin:0">Looking up your shipment status…</p>';
+    }
+
+    try {
+      const res = await fetch(`/api/orders/track?order_id=${encodeURIComponent(ref)}`);
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload || !payload.ok || !payload.tracking) {
+        throw new Error((payload && payload.error) || 'Order reference not found.');
+      }
+
+      const t = payload.tracking;
+      const itemsLine = (t.items || []).map((i) => `${esc(i.name)} × ${i.quantity}`).join(', ');
+      const timelineHtml = (t.activities || []).length
+        ? `<ul class="track-timeline">${t.activities.map((a) => `
+            <li>
+              <div><strong>${esc(a.activity || a.status)}</strong></div>
+              <div class="track-timeline-date">${esc(a.date)}${a.location ? ` · ${esc(a.location)}` : ''}</div>
+            </li>`).join('')}</ul>`
+        : '<p style="margin:8px 0 0;font-size:13px;color:var(--ink-muted)">Courier tracking updates will appear here once dispatched.</p>';
+
+      if (resultEl) {
+        resultEl.innerHTML = `
+          <div class="track-result-head">
+            <span class="meta-pill">${esc(t.status)}</span>
+            <strong>${esc(t.receipt)}</strong>
+          </div>
+          <div class="track-meta-grid">
+            ${t.courier_name ? `<div><span>Courier</span><strong>${esc(t.courier_name)}</strong></div>` : ''}
+            ${t.awb_code ? `<div><span>AWB</span><strong>${esc(t.awb_code)}</strong></div>` : ''}
+            ${t.city ? `<div><span>Destination</span><strong>${esc(t.city)}${t.state ? `, ${esc(t.state)}` : ''}</strong></div>` : ''}
+            ${t.etd ? `<div><span>Est. Delivery</span><strong>${esc(t.etd)}</strong></div>` : ''}
+            ${itemsLine ? `<div><span>Items</span><strong>${itemsLine}</strong></div>` : ''}
+          </div>
+          ${timelineHtml}
+          <div class="track-actions">
+            ${t.track_url ? `<a href="${esc(t.track_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Live Courier Link ↗</a>` : ''}
+            <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Ask on WhatsApp ↗</a>
+          </div>`;
+      }
+    } catch (err) {
+      if (resultEl) {
+        resultEl.innerHTML = `
+          <p style="margin:0 0 10px">${esc(err.message || 'Could not fetch live tracking right now.')}</p>
+          <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Check on WhatsApp ↗</a>`;
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = (DATA.infoContent.track && DATA.infoContent.track.buttonLabel) || 'Track Order';
+      }
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (isSearchOpen()) {
+        closeSearch();
+        $('search-toggle-btn').focus({ preventScroll: true });
+      } else if (els.infoModal.classList.contains('is-open')) closeInfoModal();
+      else if (els.cartOverlay.classList.contains('is-open')) closeCart();
+      else if (els.modalBackdrop.classList.contains('is-open')) closeProductModal();
+    } else if (els.modalBackdrop.classList.contains('is-open')) {
+      if (e.key === 'ArrowLeft') goToSlide(state.carouselIdx - 1);
+      if (e.key === 'ArrowRight') goToSlide(state.carouselIdx + 1);
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     Live sync from Editor (storage events & postMessage)
+     ------------------------------------------------------------------------ */
+  function refreshFromStore(nextData) {
+    DATA = nextData ? store.normalizeData(nextData) : store.load();
+    renderAnnouncement();
+    renderHeader();
+    renderFooter();
+    setMode(DATA.modes[state.mode] ? state.mode : 'hand-crafted', { animate: false });
+    renderMaintenance();
+    updateCartBadge();
+    if (state.activeProduct) {
+      const updated = DATA.products.find((p) => p.id === state.activeProduct.id);
+      if (updated) openProductModal(updated.id);
+      else closeProductModal();
+    }
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === store.STORAGE_KEY) {
+      refreshFromStore();
+    }
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'HALFTONED_PREVIEW_DATA' && e.data.payload) {
+      refreshFromStore(e.data.payload);
+    }
+  });
+
+  const loader = $('page-loader');
+  if (loader) {
+    const start = performance.now();
+    const MIN_MS = 750;
+    let dismissed = false;
+    const hideLoader = () => {
+      if (dismissed) return;
+      dismissed = true;
+      const delay = Math.max(0, MIN_MS - (performance.now() - start));
+      setTimeout(() => {
+        loader.classList.add('is-done');
+        loader.setAttribute('aria-hidden', 'true');
+      }, delay);
+    };
+    if (document.readyState === 'complete') hideLoader();
+    else window.addEventListener('load', hideLoader, { once: true });
+    setTimeout(hideLoader, 1600);
+  }
+
+  /* ------------------------------------------------------------------------
+     Init
+     ------------------------------------------------------------------------ */
+  els.body.classList.add('is-booting');
+  setMode(state.mode, { animate: false });
+  renderMaintenance();
+  requestAnimationFrame(() => requestAnimationFrame(() => els.body.classList.remove('is-booting')));
+  updateCartBadge();
+})();

@@ -1,0 +1,10 @@
+  <script type="application/json" id="halftoned-store-data"><%- storeDataJson %></script>
+<% if (locals.razorpay) { -%>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<% } -%>
+  <script src="/js/store-core.js"></script>
+<% (locals.scripts || []).forEach(function (src) { -%>
+  <script src="<%= src %>"></script>
+<% }) -%>
+</body>
+</html>

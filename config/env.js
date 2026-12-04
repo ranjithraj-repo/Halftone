@@ -1,0 +1,89 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+export const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Server-provided env vars win over .env (same behaviour as the old PHP loader).
+dotenv.config({ path: path.join(ROOT_DIR, '.env'), quiet: true });
+
+const str = (key, fallback = '') => {
+  const val = process.env[key];
+  return val === undefined ? fallback : String(val).trim();
+};
+const bool = (key, fallback) => {
+  const val = str(key, '');
+  if (val === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(val.toLowerCase());
+};
+const num = (key, fallback) => {
+  const val = Number(str(key, ''));
+  return Number.isFinite(val) && str(key, '') !== '' ? val : fallback;
+};
+const isPlaceholder = (val) => !val || val.includes('REPLACE_WITH') || val.startsWith('<');
+
+const dataDir = path.resolve(ROOT_DIR, str('DATA_DIR', 'data'));
+
+export const config = {
+  env: str('NODE_ENV', 'development'),
+  isProd: str('NODE_ENV', 'development') === 'production',
+  port: num('PORT', 3000),
+  trustProxy: num('TRUST_PROXY', 1),
+
+  paths: {
+    root: ROOT_DIR,
+    seedStoreData: path.join(ROOT_DIR, 'data', 'store-data.json'),
+    dataDir,
+    storeData: path.join(dataDir, 'store-data.json'),
+    ordersDir: path.join(dataDir, 'orders'),
+    uploadsDir: path.join(dataDir, 'uploads'),
+    publicDir: path.join(ROOT_DIR, 'public'),
+    viewsDir: path.join(ROOT_DIR, 'views'),
+  },
+
+  admin: {
+    username: str('ADMIN_USERNAME', 'admin'),
+    password: str('ADMIN_PASSWORD'),
+    get enabled() {
+      return !isPlaceholder(this.password) && this.password.length >= 8;
+    },
+  },
+
+  razorpay: {
+    keyId: str('RAZORPAY_KEY_ID'),
+    keySecret: str('RAZORPAY_KEY_SECRET'),
+    webhookSecret: str('RAZORPAY_WEBHOOK_SECRET'),
+  },
+
+  mail: {
+    notifyTo: str('ORDER_NOTIFY_EMAIL', 'hello@halftoned.in'),
+    from: str('ORDER_FROM_EMAIL', 'orders@halftoned.in'),
+    smtp: {
+      host: str('SMTP_HOST'),
+      port: num('SMTP_PORT', 465),
+      secure: bool('SMTP_SECURE', true),
+      user: str('SMTP_USER'),
+      pass: str('SMTP_PASS'),
+    },
+    get enabled() {
+      return Boolean(this.smtp.host) && !isPlaceholder(this.smtp.user) && !isPlaceholder(this.smtp.pass);
+    },
+  },
+
+  shiprocket: {
+    enabled: bool('SHIPROCKET_ENABLED', true),
+    email: str('SHIPROCKET_API_EMAIL'),
+    password: str('SHIPROCKET_API_PASSWORD'),
+    pickupLocation: str('SHIPROCKET_PICKUP_LOCATION', 'Primary'),
+    autoAwb: bool('SHIPROCKET_AUTO_AWB', false),
+    defaults: {
+      weightKg: num('SHIPROCKET_DEFAULT_WEIGHT_KG', 0.25),
+      lengthCm: num('SHIPROCKET_DEFAULT_LENGTH_CM', 22),
+      breadthCm: num('SHIPROCKET_DEFAULT_BREADTH_CM', 16),
+      heightCm: num('SHIPROCKET_DEFAULT_HEIGHT_CM', 2),
+    },
+    get configured() {
+      return this.enabled && !isPlaceholder(this.email) && !isPlaceholder(this.password);
+    },
+  },
+};

@@ -1,0 +1,44 @@
+<%- include('../partials/head', { styles: ["/css/styles.css"] }) %>
+<body data-page="shop" data-mode="hand-crafted">
+<%- include('../partials/page-loader') %>
+<%- include('../partials/site-header') %>
+
+  <main id="top">
+    <section class="shop-head" aria-labelledby="shop-title">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/shop">Shop</a>
+          <span aria-hidden="true" id="breadcrumb-sep" hidden>/</span>
+          <span id="breadcrumb-current" aria-current="page"></span>
+        </nav>
+
+        <div class="shop-head-row">
+          <div>
+            <p class="section-kicker" id="shop-kicker"></p>
+            <h1 class="shop-title" id="shop-title">All Products</h1>
+            <p class="shop-desc" id="shop-desc"></p>
+          </div>
+          <div class="catalog-meta" id="shop-count"></div>
+        </div>
+
+        <nav class="category-tabs" id="category-tabs" aria-label="Product categories"></nav>
+      </div>
+    </section>
+
+    <section class="catalog-section shop-catalog" aria-label="Products">
+      <div class="container">
+        <div class="product-grid product-grid-shop" id="product-grid" aria-live="polite"></div>
+        <div class="shop-empty" id="shop-empty" hidden>
+          <h2>Nothing here yet.</h2>
+          <p>This category is coming soon in this edition. Try the other craft mode or browse all products.</p>
+          <a href="/shop" class="btn btn-primary">Browse all products</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<%- include('../partials/site-footer') %>
+
+<%- include('../partials/scripts', { scripts: ["/js/app.js"], razorpay: true }) %>

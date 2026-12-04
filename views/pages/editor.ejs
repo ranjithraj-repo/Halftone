@@ -1,0 +1,102 @@
+<%- include('../partials/head', { styles: ["/css/editor.css"], noindex: true }) %>
+<body>
+  <header class="ed-topbar">
+    <div class="ed-topbar-left">
+      <a href="/" class="ed-brand" title="Open storefront">
+        <img src="/images/logo.svg" alt="" class="ed-brand-mark" width="44" height="19" />
+        <span class="ed-brand-divider" aria-hidden="true"></span>
+        <span class="ed-brand-name">Halftoned.in</span>
+      </a>
+      <span class="ed-pill-tag">Storefront Editor</span>
+      <span class="ed-status-pill" id="ed-status-pill" data-state="saved">Synced</span>
+    </div>
+
+    <div class="ed-topbar-actions">
+      <label class="ed-maint-toggle" id="ed-maint-toggle" title="Put public storefront in Under Construction / Maintenance Mode">
+        <input type="checkbox" id="chk-maintenance-mode" />
+        <span class="ed-maint-switch" aria-hidden="true"></span>
+        <span class="ed-maint-text">Maintenance: <strong id="ed-maint-state">OFF</strong></span>
+      </label>
+      <button type="button" class="ed-btn ed-btn-ghost" id="btn-toggle-preview" aria-pressed="false">
+        <span>Live Preview</span>
+      </button>
+      <div class="ed-dropdown" id="ed-backup-dropdown">
+        <button type="button" class="ed-btn ed-btn-ghost" id="btn-backup-menu" aria-expanded="false">
+          Export / Reset ▾
+        </button>
+        <div class="ed-dropdown-menu" id="ed-backup-menu" hidden>
+          <button type="button" id="btn-export-json">Export JSON backup</button>
+          <button type="button" id="btn-import-json">Import JSON backup</button>
+          <hr />
+          <button type="button" class="is-danger" id="btn-reset-defaults">Discard draft (reload published version)</button>
+        </div>
+      </div>
+      <button type="button" class="ed-btn ed-btn-secondary" id="btn-save-browser" title="Save a draft in this browser only (Ctrl+S)">
+        Save Draft
+      </button>
+      <button type="button" class="ed-btn ed-btn-primary" id="btn-publish" title="Publish changes to the live website">
+        Publish to Website
+      </button>
+      <a href="/" target="_blank" rel="noopener noreferrer" class="ed-btn ed-btn-ghost">
+        View Site ↗
+      </a>
+    </div>
+  </header>
+
+  <input type="file" id="json-import-input" accept=".json,application/json" hidden />
+
+  <div class="ed-shell" id="ed-shell">
+    <aside class="ed-sidebar" aria-label="Editor sections">
+      <nav class="ed-nav" id="ed-nav">
+        <button type="button" class="ed-nav-btn is-active" data-tab="products">
+          <span class="ed-nav-label">Products</span>
+          <span class="ed-nav-count" id="nav-count-products">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="reviews">
+          <span class="ed-nav-label">Reviews</span>
+          <span class="ed-nav-count" id="nav-count-reviews">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="banners">
+          <span class="ed-nav-label">Banners &amp; Hero</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="categories">
+          <span class="ed-nav-label">Categories</span>
+          <span class="ed-nav-count" id="nav-count-categories">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="home">
+          <span class="ed-nav-label">Home &amp; Story</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="settings">
+          <span class="ed-nav-label">Store &amp; Footer</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="policies">
+          <span class="ed-nav-label">Policies &amp; Modals</span>
+        </button>
+      </nav>
+
+      <div class="ed-sidebar-note" id="ed-sidebar-note">
+        <strong>How saving works</strong>
+        <p><em>Save Draft</em> keeps your work in this browser only. <em>Publish to Website</em> makes it live for every visitor. Uploaded images are stored on the server.</p>
+      </div>
+    </aside>
+
+    <main class="ed-main" id="ed-main" tabindex="-1"></main>
+
+    <section class="ed-preview-pane" id="ed-preview-pane" hidden aria-label="Live storefront preview">
+      <div class="ed-preview-bar">
+        <div class="ed-preview-tabs">
+          <button type="button" class="ed-preview-tab is-active" data-preview-src="/">Home</button>
+          <button type="button" class="ed-preview-tab" data-preview-src="/shop">Shop</button>
+        </div>
+        <div class="ed-preview-actions">
+          <button type="button" class="ed-btn-mini" id="btn-refresh-preview">Reload</button>
+          <button type="button" class="ed-btn-mini" id="btn-close-preview">Close</button>
+        </div>
+      </div>
+      <iframe id="ed-preview-frame" title="Live storefront preview" src="about:blank"></iframe>
+    </section>
+  </div>
+
+  <div class="ed-toast" id="ed-toast" role="status" aria-live="polite" aria-hidden="true"></div>
+
+<%- include('../partials/scripts', { scripts: ["/js/editor.js"] }) %>
