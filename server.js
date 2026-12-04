@@ -57,21 +57,30 @@ app.use(pagesRouter);
 app.use(notFound);
 app.use(errorHandler);
 
-await Promise.all([
-  fs.mkdir(config.paths.ordersDir, { recursive: true }),
-  fs.mkdir(config.paths.uploadsDir, { recursive: true }),
-]);
-await getStoreData();
+async function startServer() {
+  await Promise.all([
+    fs.mkdir(config.paths.ordersDir, { recursive: true }),
+    fs.mkdir(config.paths.uploadsDir, { recursive: true }),
+  ]);
+  await getStoreData();
 
-if (!config.admin.enabled) console.warn('[editor] ADMIN_PASSWORD is not set (min 8 chars) — /editor is disabled.');
-if (!config.mail.enabled) console.warn('[mailer] SMTP is not configured — order emails will be skipped.');
+  if (!config.admin.enabled) console.warn('[editor] ADMIN_PASSWORD is not set (min 8 chars) — /editor is disabled.');
+  if (!config.mail.enabled) console.warn('[mailer] SMTP is not configured — order emails will be skipped.');
 
-const server = app.listen(config.port, () => {
-  console.log(`Halftoned.in running on http://localhost:${config.port} (${config.env})`);
+  const server = app.listen(config.port, () => {
+    console.log(`Halftoned.in running on http://localhost:${config.port} (${config.env})`);
+  });
+
+  const shutdown = () => server.close(() => process.exit(0));
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+// Hostinger's Node.js loader requires this ESM entry point. Keep async startup
+// inside a function so the module itself has no top-level await.
+startServer().catch((err) => {
+  console.error('[startup] Failed to start Halftoned.in:', err);
+  process.exitCode = 1;
 });
-
-const shutdown = () => server.close(() => process.exit(0));
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
 
 export default app;
