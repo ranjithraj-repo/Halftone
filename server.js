@@ -62,12 +62,7 @@ async function startServer() {
     fs.mkdir(config.paths.ordersDir, { recursive: true }),
     fs.mkdir(config.paths.uploadsDir, { recursive: true }),
   ]);
-  const storeData = await getStoreData();
-
-  const keyId = config.razorpay.keyId || String(storeData?.settings?.razorpayKeyId || '').trim();
-  const keyIdMode = keyId.startsWith('rzp_test_') ? 'test' : keyId.startsWith('rzp_live_') ? 'live' : 'unknown';
-  const keyIdSource = config.razorpay.keyId ? 'environment' : storeData?.settings?.razorpayKeyId ? 'store settings' : 'missing';
-  console.log(`[razorpay] credentials: key_id=${keyId || 'missing'}; key_id_mode=${keyIdMode}; key_id_source=${keyIdSource}; key_secret=${config.razorpay.keySecret || 'missing'}`);
+  await getStoreData();
 
   if (!config.admin.enabled) console.warn('[editor] ADMIN_PASSWORD is not set (min 8 chars) — /editor is disabled.');
   if (!config.mail.enabled) console.warn('[mailer] SMTP is not configured — order emails will be skipped.');
