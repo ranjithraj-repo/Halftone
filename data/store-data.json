@@ -136,6 +136,86 @@
   },
   "products": [
     {
+      "id": "hc-new-product-2",
+      "name": "New Stationery Piece",
+      "mode": "hand-crafted",
+      "price": 450,
+      "sku": "HT-HC-02",
+      "category": "calendars",
+      "badge": "Hand screen-printed",
+      "featured": false,
+      "shortDesc": "Short summary displayed on the product card.",
+      "description": "Detailed product story and print specifications displayed inside the product modal.",
+      "specs": [
+        [
+          "Size",
+          "148 × 210 mm (A5)"
+        ],
+        [
+          "Print",
+          "2-colour spot screen print"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "New stationery piece",
+          "caption": "Front view"
+        }
+      ],
+      "colors": [
+        {
+          "name": "Black + Vermilion Red",
+          "primary": "#111111",
+          "accent": "#C63626"
+        },
+        {
+          "name": "Black + Signal Orange",
+          "primary": "#111111",
+          "accent": "#D95D24"
+        }
+      ],
+      "textures": [
+        "Evolution Board 350gsm",
+        "Raw Board 320gsm"
+      ],
+      "shipping": {
+        "weightKg": 0.25,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": [
+        {
+          "author": "ranjith 2",
+          "location": "chennai",
+          "rating": 5,
+          "date": "06 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "tiger"
+        },
+        {
+          "author": "ranjith",
+          "location": "chennai",
+          "rating": 5,
+          "date": "06 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "hi"
+        },
+        {
+          "author": "kabil",
+          "location": "India",
+          "rating": 5,
+          "date": "06 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "test review"
+        }
+      ]
+    },
+    {
       "id": "tc-greeting-set",
       "name": "Festival Greeting Card Set",
       "mode": "hand-crafted",
@@ -248,5 +328,5 @@
       ]
     }
   },
-  "_savedAt": 1796401255649
+  "_savedAt": 1796496682608
 }
