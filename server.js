@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import compression from 'compression';
 import { config } from './config/env.js';
 import { getStoreData } from './services/storeData.js';
+import { assetUrl } from './services/assetVersion.js';
 import pagesRouter from './routes/pages.js';
 import apiRouter from './routes/api.js';
 import adminRouter from './routes/admin.js';
@@ -18,6 +19,7 @@ app.set('trust proxy', config.trustProxy);
 app.set('view engine', 'ejs');
 app.set('views', config.paths.viewsDir);
 app.disable('x-powered-by');
+app.locals.assetUrl = assetUrl;
 
 const razorpay = 'https://*.razorpay.com';
 app.use(
@@ -44,7 +46,16 @@ app.use(
 app.use(compression());
 app.use(morgan(config.isProd ? 'combined' : 'dev'));
 
-app.use(express.static(config.paths.publicDir, { index: false }));
+app.use(
+  express.static(config.paths.publicDir, {
+    index: false,
+    setHeaders: (res, filePath) => {
+      if (/\.(css|js)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      }
+    },
+  }),
+);
 app.use('/uploads', express.static(config.paths.uploadsDir, { index: false, maxAge: '30d', immutable: true }));
 app.get('/favicon.ico', (_req, res) => res.redirect(301, '/images/favicon.svg'));
 
