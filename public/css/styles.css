@@ -1028,6 +1028,10 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   background-color: var(--off-white);
 }
 
+.story-actions {
+  margin-top: 22px;
+}
+
 /* ==========================================================================
    Product Detail Modal
    ========================================================================== */
@@ -4793,6 +4797,18 @@ body.is-search-open .site-header .header-inner::after {
 .story-box.has-media .story-tags span {
   border-color: rgba(245, 243, 238, 0.7);
   background-color: rgba(17, 17, 17, 0.35);
+  color: var(--off-white);
+}
+
+.story-box.has-media .story-cta {
+  background-color: var(--off-white);
+  color: var(--black);
+  border-color: var(--off-white);
+}
+
+.story-box.has-media .story-cta:hover,
+.story-box.has-media .story-cta:focus-visible {
+  background-color: transparent;
   color: var(--off-white);
 }
 

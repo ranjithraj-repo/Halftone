@@ -154,6 +154,8 @@
   }
 
   function renderHeader() {
+    const headerSlot = document.querySelector('[data-shell="header"]');
+    if (!headerSlot) return;
     const brandName = DATA.settings.brandName || 'Halftoned.in';
     const hc = DATA.modes['hand-crafted'] || { label: 'Hand Crafted', shortLabel: 'Hand' };
     const tc = DATA.modes['tech-crafted'] || { label: 'Tech Crafted', shortLabel: 'Tech' };
@@ -161,7 +163,7 @@
     if (staleBackdrop) staleBackdrop.classList.remove('is-visible');
     document.body.classList.remove('is-search-open');
 
-    document.querySelector('[data-shell="header"]').innerHTML = `
+    headerSlot.innerHTML = `
       <div class="container header-inner">
         <a href="/" class="brand-logo" aria-label="${esc(brandName)} home">
           <img src="/images/logo.svg" alt="" class="brand-logo-mark" width="52" height="22" />
@@ -304,6 +306,8 @@
   }
 
   function renderFooter() {
+    const footerSlot = document.querySelector('[data-shell="footer"]');
+    if (!footerSlot) return;
     const s = DATA.settings;
     const brandName = s.brandName || 'Halftoned.in';
     const hcLabel = (DATA.modes['hand-crafted'] && DATA.modes['hand-crafted'].label) || 'Hand Crafted';
@@ -311,7 +315,7 @@
     const waNum = getWhatsappNumber();
     const waHref = whatsappUrl(`Hi ${brandName}, I have a question about your stationery.`);
 
-    document.querySelector('[data-shell="footer"]').innerHTML = `
+    footerSlot.innerHTML = `
       <div class="container">
         <div class="footer-grid">
           <div class="footer-brand-col">
@@ -339,6 +343,7 @@
               <li><button type="button" class="footer-link-btn" data-footer-mode="hand-crafted">${esc(hcLabel)}</button></li>
               <li><button type="button" class="footer-link-btn" data-footer-mode="tech-crafted">${esc(tcLabel)}</button></li>
               <li><button type="button" class="footer-link-btn" data-info-modal="track">Track Order</button></li>
+              <li><a href="/about">About Us</a></li>
               <li><a href="/#about">Our Story</a></li>
             </ul>
           </div>
@@ -518,7 +523,8 @@
 
   renderAnnouncement();
   renderHeader();
-  document.querySelector('[data-shell="overlays"]').innerHTML = OVERLAYS_HTML;
+  const overlaysSlot = document.querySelector('[data-shell="overlays"]');
+  if (overlaysSlot) overlaysSlot.innerHTML = OVERLAYS_HTML;
   renderFooter();
 
   const els = {
@@ -1665,7 +1671,11 @@
     const footerModeBtn = e.target.closest('[data-footer-mode]');
     if (footerModeBtn) {
       setMode(footerModeBtn.dataset.footerMode);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (PAGE === 'about') {
+        window.location.href = '/shop';
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
 
@@ -1686,19 +1696,21 @@
     if (first) first.click();
   });
 
-  els.productGrid.addEventListener('click', (e) => {
-    const card = e.target.closest('[data-product-id]');
-    if (card) openProductModal(card.dataset.productId);
-  });
+  if (els.productGrid) {
+    els.productGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-product-id]');
+      if (card) openProductModal(card.dataset.productId);
+    });
 
-  els.productGrid.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    const card = e.target.closest('[data-product-id]');
-    if (card) {
-      e.preventDefault();
-      openProductModal(card.dataset.productId);
-    }
-  });
+    els.productGrid.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest('[data-product-id]');
+      if (card) {
+        e.preventDefault();
+        openProductModal(card.dataset.productId);
+      }
+    });
+  }
 
   const homeReviewsGrid = $('home-reviews-grid');
   if (homeReviewsGrid) {
