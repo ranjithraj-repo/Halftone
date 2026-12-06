@@ -46,6 +46,7 @@
           ? clone(raw.categories)
           : clone(defaultData.categories),
         products: Array.isArray(raw.products) ? clone(raw.products) : clone(defaultData.products),
+        coupons: Array.isArray(raw.coupons) ? clone(raw.coupons) : clone(defaultData.coupons || []),
         infoContent: mergeSection(defaultData.infoContent, raw.infoContent),
       };
       if (!Array.isArray(data.homeSections.storyTags)) {

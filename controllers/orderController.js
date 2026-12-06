@@ -1,25 +1,27 @@
-import crypto from 'node:crypto';
 import { config } from '../config/env.js';
 import { getStoreData } from '../services/storeData.js';
 import * as razorpay from '../services/razorpay.js';
-import { saveOrder, orderExists } from '../services/orderStore.js';
+import { saveOrder, generateReceipt } from '../services/orderStore.js';
 import { markOrderPaid } from '../services/orderProcessing.js';
+import { evaluateCoupon } from '../services/couponService.js';
+import { upsertCustomerFromOrder } from '../services/crmStore.js';
 
 const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const round = (n, digits) => Number(n.toFixed(digits));
 
-async function newReceipt() {
-  for (let i = 0; i < 5; i += 1) {
-    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-    const receipt = `HT-${stamp}-${crypto.randomInt(100, 1000)}`;
-    if (!(await orderExists(receipt))) return receipt;
+/** POST /api/coupons/validate — checks a coupon code against an order subtotal. */
+export async function validateCoupon(req, res) {
+  const storeData = await getStoreData();
+  const result = evaluateCoupon(req.body.code, req.body.subtotal, storeData);
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, error: result.error });
   }
-  return `HT-${Date.now()}-${crypto.randomInt(1000, 10000)}`;
+  return res.json({ ok: true, coupon: result.coupon, discount: result.discount });
 }
 
 /** POST /api/orders — prices are recalculated from the server catalog; client prices are never trusted. */
 export async function createOrder(req, res) {
-  const { items: rawItems, customer } = req.body;
+  const { items: rawItems, customer, couponCode: rawCouponCode } = req.body;
 
   const storeData = await getStoreData();
   if (!Array.isArray(storeData?.products) || !storeData.products.length) {
@@ -34,6 +36,7 @@ export async function createOrder(req, res) {
 
   const items = [];
   let subtotal = 0;
+  let totalCost = 0;
   let totalWeight = 0;
   let maxLength = 0;
   let maxBreadth = 0;
@@ -50,7 +53,9 @@ export async function createOrder(req, res) {
     }
     const qty = item.quantity;
     const lineTotal = unitPrice * qty;
+    const unitCost = Math.max(0, Math.round(Number(prod.costPrice) || 0));
     subtotal += lineTotal;
+    totalCost += unitCost * qty;
 
     const ship = prod.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
     const w = Math.max(0.05, Number(ship.weightKg ?? d.weightKg) || d.weightKg);
@@ -72,6 +77,7 @@ export async function createOrder(req, res) {
       texture: item.texture || 'Standard Stock',
       quantity: qty,
       price: unitPrice,
+      costPrice: unitCost,
       lineTotal,
       weightKg: round(w, 3),
     });
@@ -84,14 +90,25 @@ export async function createOrder(req, res) {
     height: round(Math.max(1, Math.min(60, totalHeight)), 1),
   };
 
+  let discount = 0;
+  let couponCode = '';
+  if (String(rawCouponCode || '').trim()) {
+    const couponCheck = evaluateCoupon(rawCouponCode, subtotal, storeData);
+    if (!couponCheck.ok) {
+      return res.status(400).json({ ok: false, error: couponCheck.error });
+    }
+    discount = couponCheck.discount;
+    couponCode = couponCheck.coupon.code;
+  }
+
   const shipping = Math.max(0, Math.round(Number(storeData.settings?.shippingFee) || 0));
-  const total = subtotal + shipping;
+  const total = Math.max(0, subtotal - discount) + shipping;
   const amountPaise = total * 100;
   if (amountPaise < 100) {
     return res.status(400).json({ ok: false, error: 'Order amount must be at least ₹1 (100 paise).' });
   }
 
-  const receipt = await newReceipt();
+  const receipt = await generateReceipt();
   const rzp = await razorpay.createOrder(
     {
       amount: amountPaise,
@@ -102,28 +119,37 @@ export async function createOrder(req, res) {
         customer_phone: customer.phone,
         customer_email: customer.email,
         pincode: customer.pincode,
+        ...(couponCode ? { coupon_code: couponCode } : {}),
       },
     },
     creds,
   );
   if (!rzp.ok) return res.status(rzp.status).json({ ok: false, error: rzp.error });
 
-  await saveOrder({
+  const orderRecord = {
     receipt,
     razorpay_order_id: rzp.data.id,
     razorpay_payment_id: null,
     status: 'pending',
+    fulfillment_status: 'new',
+    source: 'storefront',
     processed: false,
     created_at: isoNow(),
     paid_at: null,
     subtotal,
+    discount,
+    coupon_code: couponCode,
     shipping,
     total,
+    cost: totalCost,
+    amount_received: 0,
     currency: 'INR',
     items,
     package: pkg,
     customer,
-  });
+  };
+  await saveOrder(orderRecord);
+  await upsertCustomerFromOrder(orderRecord).catch((err) => console.error('[crm] customer upsert failed:', err.message));
 
   return res.json({
     ok: true,
@@ -133,6 +159,8 @@ export async function createOrder(req, res) {
     currency: 'INR',
     receipt,
     subtotal,
+    discount,
+    coupon_code: couponCode,
     shipping,
     total,
     brand_name: String(storeData.settings?.brandName || 'Halftoned.in'),

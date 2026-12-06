@@ -1,6 +1,7 @@
 import { findByRazorpayOrderId, saveOrder, appendOrderCsv } from './orderStore.js';
 import { createShipment } from './shiprocket.js';
 import { sendOrderEmails } from './mailer.js';
+import { upsertCustomerFromOrder } from './crmStore.js';
 
 const locks = new Map();
 
@@ -22,6 +23,12 @@ export function markOrderPaid(razorpayOrderId, paymentId, verifiedVia, storeData
 
     const alreadyProcessed = Boolean(order.processed);
     order.status = 'paid';
+    if (!order.fulfillment_status || order.fulfillment_status === 'new') {
+      order.fulfillment_status = 'confirmed';
+    }
+    if (order.amount_received === undefined || order.amount_received === null || Number(order.amount_received) === 0) {
+      order.amount_received = Number(order.total) || 0;
+    }
     order.razorpay_payment_id = paymentId;
     if (!order.paid_at) order.paid_at = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     order.verified_via = verifiedVia;
@@ -36,6 +43,7 @@ export function markOrderPaid(razorpayOrderId, paymentId, verifiedVia, storeData
     }
 
     await saveOrder(order);
+    await upsertCustomerFromOrder(order).catch((err) => console.error('[crm] customer upsert failed:', err.message));
 
     if (!alreadyProcessed) {
       await appendOrderCsv(order);

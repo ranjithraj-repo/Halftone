@@ -4,10 +4,31 @@ import { adminAuth } from '../middleware/adminAuth.js';
 import { adminLimiter } from '../middleware/rateLimits.js';
 import { validate, verboseValidation } from '../middleware/validate.js';
 import { storeDataSchema } from '../schemas/storeData.js';
+import {
+  createManualOrderSchema,
+  updateOmsOrderSchema,
+  crmCustomerSchema,
+  newsletterCampaignSchema,
+} from '../schemas/adminTools.js';
 import { getPublishedData, publishStoreData, uploadImage } from '../controllers/adminController.js';
+import {
+  listOmsOrders,
+  createManualOrder,
+  updateOmsOrder,
+  pushOrderToShiprocket,
+  deleteOmsOrder,
+} from '../controllers/omsController.js';
+import {
+  getCrmOverview,
+  syncCrmOrders,
+  saveCrmCustomer,
+  deleteCrmCustomer,
+  sendCrmNewsletter,
+} from '../controllers/crmController.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+const jsonBody = express.json({ limit: '2mb' });
 
 router.use(adminLimiter, adminAuth);
 
@@ -20,5 +41,20 @@ router.put(
   publishStoreData,
 );
 router.post('/uploads', upload.single('image'), uploadImage);
+
+// OMS
+router.get('/oms/orders', listOmsOrders);
+router.post('/oms/orders', jsonBody, validate(createManualOrderSchema), createManualOrder);
+router.patch('/oms/orders/:receipt', jsonBody, validate(updateOmsOrderSchema), updateOmsOrder);
+router.post('/oms/orders/:receipt/shiprocket', pushOrderToShiprocket);
+router.delete('/oms/orders/:receipt', deleteOmsOrder);
+
+// CRM & Newsletter
+router.get('/crm', getCrmOverview);
+router.post('/crm/sync', syncCrmOrders);
+router.post('/crm/customers', jsonBody, validate(crmCustomerSchema), saveCrmCustomer);
+router.patch('/crm/customers/:id', jsonBody, validate(crmCustomerSchema), saveCrmCustomer);
+router.delete('/crm/customers/:id', deleteCrmCustomer);
+router.post('/crm/newsletters', jsonBody, validate(newsletterCampaignSchema), sendCrmNewsletter);
 
 export default router;

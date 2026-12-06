@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config/env.js';
@@ -43,6 +44,66 @@ export async function findByRazorpayOrderId(razorpayOrderId) {
     if (order?.razorpay_order_id === razorpayOrderId) return order;
   }
   return null;
+}
+
+export async function generateReceipt() {
+  for (let i = 0; i < 5; i += 1) {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    const receipt = `HT-${stamp}-${crypto.randomInt(100, 1000)}`;
+    if (!(await orderExists(receipt))) return receipt;
+  }
+  return `HT-${Date.now()}-${crypto.randomInt(1000, 10000)}`;
+}
+
+export async function listOrders() {
+  await ensureOrdersDir();
+  const files = (await fs.readdir(ordersDir())).filter((f) => f.endsWith('.json') && !f.startsWith('.'));
+  const orders = await Promise.all(files.map((file) => readJson(path.join(ordersDir(), file)).catch(() => null)));
+  return orders
+    .filter((o) => o && typeof o === 'object' && o.receipt)
+    .sort((a, b) => String(b.created_at || b.paid_at || '').localeCompare(String(a.created_at || a.paid_at || '')));
+}
+
+export async function deleteOrder(receipt) {
+  const safe = sanitizeReceipt(receipt);
+  if (!safe) return false;
+  try {
+    await fs.unlink(orderPath(safe));
+    return true;
+  } catch (err) {
+    if (err.code === 'ENOENT') return false;
+    throw err;
+  }
+}
+
+export function getOrderCost(order, catalog = new Map()) {
+  if (order?.cost !== undefined && order?.cost !== null && order?.cost !== '') {
+    return Math.max(0, Math.round(Number(order.cost) || 0));
+  }
+  return Math.max(
+    0,
+    Math.round(
+      (order?.items || []).reduce((sum, item) => {
+        const unitCost =
+          item.costPrice !== undefined && item.costPrice !== null
+            ? Number(item.costPrice) || 0
+            : Number(catalog.get(String(item.productId || ''))?.costPrice) || 0;
+        return sum + Math.max(0, unitCost) * (Number(item.quantity) || 1);
+      }, 0),
+    ),
+  );
+}
+
+export function getOrderAmountReceived(order) {
+  if (order?.status === 'cancelled' || order?.fulfillment_status === 'cancelled') return 0;
+  if (order?.status === 'refunded') {
+    const net = Number(order.amount_received);
+    return Number.isFinite(net) && net >= 0 ? Math.round(net) : 0;
+  }
+  if (order?.amount_received !== undefined && order?.amount_received !== null && order?.amount_received !== '') {
+    return Math.max(0, Math.round(Number(order.amount_received) || 0));
+  }
+  return order?.status === 'paid' ? Math.max(0, Math.round(Number(order.total) || 0)) : 0;
 }
 
 // Quote every field; neutralise values a spreadsheet would execute as a formula.

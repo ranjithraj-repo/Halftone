@@ -116,6 +116,7 @@ export async function createShipment(order) {
     order_items: orderItems,
     payment_method: 'Prepaid',
     shipping_charges: Number(out.shipping) || 0,
+    total_discount: Number(out.discount) || 0,
     sub_total: Number(out.subtotal) || 0,
     length: Number(pkg.length ?? d.lengthCm),
     breadth: Number(pkg.breadth ?? d.breadthCm),

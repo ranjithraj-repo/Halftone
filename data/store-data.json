@@ -442,6 +442,18 @@
       "reviews": []
     }
   ],
+  "coupons": [
+    {
+      "code": "HALFTONE5",
+      "type": "fixed",
+      "value": 100,
+      "minOrder": 500,
+      "maxDiscount": 0,
+      "active": true,
+      "expiresAt": "",
+      "note": ""
+    }
+  ],
   "infoContent": {
     "track": {
       "kicker": "Order status",
@@ -484,5 +496,5 @@
       ]
     }
   },
-  "_savedAt": 1796541736620
+  "_savedAt": 1796547687748
 }

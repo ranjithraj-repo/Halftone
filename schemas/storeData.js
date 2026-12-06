@@ -5,6 +5,18 @@ const productSchema = z.looseObject({
   name: z.string().max(200),
   mode: z.string().max(60),
   price: z.coerce.number().min(0).max(10_000_000),
+  costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+});
+
+const couponSchema = z.looseObject({
+  code: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/, 'Coupon codes may only contain letters, numbers, - and _'),
+  type: z.enum(['percent', 'fixed']).default('percent'),
+  value: z.coerce.number().min(0).max(1_000_000),
+  minOrder: z.coerce.number().min(0).max(10_000_000).optional(),
+  maxDiscount: z.coerce.number().min(0).max(10_000_000).optional(),
+  active: z.boolean().optional(),
+  expiresAt: z.string().max(20).optional(),
+  note: z.string().max(200).optional(),
 });
 
 export const storeDataSchema = z
@@ -19,6 +31,7 @@ export const storeDataSchema = z
     modes: z.record(z.string(), z.looseObject({})),
     categories: z.record(z.string(), z.looseObject({})),
     products: z.array(productSchema).max(1000),
+    coupons: z.array(couponSchema).max(200).optional(),
     infoContent: z.looseObject({}).optional(),
   })
   .superRefine((data, ctx) => {
@@ -28,5 +41,13 @@ export const storeDataSchema = z
         ctx.addIssue({ code: 'custom', path: ['products', i, 'id'], message: `Duplicate product ID "${p.id}"` });
       }
       seen.add(p.id);
+    });
+    const seenCoupons = new Set();
+    (data.coupons || []).forEach((c, i) => {
+      const code = c.code.toUpperCase();
+      if (seenCoupons.has(code)) {
+        ctx.addIssue({ code: 'custom', path: ['coupons', i, 'code'], message: `Duplicate coupon code "${code}"` });
+      }
+      seenCoupons.add(code);
     });
   });

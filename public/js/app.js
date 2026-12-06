@@ -58,6 +58,8 @@
     selectedTextureIdx: 0,
     quantity: 1,
     carouselIdx: 0,
+    couponCode: '',
+    couponError: '',
   };
 
   /* ------------------------------------------------------------------------
@@ -329,6 +331,14 @@
               ${s.instagramUrl ? `<a href="${esc(s.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>` : ''}
               ${s.facebookUrl ? `<a href="${esc(s.facebookUrl)}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
             </div>
+            <form class="footer-newsletter" id="footer-newsletter-form">
+              <label for="footer-newsletter-email" class="footer-newsletter-label">Pressroom notes &amp; offers</label>
+              <div class="footer-newsletter-row">
+                <input type="email" id="footer-newsletter-email" class="footer-newsletter-input" placeholder="you@example.com" required />
+                <button type="submit" class="footer-newsletter-btn" id="footer-newsletter-btn">Join</button>
+              </div>
+              <p class="footer-newsletter-msg" id="footer-newsletter-msg" hidden></p>
+            </form>
           </div>
           <div class="footer-col">
             <h3 class="footer-heading">Shop</h3>
@@ -452,8 +462,17 @@
         </div>
         <div class="cart-body" id="cart-body"></div>
         <div class="cart-footer" id="cart-footer">
+          <div class="cart-coupon-box">
+            <div class="cart-coupon-row">
+              <input type="text" class="cart-input cart-coupon-input" id="cart-coupon-input" placeholder="Coupon code" autocomplete="off" />
+              <button type="button" class="btn btn-secondary btn-sm" id="cart-coupon-apply">Apply</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="cart-coupon-clear" hidden aria-label="Remove coupon">Remove</button>
+            </div>
+            <p class="cart-coupon-msg" id="cart-coupon-msg" hidden></p>
+          </div>
           <div class="cart-summary-rows">
             <div class="cart-summary-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+            <div class="cart-summary-row cart-summary-discount" id="cart-discount-row" hidden><span id="cart-discount-label">Discount</span><span id="cart-discount-val">−₹0</span></div>
             <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span id="cart-shipping">₹0</span></div>
             <div class="cart-summary-row cart-summary-total"><span>Total</span><span id="cart-total">₹0</span></div>
           </div>
@@ -1235,6 +1254,30 @@
     return Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
   }
 
+  function computeCouponDiscount(rawCode, subtotal) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return { ok: false, discount: 0, code: '', error: '' };
+    const coupons = Array.isArray(DATA.coupons) ? DATA.coupons : [];
+    const coupon = coupons.find((c) => String(c?.code || '').trim().toUpperCase() === code);
+    if (!coupon || coupon.active === false) {
+      return { ok: false, discount: 0, code, error: 'Invalid or inactive coupon code.' };
+    }
+    if (coupon.expiresAt && String(coupon.expiresAt).slice(0, 10) < new Date().toISOString().slice(0, 10)) {
+      return { ok: false, discount: 0, code, error: `Coupon "${code}" has expired.` };
+    }
+    const minOrder = Math.max(0, Math.round(Number(coupon.minOrder) || 0));
+    if (subtotal < minOrder) {
+      return { ok: false, discount: 0, code, error: `Minimum order of ${formatINR(minOrder)} required for ${code}.` };
+    }
+    const type = coupon.type === 'fixed' ? 'fixed' : 'percent';
+    const val = Math.max(0, Number(coupon.value) || 0);
+    let discount = type === 'fixed' ? Math.round(val) : Math.round((subtotal * Math.min(100, val)) / 100);
+    const maxDisc = Math.max(0, Math.round(Number(coupon.maxDiscount) || 0));
+    if (type === 'percent' && maxDisc > 0) discount = Math.min(discount, maxDisc);
+    discount = Math.max(0, Math.min(subtotal, discount));
+    return { ok: true, discount, code, error: '' };
+  }
+
   function setCheckoutError(message) {
     state.checkoutError = message || '';
     const errEl = $('cart-checkout-error');
@@ -1320,8 +1363,10 @@
       .join('');
 
     const rzpEnabled = isRazorpayEnabled();
+    const couponEval = state.couponCode ? computeCouponDiscount(state.couponCode, subtotal) : { ok: false, discount: 0, code: '', error: '' };
+    const discount = couponEval.ok ? couponEval.discount : 0;
     const shipping = rzpEnabled ? getShippingFee() : 0;
-    const grandTotal = subtotal + shipping;
+    const grandTotal = Math.max(0, subtotal - discount) + shipping;
     const c = state.customer || {};
 
     const formHtml = rzpEnabled ? `
@@ -1366,6 +1411,25 @@
     els.cartBody.innerHTML = itemsHtml + formHtml;
     setCheckoutError(state.checkoutError);
     els.cartSubtotal.textContent = formatINR(subtotal);
+    const couponInput = $('cart-coupon-input');
+    const couponApplyBtn = $('cart-coupon-apply');
+    const couponClearBtn = $('cart-coupon-clear');
+    const couponMsg = $('cart-coupon-msg');
+    const discRow = $('cart-discount-row');
+    if (couponInput && !couponInput.matches(':focus')) couponInput.value = state.couponCode || '';
+    if (couponApplyBtn) couponApplyBtn.hidden = Boolean(couponEval.ok);
+    if (couponClearBtn) couponClearBtn.hidden = !state.couponCode;
+    if (discRow) {
+      discRow.hidden = discount <= 0;
+      if ($('cart-discount-label')) $('cart-discount-label').textContent = `Discount (${couponEval.code})`;
+      if ($('cart-discount-val')) $('cart-discount-val').textContent = `−${formatINR(discount)}`;
+    }
+    if (couponMsg) {
+      const msgText = state.couponError || (couponEval.ok ? `Coupon ${couponEval.code} applied (−${formatINR(discount)}).` : couponEval.error);
+      couponMsg.textContent = msgText || '';
+      couponMsg.hidden = !msgText;
+      couponMsg.classList.toggle('is-error', Boolean(state.couponError || (state.couponCode && !couponEval.ok)));
+    }
     if ($('cart-shipping')) {
       $('cart-shipping').textContent = rzpEnabled
         ? (shipping > 0 ? formatINR(shipping) : 'Free')
@@ -1469,6 +1533,7 @@
             texture: i.texture,
           })),
           customer: check.customer,
+          couponCode: state.couponCode || '',
         }),
       });
 
@@ -1525,6 +1590,8 @@
               throw new Error((verified && verified.error) || 'Payment received, but verification failed. Please contact support with your payment ID.');
             }
             state.cart = [];
+            state.couponCode = '';
+            state.couponError = '';
             saveCart();
             state.lastPaidOrder = verified.order;
             state.checkoutBusy = false;
@@ -1587,6 +1654,12 @@
       lines.push('');
     });
 
+    const couponEval = state.couponCode ? computeCouponDiscount(state.couponCode, grandTotal) : { ok: false, discount: 0 };
+    if (couponEval.ok && couponEval.discount > 0) {
+      lines.push(`Subtotal: ${formatINR(grandTotal)}`);
+      lines.push(`Coupon (${couponEval.code}): -${formatINR(couponEval.discount)}`);
+      grandTotal = Math.max(0, grandTotal - couponEval.discount);
+    }
     lines.push(`Order Total: ${formatINR(grandTotal)}`, '', 'Please share the shipping total and Razorpay payment link to confirm my order.');
     return lines.join('\n');
   }
@@ -1682,6 +1755,44 @@
     const infoBtn = e.target.closest('[data-info-modal]');
     if (infoBtn) {
       openInfoModal(infoBtn.dataset.infoModal);
+      return;
+    }
+
+    if (e.target.closest('#cart-coupon-apply')) {
+      const code = ($('cart-coupon-input')?.value || '').trim().toUpperCase();
+      const subtotal = state.cart.reduce((s, item) => s + item.price * item.quantity, 0);
+      if (!code) {
+        state.couponError = 'Enter a coupon code.';
+        renderCart();
+        return;
+      }
+      fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal }),
+      })
+        .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+          if (!ok || !d?.ok) {
+            state.couponCode = '';
+            state.couponError = d?.error || 'Invalid coupon code.';
+          } else {
+            state.couponCode = d.coupon.code;
+            state.couponError = '';
+          }
+          renderCart();
+        })
+        .catch(() => {
+          state.couponError = 'Could not validate coupon right now.';
+          renderCart();
+        });
+      return;
+    }
+
+    if (e.target.closest('#cart-coupon-clear')) {
+      state.couponCode = '';
+      state.couponError = '';
+      renderCart();
     }
   });
 
@@ -1689,7 +1800,40 @@
     if (e.target.id === 'header-search-input') renderSearchResults();
   });
 
-  document.addEventListener('submit', (e) => {
+  document.addEventListener('submit', async (e) => {
+    if (e.target.id === 'footer-newsletter-form') {
+      e.preventDefault();
+      const emailEl = $('footer-newsletter-email');
+      const btn = $('footer-newsletter-btn');
+      const msgEl = $('footer-newsletter-msg');
+      const email = (emailEl?.value || '').trim();
+      if (!email) return;
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/newsletter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const out = await res.json().catch(() => null);
+        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not subscribe.');
+        if (emailEl) emailEl.value = '';
+        if (msgEl) {
+          msgEl.hidden = false;
+          msgEl.textContent = out.message || 'Subscribed!';
+        }
+        showToast('Subscribed to pressroom updates!');
+      } catch (err) {
+        if (msgEl) {
+          msgEl.hidden = false;
+          msgEl.textContent = err.message || 'Subscription failed.';
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
+
     if (e.target.id !== 'header-search-form') return;
     e.preventDefault();
     const first = document.querySelector('[data-search-product-id]');

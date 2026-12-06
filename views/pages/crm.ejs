@@ -1,0 +1,117 @@
+<%- include('../partials/head', { styles: ["/css/editor.css"], noindex: true }) %>
+<body>
+  <header class="ed-topbar">
+    <div class="ed-topbar-left">
+      <a href="/" class="ed-brand" title="Open storefront">
+        <img src="/images/logo.svg" alt="" class="ed-brand-mark" width="44" height="19" />
+        <span class="ed-brand-divider" aria-hidden="true"></span>
+        <span class="ed-brand-name">Halftoned.in</span>
+      </a>
+      <span class="ed-pill-tag">CRM &amp; Revenue</span>
+      <nav class="ed-suite-nav" aria-label="Admin tools">
+        <a href="/editor" class="ed-suite-link">Editor</a>
+        <a href="/oms" class="ed-suite-link">OMS</a>
+        <a href="/crm" class="ed-suite-link is-active">CRM</a>
+      </nav>
+      <span class="ed-status-pill" id="crm-status-pill" data-state="saved">Synced</span>
+    </div>
+
+    <div class="ed-topbar-actions">
+      <button type="button" class="ed-btn ed-btn-ghost" id="btn-crm-sync" title="Scan all orders and merge missing customer info">Sync Orders → CRM</button>
+      <button type="button" class="ed-btn ed-btn-secondary" id="btn-crm-export">Export Customers CSV</button>
+      <button type="button" class="ed-btn ed-btn-primary" id="btn-crm-add-cust">+ Add Customer</button>
+      <a href="/" target="_blank" rel="noopener noreferrer" class="ed-btn ed-btn-ghost">View Site ↗</a>
+    </div>
+  </header>
+
+  <div class="ed-shell" id="crm-shell">
+    <aside class="ed-sidebar" aria-label="CRM sections">
+      <nav class="ed-nav" id="crm-nav">
+        <button type="button" class="ed-nav-btn is-active" data-tab="overview">
+          <span class="ed-nav-label">Profits &amp; Revenue</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="customers">
+          <span class="ed-nav-label">Customers</span>
+          <span class="ed-nav-count" id="crm-count-customers">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="newsletter">
+          <span class="ed-nav-label">Newsletter</span>
+          <span class="ed-nav-count" id="crm-count-subscribers">0</span>
+        </button>
+      </nav>
+
+      <div class="ed-sidebar-note">
+        <strong>Profit Calculation</strong>
+        <p>Net Profit = Amount Received − Order Production Cost − Shipping. Set product Cost Prices in <a href="/editor">Editor</a> or per order in <a href="/oms">OMS</a>.</p>
+      </div>
+    </aside>
+
+    <main class="ed-main" id="crm-main" tabindex="-1"></main>
+  </div>
+
+  <!-- Add Customer Modal -->
+  <div class="adm-modal-backdrop" id="crm-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="crm-modal-title">
+    <div class="adm-modal">
+      <div class="adm-modal-head">
+        <div>
+          <p class="ed-kicker">Customer Directory</p>
+          <h2 class="ed-card-title" id="crm-modal-title">Add Customer</h2>
+        </div>
+        <button type="button" class="ed-btn-mini" id="btn-crm-modal-close" aria-label="Close">✕</button>
+      </div>
+      <form id="crm-add-cust-form">
+        <div class="ed-form-grid" style="margin-bottom:14px">
+          <div class="ed-field">
+            <label for="new-cust-name">Full Name *</label>
+            <input class="ed-input" id="new-cust-name" required placeholder="Customer name" />
+          </div>
+          <div class="ed-field">
+            <label for="new-cust-email">Email</label>
+            <input class="ed-input" id="new-cust-email" type="email" placeholder="customer@example.com" />
+          </div>
+          <div class="ed-field">
+            <label for="new-cust-phone">Phone / WhatsApp</label>
+            <input class="ed-input" id="new-cust-phone" placeholder="10-digit mobile" />
+          </div>
+          <div class="ed-field">
+            <label for="new-cust-tags">Tags (comma separated)</label>
+            <input class="ed-input" id="new-cust-tags" placeholder="VIP, Corporate, Chennai" />
+          </div>
+          <div class="ed-field is-full">
+            <label for="new-cust-address">Address</label>
+            <input class="ed-input" id="new-cust-address" placeholder="Street, flat, landmark" />
+          </div>
+          <div class="ed-field">
+            <label for="new-cust-city">City</label>
+            <input class="ed-input" id="new-cust-city" placeholder="Chennai" />
+          </div>
+          <div class="ed-field">
+            <label for="new-cust-state">State</label>
+            <input class="ed-input" id="new-cust-state" placeholder="Tamil Nadu" />
+          </div>
+          <div class="ed-field">
+            <label for="new-cust-pincode">PIN Code</label>
+            <input class="ed-input" id="new-cust-pincode" placeholder="600094" />
+          </div>
+          <div class="ed-field" style="justify-content:end">
+            <label class="ed-checkbox-row">
+              <input type="checkbox" id="new-cust-subscribed" checked />
+              <span>Subscribed to Newsletter</span>
+            </label>
+          </div>
+          <div class="ed-field is-full">
+            <label for="new-cust-notes">Notes</label>
+            <textarea class="ed-textarea" id="new-cust-notes" placeholder="Preferences, past bulk orders, follow-ups..."></textarea>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="ed-btn ed-btn-ghost" id="btn-crm-modal-cancel">Cancel</button>
+          <button type="submit" class="ed-btn ed-btn-primary" id="btn-crm-create-submit">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="ed-toast" id="crm-toast" role="status" aria-live="polite" aria-hidden="true"></div>
+
+<%- include('../partials/scripts', { scripts: ["/js/crm.js"] }) %>

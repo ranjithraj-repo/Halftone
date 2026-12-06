@@ -76,9 +76,11 @@
 
   function updateStatusUI() {
     const totalReviews = data.products.reduce((sum, p) => sum + ((p.reviews && p.reviews.length) || 0), 0);
+    const couponCount = Array.isArray(data.coupons) ? data.coupons.length : 0;
     $('nav-count-products').textContent = String(data.products.length);
     $('nav-count-reviews').textContent = String(totalReviews);
     $('nav-count-categories').textContent = String(Object.keys(data.categories).length);
+    if ($('nav-count-coupons')) $('nav-count-coupons').textContent = String(couponCount);
 
     const maintChk = $('chk-maintenance-mode');
     const maintWrap = $('ed-maint-toggle');
@@ -296,6 +298,7 @@
       category,
       name: 'New Stationery Piece',
       price: 450,
+      costPrice: 0,
       badge: mode === 'tech-crafted' ? 'Full-colour print' : 'Hand screen-printed',
       featured: false,
       shortDesc: 'Short summary displayed on the product card.',
@@ -342,6 +345,7 @@
     else if (activeTab === 'categories') renderCategoriesTab();
     else if (activeTab === 'home') renderHomeTab();
     else if (activeTab === 'settings') renderSettingsTab();
+    else if (activeTab === 'coupons') renderCouponsTab();
     else if (activeTab === 'policies') renderPoliciesTab();
   }
 
@@ -437,6 +441,10 @@
             <div class="ed-field">
               <label for="prod-price">Price (INR ₹)</label>
               <input class="ed-input" id="prod-price" type="number" min="0" step="1" data-prod-field="price" value="${Number(selected.price || 0)}" />
+            </div>
+            <div class="ed-field">
+              <label for="prod-cost-price">Production Cost (INR ₹ · for CRM profit)</label>
+              <input class="ed-input" id="prod-cost-price" type="number" min="0" step="1" data-prod-field="costPrice" value="${Number(selected.costPrice || 0)}" placeholder="0" />
             </div>
             <div class="ed-field">
               <label for="prod-badge">Badge Label</label>
@@ -1446,7 +1454,77 @@
     `;
   }
 
-  /* ---------------- 7. Policies & Modals Tab ---------------- */
+  /* ---------------- 7. Coupons Tab ---------------- */
+  function renderCouponsTab() {
+    data.coupons = Array.isArray(data.coupons) ? data.coupons : [];
+    const coupons = data.coupons;
+    els.main.innerHTML = `
+      <div class="ed-section-head">
+        <div>
+          <p class="ed-kicker">Promotions &amp; Discounts</p>
+          <h1 class="ed-title">Coupon Codes</h1>
+          <p class="ed-subtitle">Create discount codes customers can apply in the shopping cart (verified server-side at checkout).</p>
+        </div>
+        <button type="button" class="ed-btn ed-btn-primary" id="btn-add-coupon">+ Add Coupon Code</button>
+      </div>
+
+      ${coupons.length ? coupons.map((c, idx) => `
+        <div class="ed-card" data-coupon-idx="${idx}">
+          <div class="ed-card-header">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span class="ed-pill-tag">${esc(c.code || 'NEWCODE')}</span>
+              <label class="ed-checkbox-row" style="font-size:0.82rem">
+                <input type="checkbox" data-coupon-field="active" ${c.active !== false ? 'checked' : ''} />
+                <span>Active</span>
+              </label>
+            </div>
+            <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" data-coupon-del>Delete Coupon</button>
+          </div>
+          <div class="ed-form-grid">
+            <div class="ed-field">
+              <label>Coupon Code (A-Z, 0-9, -, _)</label>
+              <input class="ed-input" data-coupon-field="code" value="${esc(c.code || '')}" placeholder="WELCOME10" style="text-transform:uppercase" />
+            </div>
+            <div class="ed-field">
+              <label>Discount Type</label>
+              <select class="ed-select" data-coupon-field="type">
+                <option value="percent"${c.type !== 'fixed' ? ' selected' : ''}>Percentage (%)</option>
+                <option value="fixed"${c.type === 'fixed' ? ' selected' : ''}>Flat Amount (INR ₹)</option>
+              </select>
+            </div>
+            <div class="ed-field">
+              <label>Discount Value (${c.type === 'fixed' ? '₹' : '%'})</label>
+              <input class="ed-input" type="number" min="0" step="1" data-coupon-field="value" value="${Number(c.value || 0)}" />
+            </div>
+            <div class="ed-field">
+              <label>Minimum Order Subtotal (INR ₹, 0 = none)</label>
+              <input class="ed-input" type="number" min="0" step="1" data-coupon-field="minOrder" value="${Number(c.minOrder || 0)}" />
+            </div>
+            <div class="ed-field">
+              <label>Max Discount Cap (INR ₹, for % coupons, 0 = none)</label>
+              <input class="ed-input" type="number" min="0" step="1" data-coupon-field="maxDiscount" value="${Number(c.maxDiscount || 0)}" />
+            </div>
+            <div class="ed-field">
+              <label>Expiry Date (optional)</label>
+              <input class="ed-input" type="date" data-coupon-field="expiresAt" value="${esc(c.expiresAt || '')}" />
+            </div>
+            <div class="ed-field is-full">
+              <label>Internal / Campaign Note</label>
+              <input class="ed-input" data-coupon-field="note" value="${esc(c.note || '')}" placeholder="e.g. Launch 10% off newsletter promo" />
+            </div>
+          </div>
+        </div>
+      `).join('') : `
+        <div class="ed-card">
+          <div class="ed-empty">
+            No coupon codes yet. Click <strong>+ Add Coupon Code</strong> to create your first promo code, then click <strong>Publish to Website</strong>.
+          </div>
+        </div>
+      `}
+    `;
+  }
+
+  /* ---------------- 8. Policies & Modals Tab ---------------- */
   function renderPoliciesTab() {
     const info = data.infoContent || {};
     const track = info.track || {};
@@ -1560,8 +1638,8 @@
       const p = getSelectedProduct();
       if (!p) return;
       const field = target.dataset.prodField;
-      if (field === 'price') {
-        p.price = Math.max(0, Number(target.value || 0));
+      if (field === 'price' || field === 'costPrice') {
+        p[field] = Math.max(0, Number(target.value || 0));
       } else if (field === 'featured') {
         p.featured = target.checked;
       } else if (field === 'id') {
@@ -1789,6 +1867,31 @@
         data.settings[field] = target.value;
       }
       markDirty();
+      return;
+    }
+
+    // Coupons
+    if (target.dataset.couponField) {
+      const card = target.closest('[data-coupon-idx]');
+      if (!card) return;
+      const coupon = data.coupons[Number(card.dataset.couponIdx)];
+      if (!coupon) return;
+      const field = target.dataset.couponField;
+      if (field === 'active') {
+        coupon.active = target.checked;
+      } else if (field === 'code') {
+        const clean = target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        target.value = clean;
+        coupon.code = clean;
+        const badge = card.querySelector('.ed-pill-tag');
+        if (badge) badge.textContent = clean || 'NEWCODE';
+      } else if (field === 'value' || field === 'minOrder' || field === 'maxDiscount') {
+        coupon[field] = Math.max(0, Math.round(Number(target.value || 0)));
+      } else {
+        coupon[field] = target.value;
+      }
+      markDirty();
+      if (field === 'type') renderCouponsTab();
       return;
     }
 
@@ -2341,6 +2444,39 @@
       data.homeSections.storyTags.splice(Number(storyTagRow.dataset.storyTagIdx), 1);
       markDirty();
       renderHomeTab();
+      return;
+    }
+
+    // Coupon add / delete
+    if (target.id === 'btn-add-coupon') {
+      data.coupons = Array.isArray(data.coupons) ? data.coupons : [];
+      let n = data.coupons.length + 1;
+      let code = `HALFTONE${n * 5}`;
+      while (data.coupons.some((c) => String(c.code || '').toUpperCase() === code)) {
+        n += 1;
+        code = `HALFTONE${n * 5}`;
+      }
+      data.coupons.unshift({
+        code,
+        type: 'percent',
+        value: 10,
+        minOrder: 0,
+        maxDiscount: 0,
+        active: true,
+        expiresAt: '',
+        note: '',
+      });
+      markDirty();
+      renderCouponsTab();
+      return;
+    }
+
+    const couponCard = target.closest('[data-coupon-idx]');
+    if (couponCard && target.closest('[data-coupon-del]')) {
+      const idx = Number(couponCard.dataset.couponIdx);
+      data.coupons.splice(idx, 1);
+      markDirty();
+      renderCouponsTab();
       return;
     }
 

@@ -25,6 +25,16 @@ const PAGES = {
     title: () => 'Halftoned.in — Storefront Editor',
     description: () => '',
   },
+  oms: {
+    view: 'pages/oms',
+    title: () => 'Halftoned.in — Order Management (OMS)',
+    description: () => '',
+  },
+  crm: {
+    view: 'pages/crm',
+    title: () => 'Halftoned.in — Customer & Revenue CRM',
+    description: () => '',
+  },
 };
 
 export const renderPage = (key) => async (_req, res) => {

@@ -1,0 +1,165 @@
+<%- include('../partials/head', { styles: ["/css/editor.css"], noindex: true }) %>
+<body>
+  <header class="ed-topbar">
+    <div class="ed-topbar-left">
+      <a href="/" class="ed-brand" title="Open storefront">
+        <img src="/images/logo.svg" alt="" class="ed-brand-mark" width="44" height="19" />
+        <span class="ed-brand-divider" aria-hidden="true"></span>
+        <span class="ed-brand-name">Halftoned.in</span>
+      </a>
+      <span class="ed-pill-tag">Order Management</span>
+      <nav class="ed-suite-nav" aria-label="Admin tools">
+        <a href="/editor" class="ed-suite-link">Editor</a>
+        <a href="/oms" class="ed-suite-link is-active">OMS</a>
+        <a href="/crm" class="ed-suite-link">CRM</a>
+      </nav>
+      <span class="ed-status-pill" id="oms-status-pill" data-state="saved">Live</span>
+    </div>
+
+    <div class="ed-topbar-actions">
+      <button type="button" class="ed-btn ed-btn-ghost" id="btn-oms-refresh">Refresh</button>
+      <button type="button" class="ed-btn ed-btn-secondary" id="btn-oms-export">Export CSV</button>
+      <button type="button" class="ed-btn ed-btn-primary" id="btn-oms-new">+ New Order</button>
+      <a href="/" target="_blank" rel="noopener noreferrer" class="ed-btn ed-btn-ghost">View Site ↗</a>
+    </div>
+  </header>
+
+  <div class="ed-shell" id="oms-shell">
+    <aside class="ed-sidebar" aria-label="Order queues">
+      <nav class="ed-nav" id="oms-nav">
+        <button type="button" class="ed-nav-btn is-active" data-queue="all">
+          <span class="ed-nav-label">All Orders</span>
+          <span class="ed-nav-count" id="oms-count-all">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-queue="new">
+          <span class="ed-nav-label">New / Confirmed</span>
+          <span class="ed-nav-count" id="oms-count-new">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-queue="production">
+          <span class="ed-nav-label">Printing / Packed</span>
+          <span class="ed-nav-count" id="oms-count-production">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-queue="shipped">
+          <span class="ed-nav-label">Shipped / Delivered</span>
+          <span class="ed-nav-count" id="oms-count-shipped">0</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-queue="cancelled">
+          <span class="ed-nav-label">Cancelled / Refunded</span>
+          <span class="ed-nav-count" id="oms-count-cancelled">0</span>
+        </button>
+      </nav>
+
+      <div class="ed-sidebar-note">
+        <strong>Live Order Sync</strong>
+        <p>Every checkout and manual order lands here automatically and syncs customer details and profit totals to <a href="/crm">CRM</a>.</p>
+      </div>
+    </aside>
+
+    <main class="ed-main" id="oms-main" tabindex="-1"></main>
+  </div>
+
+  <!-- New Manual / WhatsApp Order Modal -->
+  <div class="adm-modal-backdrop" id="oms-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="oms-modal-title">
+    <div class="adm-modal">
+      <div class="adm-modal-head">
+        <div>
+          <p class="ed-kicker">Manual / WhatsApp / Walk-in</p>
+          <h2 class="ed-card-title" id="oms-modal-title">Create New Order</h2>
+        </div>
+        <button type="button" class="ed-btn-mini" id="btn-oms-modal-close" aria-label="Close">✕</button>
+      </div>
+      <form id="oms-new-order-form">
+        <div class="ed-form-grid" style="margin-bottom:16px">
+          <div class="ed-field">
+            <label for="new-ord-name">Customer Name *</label>
+            <input class="ed-input" id="new-ord-name" required placeholder="Full name" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-phone">Phone / WhatsApp</label>
+            <input class="ed-input" id="new-ord-phone" placeholder="10-digit mobile" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-email">Email</label>
+            <input class="ed-input" id="new-ord-email" type="email" placeholder="customer@example.com" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-source">Order Source</label>
+            <select class="ed-select" id="new-ord-source">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="manual">Manual / Phone</option>
+              <option value="walk-in">Pressroom Walk-in</option>
+            </select>
+          </div>
+          <div class="ed-field is-full">
+            <label for="new-ord-address">Delivery Address</label>
+            <input class="ed-input" id="new-ord-address" placeholder="Street, flat, landmark" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-city">City</label>
+            <input class="ed-input" id="new-ord-city" placeholder="Chennai" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-state">State</label>
+            <input class="ed-input" id="new-ord-state" placeholder="Tamil Nadu" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-pincode">PIN Code</label>
+            <input class="ed-input" id="new-ord-pincode" placeholder="600094" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-payment">Payment Status</label>
+            <select class="ed-select" id="new-ord-payment">
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+              <option value="cod">Cash on Delivery (COD)</option>
+            </select>
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-fulfillment">Fulfillment Status</label>
+            <select class="ed-select" id="new-ord-fulfillment">
+              <option value="confirmed">Confirmed</option>
+              <option value="new">New</option>
+              <option value="printing">Printing</option>
+              <option value="packed">Packed</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-shipping">Shipping Fee (INR ₹)</label>
+            <input class="ed-input" id="new-ord-shipping" type="number" min="0" step="1" value="80" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-coupon">Coupon Code (optional)</label>
+            <input class="ed-input" id="new-ord-coupon" placeholder="WELCOME10" style="text-transform:uppercase" />
+          </div>
+          <div class="ed-field">
+            <label for="new-ord-discount">Discount Override (INR ₹, optional)</label>
+            <input class="ed-input" id="new-ord-discount" type="number" min="0" step="1" placeholder="Auto from coupon or 0" />
+          </div>
+        </div>
+
+        <div class="ed-card" style="margin-bottom:14px">
+          <div class="ed-card-header">
+            <h3 class="ed-card-title">Order Items</h3>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-new-ord-add-item">+ Add Line</button>
+          </div>
+          <div id="new-ord-items" class="ed-repeat-list"></div>
+        </div>
+
+        <div class="ed-field is-full" style="margin-bottom:14px">
+          <label for="new-ord-notes">Order / Internal Notes</label>
+          <textarea class="ed-textarea" id="new-ord-notes" placeholder="Custom specifications, UPI ref, or delivery instructions..."></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="ed-btn ed-btn-ghost" id="btn-oms-modal-cancel">Cancel</button>
+          <button type="submit" class="ed-btn ed-btn-primary" id="btn-oms-create-submit">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="ed-toast" id="oms-toast" role="status" aria-live="polite" aria-hidden="true"></div>
+
+<%- include('../partials/scripts', { scripts: ["/js/oms.js"] }) %>

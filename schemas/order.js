@@ -37,6 +37,17 @@ const customerSchema = z.object(
 export const createOrderSchema = z.object({
   items: z.array(itemSchema, MSG_CART_EMPTY).min(1, MSG_CART_EMPTY).max(50, MSG_BAD_ITEM),
   customer: customerSchema,
+  couponCode: z.string().trim().max(40).optional().default(''),
+});
+
+export const validateCouponSchema = z.object({
+  code: z.string().trim().min(1, 'Please enter a coupon code.').max(40),
+  subtotal: z.coerce.number().min(0).max(10_000_000),
+});
+
+export const newsletterSchema = z.object({
+  email: z.string('Please enter a valid email address.').trim().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please enter a valid email address.'),
+  name: z.string().trim().max(120).optional().default(''),
 });
 
 export const verifyPaymentSchema = z.object({

@@ -36,7 +36,11 @@ function buildLines(order, brand) {
       `${idx + 1}. ${item.name || ''} (${item.modeLabel || ''}) — Colour: ${item.color || ''} | Texture: ${item.texture || ''} | Qty: ${Number(item.quantity) || 1} × ₹${inr(item.price)} = ₹${inr(item.lineTotal)}`,
     );
   });
-  lines.push('', `Subtotal: ₹${inr(order.subtotal)}`, `Shipping: ₹${inr(order.shipping)}`, `Total Paid: ₹${inr(order.total)}`);
+  lines.push('', `Subtotal: ₹${inr(order.subtotal)}`);
+  if (Number(order.discount) > 0) {
+    lines.push(`Discount${order.coupon_code ? ` (${order.coupon_code})` : ''}: -₹${inr(order.discount)}`);
+  }
+  lines.push(`Shipping: ₹${inr(order.shipping)}`, `Total Paid: ₹${inr(order.total)}`);
   return lines;
 }
 
@@ -83,4 +87,36 @@ export async function sendOrderEmails(order, storeData) {
       tx.sendMail({ from, ...m }).catch((err) => console.error(`[mailer] failed to send to ${m.to}:`, err.message)),
     ),
   );
+}
+
+export async function sendNewsletterCampaign({ subject, body, recipients, storeData }) {
+  const brand = String(storeData?.settings?.brandName || 'Halftoned.in');
+  const notifyTo = config.mail.notifyTo || String(storeData?.settings?.email || '').trim();
+  const fromEmail = config.mail.from || notifyTo || 'no-reply@halftoned.in';
+  const from = `"${brand.replace(/"/g, '')}" <${fromEmail}>`;
+
+  const tx = getTransporter();
+  if (!tx) {
+    return { smtpConfigured: false, sentCount: 0, failedCount: 0, errors: [] };
+  }
+
+  let sentCount = 0;
+  let failedCount = 0;
+  const errors = [];
+
+  for (const rec of recipients) {
+    const email = String(rec?.email || '').trim();
+    if (!email) continue;
+    const firstName = String(rec?.name || '').trim().split(/\s+/)[0] || 'Friend';
+    const personalized = String(body || '').replace(/\{\{\s*name\s*\}\}/gi, firstName);
+    try {
+      await tx.sendMail({ from, to: email, subject, text: personalized });
+      sentCount += 1;
+    } catch (err) {
+      failedCount += 1;
+      errors.push(`${email}: ${err.message}`);
+    }
+  }
+
+  return { smtpConfigured: true, sentCount, failedCount, errors };
 }

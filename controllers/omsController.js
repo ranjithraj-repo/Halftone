@@ -1,0 +1,261 @@
+import { config } from '../config/env.js';
+import { getStoreData } from '../services/storeData.js';
+import {
+  listOrders,
+  findByReceipt,
+  saveOrder,
+  deleteOrder,
+  generateReceipt,
+  appendOrderCsv,
+  getOrderCost,
+  getOrderAmountReceived,
+} from '../services/orderStore.js';
+import { createShipment, isConfigured as isShiprocketConfigured } from '../services/shiprocket.js';
+import { evaluateCoupon } from '../services/couponService.js';
+import { upsertCustomerFromOrder } from '../services/crmStore.js';
+import { httpError } from '../services/fsUtil.js';
+
+const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+const round = (n, digits) => Number(n.toFixed(digits));
+
+function decorateOrder(order, catalog) {
+  const cost = getOrderCost(order, catalog);
+  const amountReceived = getOrderAmountReceived(order);
+  const shipping = Math.max(0, Math.round(Number(order.shipping) || 0));
+  return {
+    ...order,
+    fulfillment_status: order.fulfillment_status || (order.status === 'paid' ? 'confirmed' : order.status === 'cancelled' ? 'cancelled' : 'new'),
+    cost,
+    amount_received: amountReceived,
+    profit: amountReceived > 0 ? amountReceived - cost - shipping : 0,
+  };
+}
+
+/** GET /api/admin/oms/orders */
+export async function listOmsOrders(_req, res) {
+  const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  const decorated = orders.map((o) => decorateOrder(o, catalog));
+
+  const summary = {
+    totalOrders: decorated.length,
+    newOrPending: decorated.filter((o) => ['new', 'confirmed'].includes(o.fulfillment_status) && o.status !== 'cancelled').length,
+    inProduction: decorated.filter((o) => ['printing', 'packed'].includes(o.fulfillment_status)).length,
+    shippedOrDelivered: decorated.filter((o) => ['shipped', 'delivered'].includes(o.fulfillment_status)).length,
+    cancelled: decorated.filter((o) => o.status === 'cancelled' || o.fulfillment_status === 'cancelled').length,
+    totalReceived: decorated.reduce((sum, o) => sum + o.amount_received, 0),
+  };
+
+  return res.json({
+    ok: true,
+    orders: decorated,
+    summary,
+    shiprocketConfigured: isShiprocketConfigured(),
+  });
+}
+
+/** POST /api/admin/oms/orders — creates a manual / WhatsApp / walk-in order in OMS. */
+export async function createManualOrder(req, res) {
+  const body = req.body;
+  const storeData = await getStoreData();
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  const d = config.shiprocket.defaults;
+
+  const items = [];
+  let subtotal = 0;
+  let computedCost = 0;
+  let totalWeight = 0;
+  let maxLength = 0;
+  let maxBreadth = 0;
+  let totalHeight = 0;
+
+  for (const rawItem of body.items) {
+    const prod = catalog.get(String(rawItem.productId || ''));
+    const unitPrice = Math.max(0, Math.round(Number(rawItem.price) || 0));
+    const unitCost =
+      rawItem.costPrice !== undefined
+        ? Math.max(0, Math.round(Number(rawItem.costPrice) || 0))
+        : Math.max(0, Math.round(Number(prod?.costPrice) || 0));
+    const qty = rawItem.quantity;
+    const lineTotal = unitPrice * qty;
+    subtotal += lineTotal;
+    computedCost += unitCost * qty;
+
+    const ship = prod?.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
+    const w = Math.max(0.05, Number(ship.weightKg ?? d.weightKg) || d.weightKg);
+    const l = Math.max(1, Number(ship.lengthCm ?? d.lengthCm) || d.lengthCm);
+    const b = Math.max(1, Number(ship.breadthCm ?? d.breadthCm) || d.breadthCm);
+    const h = Math.max(0.5, Number(ship.heightCm ?? d.heightCm) || d.heightCm);
+    totalWeight += w * qty;
+    maxLength = Math.max(maxLength, l);
+    maxBreadth = Math.max(maxBreadth, b);
+    totalHeight += h * qty;
+
+    items.push({
+      productId: String(rawItem.productId || 'custom'),
+      sku: String(rawItem.sku || prod?.sku || ''),
+      name: String(rawItem.name || prod?.name || 'Item'),
+      modeLabel: String(rawItem.modeLabel || storeData?.modes?.[prod?.mode]?.label || ''),
+      color: String(rawItem.color || 'Standard'),
+      texture: String(rawItem.texture || 'Standard Stock'),
+      quantity: qty,
+      price: unitPrice,
+      costPrice: unitCost,
+      lineTotal,
+      weightKg: round(w, 3),
+    });
+  }
+
+  let discount = Math.max(0, Math.round(Number(body.discount) || 0));
+  let couponCode = String(body.couponCode || '').trim().toUpperCase();
+  if (couponCode && body.discount === undefined) {
+    const couponCheck = evaluateCoupon(couponCode, subtotal, storeData);
+    if (!couponCheck.ok) return res.status(400).json({ ok: false, error: couponCheck.error });
+    discount = couponCheck.discount;
+    couponCode = couponCheck.coupon.code;
+  }
+  discount = Math.min(subtotal, discount);
+
+  const shipping =
+    body.shipping !== undefined
+      ? Math.max(0, Math.round(Number(body.shipping) || 0))
+      : Math.max(0, Math.round(Number(storeData?.settings?.shippingFee) || 0));
+  const total = Math.max(0, subtotal - discount) + shipping;
+  const cost = body.cost !== undefined ? Math.max(0, Math.round(Number(body.cost) || 0)) : computedCost;
+  const amountReceived =
+    body.amount_received !== undefined
+      ? Math.max(0, Math.round(Number(body.amount_received) || 0))
+      : body.status === 'paid'
+        ? total
+        : 0;
+
+  const receipt = await generateReceipt();
+  const now = isoNow();
+  const order = {
+    receipt,
+    razorpay_order_id: null,
+    razorpay_payment_id: null,
+    status: body.status,
+    fulfillment_status: body.status === 'cancelled' ? 'cancelled' : body.fulfillment_status,
+    source: body.source || 'manual',
+    processed: body.status === 'paid',
+    created_at: now,
+    paid_at: body.status === 'paid' ? now : null,
+    subtotal,
+    discount,
+    coupon_code: couponCode,
+    shipping,
+    total,
+    cost,
+    amount_received: body.status === 'cancelled' ? 0 : amountReceived,
+    currency: 'INR',
+    admin_notes: body.admin_notes || '',
+    items,
+    package: {
+      weight: round(Math.max(0.1, totalWeight), 3),
+      length: round(Math.max(1, maxLength), 1),
+      breadth: round(Math.max(1, maxBreadth), 1),
+      height: round(Math.max(1, Math.min(60, totalHeight)), 1),
+    },
+    customer: body.customer,
+  };
+
+  await saveOrder(order);
+  await upsertCustomerFromOrder(order).catch((err) => console.error('[crm] customer upsert failed:', err.message));
+  if (order.status === 'paid') {
+    await appendOrderCsv(order);
+  }
+
+  return res.status(201).json({ ok: true, order: decorateOrder(order, catalog) });
+}
+
+/** PATCH /api/admin/oms/orders/:receipt */
+export async function updateOmsOrder(req, res) {
+  const existing = await findByReceipt(req.params.receipt);
+  if (!existing) throw httpError(404, 'Order not found.');
+
+  const storeData = await getStoreData();
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  const patch = req.body;
+  const next = { ...existing };
+
+  if (patch.customer && typeof patch.customer === 'object') {
+    next.customer = { ...(existing.customer || {}), ...patch.customer };
+  }
+  if (patch.status !== undefined) next.status = patch.status;
+  if (patch.fulfillment_status !== undefined) next.fulfillment_status = patch.fulfillment_status;
+  if (patch.coupon_code !== undefined) next.coupon_code = patch.coupon_code.toUpperCase();
+  if (patch.discount !== undefined) next.discount = Math.max(0, Math.round(patch.discount));
+  if (patch.shipping !== undefined) next.shipping = Math.max(0, Math.round(patch.shipping));
+  if (patch.cost !== undefined) next.cost = Math.max(0, Math.round(patch.cost));
+  if (patch.shiprocket_courier !== undefined) next.shiprocket_courier = patch.shiprocket_courier;
+  if (patch.shiprocket_awb !== undefined) next.shiprocket_awb = patch.shiprocket_awb;
+  if (patch.tracking_url !== undefined) next.tracking_url = patch.tracking_url;
+  if (patch.admin_notes !== undefined) next.admin_notes = patch.admin_notes;
+
+  if (patch.total !== undefined) {
+    next.total = Math.max(0, Math.round(patch.total));
+  } else if (patch.discount !== undefined || patch.shipping !== undefined) {
+    const sub = Math.max(0, Math.round(Number(next.subtotal) || 0));
+    const disc = Math.min(sub, Math.max(0, Math.round(Number(next.discount) || 0)));
+    const ship = Math.max(0, Math.round(Number(next.shipping) || 0));
+    next.discount = disc;
+    next.total = Math.max(0, sub - disc) + ship;
+  }
+
+  if (patch.amount_received !== undefined) {
+    next.amount_received = Math.max(0, Math.round(patch.amount_received));
+  } else if (patch.status === 'paid' && (!existing.paid_at || Number(existing.amount_received || 0) === 0)) {
+    next.amount_received = Number(next.total) || 0;
+  } else if (patch.status === 'cancelled' || patch.fulfillment_status === 'cancelled') {
+    next.amount_received = 0;
+  }
+
+  if (next.status === 'paid' && !next.paid_at) {
+    next.paid_at = isoNow();
+    next.processed = true;
+  }
+  if (next.status === 'cancelled' && patch.fulfillment_status === undefined) {
+    next.fulfillment_status = 'cancelled';
+  }
+  if (next.fulfillment_status === 'cancelled' && patch.status === undefined && existing.status === 'pending') {
+    next.status = 'cancelled';
+  }
+  next.updated_at = isoNow();
+
+  await saveOrder(next);
+  await upsertCustomerFromOrder(next).catch((err) => console.error('[crm] customer upsert failed:', err.message));
+
+  return res.json({ ok: true, order: decorateOrder(next, catalog) });
+}
+
+/** POST /api/admin/oms/orders/:receipt/shiprocket */
+export async function pushOrderToShiprocket(req, res) {
+  const existing = await findByReceipt(req.params.receipt);
+  if (!existing) throw httpError(404, 'Order not found.');
+  if (!isShiprocketConfigured()) {
+    return res.status(400).json({ ok: false, error: 'Shiprocket credentials are not configured in .env.' });
+  }
+  if (existing.shiprocket_order_id) {
+    return res.status(400).json({ ok: false, error: `Already pushed to Shiprocket (Order ID: ${existing.shiprocket_order_id}).` });
+  }
+
+  const updated = await createShipment({ ...existing, paid_at: existing.paid_at || isoNow() });
+  updated.updated_at = isoNow();
+  await saveOrder(updated);
+
+  if (updated.shiprocket_error && !updated.shiprocket_order_id) {
+    return res.status(502).json({ ok: false, error: updated.shiprocket_error, order: updated });
+  }
+
+  const storeData = await getStoreData();
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  return res.json({ ok: true, order: decorateOrder(updated, catalog) });
+}
+
+/** DELETE /api/admin/oms/orders/:receipt */
+export async function deleteOmsOrder(req, res) {
+  const ok = await deleteOrder(req.params.receipt);
+  if (!ok) throw httpError(404, 'Order not found.');
+  return res.json({ ok: true });
+}
