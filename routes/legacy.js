@@ -11,7 +11,7 @@ import { createOrderSchema, verifyPaymentSchema } from '../schemas/order.js';
 const router = Router();
 
 // Old .html URLs → clean routes (query string preserved, e.g. shop.html?category=calendars).
-const PAGE_REDIRECTS = { '/index.html': '/', '/shop.html': '/shop', '/about.html': '/about', '/editor.html': '/editor' };
+const PAGE_REDIRECTS = { '/index.html': '/', '/shop.html': '/shop', '/about.html': '/about', '/editor.html': '/editor', '/oms.html': '/oms', '/crm.html': '/crm' };
 for (const [from, to] of Object.entries(PAGE_REDIRECTS)) {
   router.get(from, (req, res) => {
     const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';

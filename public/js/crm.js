@@ -14,6 +14,8 @@
 
   let state = {
     tab: 'overview',
+    loading: true,
+    loadError: '',
     metrics: {},
     customers: [],
     newsletters: [],
@@ -360,7 +362,7 @@
 
       <div class="ed-products-layout">
         <div class="ed-product-list-panel">
-          <div class="ed-filter-bar">
+          <div class="ed-list-filters">
             <input class="ed-input" id="crm-cust-search" type="search" placeholder="Search name, email, phone, city..." value="${esc(state.search)}" />
             <select class="ed-select" id="crm-cust-segment">
               <option value="all"${state.segment === 'all' ? ' selected' : ''}>All Customers (${state.customers.length})</option>
@@ -373,12 +375,12 @@
           </div>
           <div class="ed-product-items">
             ${filtered.length ? filtered.map((c) => `
-              <button type="button" class="ed-product-item${selected && c.id === selected.id ? ' is-selected' : ''}" data-select-cust="${esc(c.id)}">
-                <div class="ed-product-item-top">
-                  <span class="ed-product-item-name">${esc(c.name || c.email || 'Customer')}</span>
-                  <span class="ed-product-item-price">${inr(c.amountReceived)}</span>
+              <button type="button" class="adm-list-item${selected && c.id === selected.id ? ' is-selected' : ''}" data-select-cust="${esc(c.id)}">
+                <div class="adm-list-item-top">
+                  <span class="adm-list-item-title">${esc(c.name || c.email || 'Customer')}</span>
+                  <span class="adm-list-item-amount">${inr(c.amountReceived)}</span>
                 </div>
-                <div class="ed-product-item-meta">
+                <div class="adm-list-item-meta">
                   ${esc(c.email || c.phone || 'No contact')} · ${c.orderCount} orders${c.subscribed !== false ? ' · Subscribed' : ' · Unsub'}
                 </div>
               </button>
@@ -533,6 +535,18 @@
 
   function render() {
     updateSidebarCounts();
+    if (state.loading && !state.customers.length && !state.loadError) {
+      els.main.innerHTML = '<div class="ed-card"><div class="ed-empty">Loading CRM &amp; revenue data…</div></div>';
+      return;
+    }
+    if (state.loadError) {
+      els.main.innerHTML = `
+        <div class="adm-notice" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <span><strong>Error loading CRM:</strong> ${esc(state.loadError)}</span>
+          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-crm-retry">Retry</button>
+        </div>`;
+      return;
+    }
     if (state.tab === 'overview') renderOverviewTab();
     else if (state.tab === 'customers') renderCustomersTab();
     else if (state.tab === 'newsletter') renderNewsletterTab();
@@ -545,18 +559,23 @@
         credentials: 'same-origin',
       });
       const out = await res.json().catch(() => null);
-      if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not load CRM data.');
+      if (!res.ok || !out?.ok) throw new Error(out?.error || `Could not load CRM data (HTTP ${res.status}).`);
       state.metrics = out.metrics || {};
       state.customers = out.customers || [];
       state.newsletters = out.newsletters || [];
       state.recentOrderFinancials = out.recentOrderFinancials || [];
       state.smtpConfigured = Boolean(out.smtpConfigured);
+      state.loading = false;
+      state.loadError = '';
       render();
       if (!silent) {
         showToast(sync ? `Synced from orders (${out.added || 0} added, ${out.updated || 0} updated).` : 'CRM refreshed.');
       }
     } catch (err) {
-      if (!silent) showToast(err.message);
+      state.loading = false;
+      state.loadError = err.message || 'Could not load CRM data.';
+      render();
+      if (!silent) showToast(state.loadError);
     }
   }
 
@@ -685,6 +704,10 @@
 
   els.main.addEventListener('click', async (e) => {
     const t = e.target;
+    if (t.id === 'btn-crm-retry') {
+      fetchCrm({ silent: false });
+      return;
+    }
     if (t.id === 'btn-goto-customers') {
       state.tab = 'customers';
       render();
@@ -813,5 +836,6 @@
     }
   });
 
+  render();
   fetchCrm({ silent: true });
 })();

@@ -34,6 +34,8 @@
     orders: [],
     summary: {},
     shiprocketConfigured: false,
+    loading: true,
+    loadError: '',
     queue: 'all',
     paymentFilter: 'all',
     search: '',
@@ -337,6 +339,11 @@
 
   function render() {
     updateSidebarCounts();
+    if (state.loading && !state.orders.length) {
+      els.main.innerHTML = '<div class="ed-card"><div class="ed-empty">Loading orders…</div></div>';
+      return;
+    }
+
     const s = state.summary || {};
     const filtered = getFilteredOrders();
     const selected = getSelectedOrder();
@@ -349,6 +356,12 @@
           <p class="ed-subtitle">Track incoming orders, update payment and printing statuses, manage courier AWB tracking, and record manual orders.</p>
         </div>
       </div>
+
+      ${state.loadError ? `
+        <div class="adm-notice" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <span><strong>Error loading orders:</strong> ${esc(state.loadError)}</span>
+          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-oms-retry">Retry</button>
+        </div>` : ''}
 
       <div class="adm-kpi-grid">
         <div class="adm-kpi-card">
@@ -380,7 +393,7 @@
 
       <div class="ed-products-layout">
         <div class="ed-product-list-panel">
-          <div class="ed-filter-bar">
+          <div class="ed-list-filters">
             <input class="ed-input" id="oms-search" type="search" placeholder="Search receipt, customer, phone..." value="${esc(state.search)}" />
             <select class="ed-select" id="oms-pay-filter">
               <option value="all"${state.paymentFilter === 'all' ? ' selected' : ''}>All Payments</option>
@@ -389,12 +402,12 @@
           </div>
           <div class="ed-product-items">
             ${filtered.length ? filtered.map((o) => `
-              <button type="button" class="ed-product-item${selected && o.receipt === selected.receipt ? ' is-selected' : ''}" data-select-receipt="${esc(o.receipt)}">
-                <div class="ed-product-item-top">
-                  <span class="ed-product-item-name">${esc(o.receipt)}</span>
-                  <span class="ed-product-item-price">${inr(o.total)}</span>
+              <button type="button" class="adm-list-item${selected && o.receipt === selected.receipt ? ' is-selected' : ''}" data-select-receipt="${esc(o.receipt)}">
+                <div class="adm-list-item-top">
+                  <span class="adm-list-item-title">${esc(o.receipt)}</span>
+                  <span class="adm-list-item-amount">${inr(o.total)}</span>
                 </div>
-                <div class="ed-product-item-meta">
+                <div class="adm-list-item-meta">
                   ${esc((o.customer && o.customer.name) || 'Unknown')} · ${esc(FULFILLMENT_LABELS[o.fulfillment_status] || o.fulfillment_status)} · ${esc(PAYMENT_LABELS[o.status] || o.status)}
                 </div>
               </button>
@@ -413,15 +426,20 @@
     try {
       const res = await fetch('/api/admin/oms/orders', { credentials: 'same-origin' });
       const out = await res.json().catch(() => null);
-      if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not load orders.');
+      if (!res.ok || !out?.ok) throw new Error(out?.error || `Could not load orders (HTTP ${res.status}).`);
       state.orders = out.orders || [];
       state.summary = out.summary || {};
       state.shiprocketConfigured = Boolean(out.shiprocketConfigured);
+      state.loading = false;
+      state.loadError = '';
       state.dirtyOrder = false;
       render();
       if (!silent) showToast('Orders refreshed.');
     } catch (err) {
-      if (!silent) showToast(err.message);
+      state.loading = false;
+      state.loadError = err.message || 'Could not load orders.';
+      render();
+      if (!silent) showToast(state.loadError);
     }
   }
 
@@ -445,7 +463,7 @@
     if (!container) return;
     const products = Array.isArray(storeData.products) ? storeData.products : [];
     container.innerHTML = state.newItems.map((item, idx) => `
-      <div class="ed-inline-row" style="grid-template-columns:1.6fr 70px 95px 95px auto;align-items:end" data-new-item-idx="${idx}">
+      <div class="adm-order-line-row" data-new-item-idx="${idx}">
         <div class="ed-field">
           <label>Product</label>
           <select class="ed-select" data-new-item-field="productId">
@@ -666,6 +684,11 @@
   });
 
   els.main.addEventListener('click', async (e) => {
+    if (e.target.id === 'btn-oms-retry') {
+      fetchOrders({ silent: false });
+      return;
+    }
+
     const selectBtn = e.target.closest('[data-select-receipt]');
     if (selectBtn) {
       state.selectedReceipt = selectBtn.dataset.selectReceipt;
@@ -766,9 +789,11 @@
   // Auto-refresh every 30s if not currently editing an order
   setInterval(() => {
     if (!state.dirtyOrder && !state.saving && els.modalBackdrop.hidden) {
-      fetchOrders({ silent: true });
+      render();
+  fetchOrders({ silent: true });
     }
   }, 30_000);
 
+  render();
   fetchOrders({ silent: true });
 })();
