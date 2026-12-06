@@ -9,6 +9,16 @@ const csvPath = () => path.join(ordersDir(), 'orders.csv');
 
 export const sanitizeReceipt = (value) => String(value || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
 
+export function isQaOrder(order) {
+  return Boolean(
+    order &&
+      (order.qa_mode === true ||
+        order.source === 'qa' ||
+        String(order.razorpay_order_id || '').startsWith('QA-') ||
+        String(order.razorpay_payment_id || '').startsWith('QA-PAY-')),
+  );
+}
+
 const orderPath = (receipt) => path.join(ordersDir(), `${sanitizeReceipt(receipt) || 'order'}.json`);
 
 export async function ensureOrdersDir() {
@@ -142,5 +152,36 @@ export function appendOrderCsv(order) {
     const lines = (isNew ? [CSV_HEADER.map(csvCell).join(',')] : []).concat(row.map(csvCell).join(','));
     await fs.appendFile(csvPath(), `${lines.join('\n')}\n`);
   }).catch((err) => console.error('[orders] CSV append failed:', err.message));
+  return csvQueue;
+}
+
+export function removeReceiptsFromCsv(receipts) {
+  const targetSet = new Set((receipts || []).map((r) => sanitizeReceipt(r)).filter(Boolean));
+  if (!targetSet.size) return Promise.resolve();
+  csvQueue = csvQueue.then(async () => {
+    let raw = '';
+    try {
+      raw = await fs.readFile(csvPath(), 'utf8');
+    } catch (err) {
+      if (err.code === 'ENOENT') return;
+      throw err;
+    }
+    const lines = raw.split(/\r?\n/);
+    const kept = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (!line) continue;
+      if (i === 0) {
+        kept.push(line);
+        continue;
+      }
+      const match = /^"([^"]*)"/.exec(line);
+      const rowReceipt = match ? sanitizeReceipt(match[1]) : '';
+      if (!rowReceipt || !targetSet.has(rowReceipt)) {
+        kept.push(line);
+      }
+    }
+    await writeFileAtomic(csvPath(), kept.length ? `${kept.join('\n')}\n` : '');
+  }).catch((err) => console.error('[orders] CSV cleanup failed:', err.message));
   return csvQueue;
 }

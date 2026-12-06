@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config/env.js';
+import { buildInvoiceEmailDocument } from './orderDocuments.js';
 
 let transporter = null;
 function getTransporter() {
@@ -193,6 +194,41 @@ export async function sendOrderEmails(order, storeData) {
     owner: ownerRes,
     customer: custRes,
   };
+}
+
+export async function sendOrderInvoiceEmail(order, storeData) {
+  const { from } = resolveMailEndpoints(storeData);
+  const custEmail = String(order.customer?.email || '').trim();
+  const tx = getTransporter();
+  const doc = buildInvoiceEmailDocument(order, storeData);
+  const at = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  if (!custEmail) {
+    return { at, configured: Boolean(tx), status: 'skipped_no_email', to: '', subject: doc.subject, error: 'Customer email address is missing.' };
+  }
+  if (!tx) {
+    return { at, configured: false, status: 'not_configured', to: custEmail, subject: doc.subject };
+  }
+  try {
+    const info = await tx.sendMail({
+      from,
+      to: custEmail,
+      subject: doc.subject,
+      text: doc.text,
+      html: doc.html,
+      attachments: [
+        {
+          filename: doc.attachmentFilename,
+          content: doc.html,
+          contentType: 'text/html; charset=utf-8',
+        },
+      ],
+    });
+    return { at, configured: true, status: 'sent', to: custEmail, subject: doc.subject, id: info?.messageId || '' };
+  } catch (err) {
+    console.error(`[mailer] invoice failed for ${custEmail}:`, err.message);
+    return { at, configured: true, status: 'failed', to: custEmail, subject: doc.subject, error: err.message };
+  }
 }
 
 export async function sendNewsletterCampaign({ subject, body, recipients, storeData }) {

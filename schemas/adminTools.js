@@ -77,3 +77,7 @@ export const newsletterCampaignSchema = z.object({
   audience: z.enum(['subscribed', 'repeat', 'paid', 'all', 'custom']).default('subscribed'),
   recipientIds: z.array(z.string().trim().max(80)).max(500).optional().default([]),
 });
+
+export const orderBatchSchema = z.object({
+  receipts: z.array(z.string().trim().min(1).max(80)).min(1, 'Select at least one order.').max(500),
+});

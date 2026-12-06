@@ -7,11 +7,14 @@ import {
   deleteOrder,
   generateReceipt,
   appendOrderCsv,
+  removeReceiptsFromCsv,
   getOrderCost,
   getOrderAmountReceived,
+  isQaOrder,
 } from '../services/orderStore.js';
 import { createShipment, isConfigured as isShiprocketConfigured } from '../services/shiprocket.js';
-import { sendOrderEmails } from '../services/mailer.js';
+import { sendOrderEmails, sendOrderInvoiceEmail } from '../services/mailer.js';
+import { renderInvoicePrintDocument, renderStickerPrintDocument } from '../services/orderDocuments.js';
 import { evaluateCoupon } from '../services/couponService.js';
 import { upsertCustomerFromOrder } from '../services/crmStore.js';
 import { httpError } from '../services/fsUtil.js';
@@ -20,15 +23,18 @@ const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const round = (n, digits) => Number(n.toFixed(digits));
 
 function decorateOrder(order, catalog) {
+  const trashed = Boolean(order.trashed);
   const cost = getOrderCost(order, catalog);
   const amountReceived = getOrderAmountReceived(order);
   const shipping = Math.max(0, Math.round(Number(order.shipping) || 0));
   return {
     ...order,
+    trashed,
+    qa_mode: isQaOrder(order),
     fulfillment_status: order.fulfillment_status || (order.status === 'paid' ? 'confirmed' : order.status === 'cancelled' ? 'cancelled' : 'new'),
     cost,
     amount_received: amountReceived,
-    profit: amountReceived > 0 ? amountReceived - cost - shipping : 0,
+    profit: !trashed && amountReceived > 0 ? amountReceived - cost - shipping : 0,
   };
 }
 
@@ -37,14 +43,16 @@ export async function listOmsOrders(_req, res) {
   const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
   const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
   const decorated = orders.map((o) => decorateOrder(o, catalog));
+  const active = decorated.filter((o) => !o.trashed);
 
   const summary = {
-    totalOrders: decorated.length,
-    newOrPending: decorated.filter((o) => ['new', 'confirmed'].includes(o.fulfillment_status) && o.status !== 'cancelled').length,
-    inProduction: decorated.filter((o) => ['printing', 'packed'].includes(o.fulfillment_status)).length,
-    shippedOrDelivered: decorated.filter((o) => ['shipped', 'delivered'].includes(o.fulfillment_status)).length,
-    cancelled: decorated.filter((o) => o.status === 'cancelled' || o.fulfillment_status === 'cancelled').length,
-    totalReceived: decorated.reduce((sum, o) => sum + o.amount_received, 0),
+    totalOrders: active.length,
+    newOrPending: active.filter((o) => ['new', 'confirmed'].includes(o.fulfillment_status) && o.status !== 'cancelled').length,
+    inProduction: active.filter((o) => ['printing', 'packed'].includes(o.fulfillment_status)).length,
+    shippedOrDelivered: active.filter((o) => ['shipped', 'delivered'].includes(o.fulfillment_status)).length,
+    cancelled: active.filter((o) => o.status === 'cancelled' || o.fulfillment_status === 'cancelled').length,
+    totalReceived: active.reduce((sum, o) => sum + o.amount_received, 0),
+    trashedOrders: decorated.length - active.length,
   };
 
   return res.json({
@@ -277,9 +285,122 @@ export async function resendOrderEmails(req, res) {
   return res.json({ ok: true, order: decorateOrder(updated, catalog), email_notifications: emailNotifications });
 }
 
-/** DELETE /api/admin/oms/orders/:receipt */
+/** POST /api/admin/oms/orders/:receipt/send-invoice */
+export async function sendOrderInvoice(req, res) {
+  const existing = await findByReceipt(req.params.receipt);
+  if (!existing) throw httpError(404, 'Order not found.');
+  if (!String(existing.customer?.email || '').trim()) {
+    return res.status(400).json({ ok: false, error: 'Customer email address is missing on this order.' });
+  }
+  if (!config.mail.enabled) {
+    return res.status(400).json({ ok: false, error: 'SMTP is not configured in .env (set SMTP_HOST, SMTP_USER, SMTP_PASS).' });
+  }
+
+  const storeData = await getStoreData();
+  const invoiceEmail = await sendOrderInvoiceEmail(existing, storeData);
+  const updated = {
+    ...existing,
+    invoice_email: invoiceEmail,
+    updated_at: isoNow(),
+  };
+  await saveOrder(updated);
+
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  if (invoiceEmail.status !== 'sent') {
+    return res.status(502).json({
+      ok: false,
+      error: invoiceEmail.error || 'Could not send invoice email.',
+      order: decorateOrder(updated, catalog),
+      invoice_email: invoiceEmail,
+    });
+  }
+  return res.json({ ok: true, order: decorateOrder(updated, catalog), invoice_email: invoiceEmail });
+}
+
+/** GET /oms/print?type=invoice|sticker&receipts=HT-1,HT-2 */
+export async function printOmsDocuments(req, res) {
+  const docType = String(req.query.type || 'invoice').toLowerCase() === 'sticker' ? 'sticker' : 'invoice';
+  const receipts = [...new Set(String(req.query.receipts || '').split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 200);
+  const orders = (await Promise.all(receipts.map((r) => findByReceipt(r)))).filter(Boolean);
+
+  if (!orders.length) {
+    return res.status(404).send('<!DOCTYPE html><meta charset="utf-8"><p style="font-family:sans-serif;padding:24px">No matching orders found to print.</p>');
+  }
+
+  const storeData = await getStoreData();
+  const assetUrl = req.app.locals.assetUrl || ((p) => p);
+  const scriptHref = assetUrl('/js/oms-print.js');
+  const html = docType === 'sticker'
+    ? renderStickerPrintDocument(orders, storeData, { scriptHref })
+    : renderInvoicePrintDocument(orders, storeData, { scriptHref });
+
+  res.set('Cache-Control', 'no-store');
+  return res.type('html').send(html);
+}
+
+async function resolveOrdersBatch(rawReceipts) {
+  const receipts = [...new Set((rawReceipts || []).map((r) => String(r || '').trim()).filter(Boolean))];
+  const orders = await Promise.all(receipts.map((receipt) => findByReceipt(receipt)));
+  return orders.filter(Boolean);
+}
+
+/** POST /api/admin/oms/orders/trash — soft-deletes selected orders into Trash (excludes from profits). */
+export async function trashOmsOrders(req, res) {
+  const targets = await resolveOrdersBatch(req.body.receipts);
+  const now = isoNow();
+  await Promise.all(
+    targets.map((order) => saveOrder({ ...order, trashed: true, trashed_at: now, updated_at: now })),
+  );
+  return res.json({
+    ok: true,
+    trashedCount: targets.length,
+    trashedReceipts: targets.map((o) => o.receipt),
+  });
+}
+
+/** POST /api/admin/oms/orders/restore — restores selected orders from Trash back to OMS & CRM. */
+export async function restoreOmsOrders(req, res) {
+  const targets = await resolveOrdersBatch(req.body.receipts);
+  const now = isoNow();
+  await Promise.all(
+    targets.map((order) => {
+      const { trashed: _t, trashed_at: _ta, ...rest } = order;
+      return saveOrder({ ...rest, updated_at: now });
+    }),
+  );
+  return res.json({
+    ok: true,
+    restoredCount: targets.length,
+    restoredReceipts: targets.map((o) => o.receipt),
+  });
+}
+
+/** POST /api/admin/oms/orders/delete-permanent — permanently erases orders and all CSV/profit traces. */
+export async function permanentDeleteOmsOrders(req, res) {
+  const targets = await resolveOrdersBatch(req.body.receipts);
+  const deletedReceipts = targets.map((o) => o.receipt);
+  await Promise.all(deletedReceipts.map((receipt) => deleteOrder(receipt)));
+  await removeReceiptsFromCsv(deletedReceipts);
+  return res.json({
+    ok: true,
+    deletedCount: deletedReceipts.length,
+    deletedReceipts,
+  });
+}
+
+/** DELETE /api/admin/oms/orders/:receipt — moves to Trash, or deletes totally when already trashed / ?permanent=true. */
 export async function deleteOmsOrder(req, res) {
-  const ok = await deleteOrder(req.params.receipt);
-  if (!ok) throw httpError(404, 'Order not found.');
-  return res.json({ ok: true });
+  const existing = await findByReceipt(req.params.receipt);
+  if (!existing) throw httpError(404, 'Order not found.');
+
+  const forcePermanent = String(req.query.permanent || '').toLowerCase() === 'true';
+  if (existing.trashed || forcePermanent) {
+    await deleteOrder(existing.receipt);
+    await removeReceiptsFromCsv([existing.receipt]);
+    return res.json({ ok: true, deletedPermanent: true, deletedReceipt: existing.receipt });
+  }
+
+  const now = isoNow();
+  await saveOrder({ ...existing, trashed: true, trashed_at: now, updated_at: now });
+  return res.json({ ok: true, trashed: true, trashedReceipt: existing.receipt });
 }

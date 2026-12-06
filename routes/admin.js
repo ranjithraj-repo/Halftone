@@ -7,6 +7,7 @@ import { storeDataSchema } from '../schemas/storeData.js';
 import {
   createManualOrderSchema,
   updateOmsOrderSchema,
+  orderBatchSchema,
   crmCustomerSchema,
   newsletterCampaignSchema,
 } from '../schemas/adminTools.js';
@@ -17,6 +18,10 @@ import {
   updateOmsOrder,
   pushOrderToShiprocket,
   resendOrderEmails,
+  sendOrderInvoice,
+  trashOmsOrders,
+  restoreOmsOrders,
+  permanentDeleteOmsOrders,
   deleteOmsOrder,
 } from '../controllers/omsController.js';
 import {
@@ -49,6 +54,10 @@ router.post('/oms/orders', jsonBody, validate(createManualOrderSchema), createMa
 router.patch('/oms/orders/:receipt', jsonBody, validate(updateOmsOrderSchema), updateOmsOrder);
 router.post('/oms/orders/:receipt/shiprocket', pushOrderToShiprocket);
 router.post('/oms/orders/:receipt/resend-email', resendOrderEmails);
+router.post('/oms/orders/:receipt/send-invoice', sendOrderInvoice);
+router.post('/oms/orders/trash', jsonBody, validate(orderBatchSchema), trashOmsOrders);
+router.post('/oms/orders/restore', jsonBody, validate(orderBatchSchema), restoreOmsOrders);
+router.post('/oms/orders/delete-permanent', jsonBody, validate(orderBatchSchema), permanentDeleteOmsOrders);
 router.delete('/oms/orders/:receipt', deleteOmsOrder);
 
 // CRM & Newsletter

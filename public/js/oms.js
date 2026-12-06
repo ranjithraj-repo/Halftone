@@ -42,10 +42,22 @@
     paymentFilter: 'all',
     search: '',
     selectedReceipt: null,
+    selectedReceipts: new Set(),
+    bulkMenuOpen: false,
     dirtyOrder: false,
     saving: false,
     newItems: [],
   };
+
+  function isQaOrder(order) {
+    return Boolean(
+      order &&
+        (order.qa_mode === true ||
+          order.source === 'qa' ||
+          String(order.razorpay_order_id || '').startsWith('QA-') ||
+          String(order.razorpay_payment_id || '').startsWith('QA-PAY-')),
+    );
+  }
 
   const els = {
     main: $('oms-main'),
@@ -85,6 +97,69 @@
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return esc(iso);
     return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function normalizeWaDigits(raw) {
+    let digits = String(raw || '').replace(/\D+/g, '');
+    if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+    if (digits.length === 10) digits = `91${digits}`;
+    return digits.length >= 10 ? digits : '';
+  }
+
+  function buildCustomerWhatsAppConfirmation(order) {
+    const brand = String((storeData.settings && storeData.settings.brandName) || 'Halftoned.in');
+    const c = order.customer || {};
+    const items = Array.isArray(order.items) ? order.items : [];
+    const itemLines = items.map((i) => {
+      const qty = Number(i.quantity) || 1;
+      const variant = [i.modeLabel, i.color, i.texture].filter(Boolean).join(', ');
+      return `• ${i.name || 'Item'}${variant ? ` (${variant})` : ''} × ${qty} — ${inr(i.lineTotal ?? (Number(i.price || 0) * qty))}`;
+    });
+    const addr = [c.address, c.city, c.state, c.pincode].filter((v) => String(v || '').trim()).join(', ');
+    const lines = [
+      `Hi ${c.name || 'there'}, thank you for ordering from ${brand}!`,
+      `Your order *${order.receipt}* is confirmed.`,
+      '',
+      ...itemLines,
+    ];
+    if (Number(order.discount) > 0) {
+      lines.push(`Discount${order.coupon_code ? ` (${order.coupon_code})` : ''}: -${inr(order.discount)}`);
+    }
+    lines.push(`Total: *${inr(order.total)}*`);
+    if (addr) lines.push('', `Delivering to: ${addr}`);
+    if (order.tracking_url || order.shiprocket_awb) {
+      lines.push(`Tracking: ${order.tracking_url || order.shiprocket_awb}`);
+    } else {
+      lines.push('', 'We will share dispatch & tracking details once your parcel is packed.');
+    }
+    return lines.join('\n');
+  }
+
+  function renderCustomerWhatsAppCard(order) {
+    const phone = (order.customer && order.customer.phone) || '';
+    const digits = normalizeWaDigits(phone);
+    const waMessage = buildCustomerWhatsAppConfirmation(order);
+    return `
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h3 class="ed-card-title">WhatsApp Order Confirmation</h3>
+            <p class="ed-help" id="ord-wa-help" style="margin:2px 0 0">
+              ${digits
+                ? `Review or edit the confirmation message, then open WhatsApp to send it to <strong>${esc(phone)}</strong>.`
+                : 'Add a valid 10-digit customer phone number below to send via WhatsApp.'}
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-copy-wa-confirm">Copy Message</button>
+            <button type="button" class="ed-btn ed-btn-primary ed-btn-sm" id="btn-send-wa-confirm"${digits ? '' : ' disabled'}>Send via WhatsApp ↗</button>
+          </div>
+        </div>
+        <div class="ed-field">
+          <label for="ord-wa-message">Message to Customer</label>
+          <textarea class="ed-textarea" id="ord-wa-message" rows="6" style="font-size:0.84rem;line-height:1.45">${esc(waMessage)}</textarea>
+        </div>
+      </div>`;
   }
 
   function notifBadgeClass(status) {
@@ -144,7 +219,42 @@
       </div>`;
   }
 
+  function renderDocumentsCard(order) {
+    const inv = order.invoice_email || null;
+    const custEmail = String((order.customer && order.customer.email) || '').trim();
+    const invStatusLabel = inv
+      ? ({ sent: 'Sent', failed: 'Failed', not_configured: 'SMTP Not Configured', skipped_no_email: 'No Email' }[inv.status] || inv.status)
+      : '';
+    return `
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h3 class="ed-card-title">Invoice (A4) &amp; Box Sticker (A6)</h3>
+            <p class="ed-help" style="margin:2px 0 0">
+              Print an A6 sticker with the Halftoned.in logo for the delivery box, print/save an A4 invoice, or email the invoice directly to the customer.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-print-sticker">Print A6 Sticker ↗</button>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-print-invoice">Print A4 Invoice ↗</button>
+            <button type="button" class="ed-btn ed-btn-primary ed-btn-sm" id="btn-send-invoice-email"${custEmail ? '' : ' disabled title="Customer email required"'}>Email Invoice</button>
+          </div>
+        </div>
+        ${inv
+          ? `<p class="ed-help" style="margin:6px 0 0">
+               <strong>Invoice Email (${esc(inv.to || custEmail || '—')}):</strong>
+               <span class="adm-badge ${notifBadgeClass(inv.status)}">${esc(invStatusLabel)}</span>
+               ${inv.at ? ` · ${formatDate(inv.at)}` : ''}
+               ${inv.error ? ` · ${esc(inv.error)}` : ''}
+             </p>`
+          : (custEmail ? '' : '<p class="ed-help" style="margin:6px 0 0">Add a customer email below to enable Email Invoice.</p>')}
+      </div>`;
+  }
+
   function inQueue(order, queue) {
+    if (queue === 'trash') return Boolean(order.trashed);
+    if (order.trashed) return false;
+    if (queue === 'qa') return isQaOrder(order);
     const f = order.fulfillment_status || 'new';
     const isCancelled = order.status === 'cancelled' || order.status === 'refunded' || f === 'cancelled';
     if (queue === 'all') return true;
@@ -171,11 +281,15 @@
   }
 
   function updateSidebarCounts() {
-    $('oms-count-all').textContent = String(state.orders.length);
+    const activeOrders = state.orders.filter((o) => !o.trashed);
+    const trashCount = state.orders.length - activeOrders.length;
+    $('oms-count-all').textContent = String(activeOrders.length);
     $('oms-count-new').textContent = String(state.orders.filter((o) => inQueue(o, 'new')).length);
     $('oms-count-production').textContent = String(state.orders.filter((o) => inQueue(o, 'production')).length);
     $('oms-count-shipped').textContent = String(state.orders.filter((o) => inQueue(o, 'shipped')).length);
     $('oms-count-cancelled').textContent = String(state.orders.filter((o) => inQueue(o, 'cancelled')).length);
+    if ($('oms-count-qa')) $('oms-count-qa').textContent = String(state.orders.filter((o) => inQueue(o, 'qa')).length);
+    if ($('oms-count-trash')) $('oms-count-trash').textContent = String(trashCount);
 
     document.querySelectorAll('#oms-nav [data-queue]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.queue === state.queue);
@@ -186,19 +300,21 @@
       els.statusPill.textContent = 'Unsaved edits';
     } else {
       els.statusPill.dataset.state = 'saved';
-      els.statusPill.textContent = `Synced · ${state.orders.length} orders`;
+      els.statusPill.textContent = trashCount
+        ? `Synced · ${activeOrders.length} active · ${trashCount} trashed`
+        : `Synced · ${activeOrders.length} orders`;
     }
   }
 
   function getSelectedOrder() {
     const filtered = getFilteredOrders();
-    let order = filtered.find((o) => o.receipt === state.selectedReceipt)
-      || state.orders.find((o) => o.receipt === state.selectedReceipt);
-    if (!order && filtered.length) {
+    if (!filtered.length) return null;
+    let order = filtered.find((o) => o.receipt === state.selectedReceipt);
+    if (!order) {
       order = filtered[0];
       state.selectedReceipt = order.receipt;
     }
-    return order || null;
+    return order;
   }
 
   function renderOrderInspector(order) {
@@ -219,6 +335,14 @@
 
     return `
       <form id="oms-order-form" data-receipt="${esc(order.receipt)}">
+        ${order.trashed ? `
+          <div class="adm-notice" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span><strong>In Trash:</strong> Profit and revenue from this order are excluded from OMS &amp; CRM${order.trashed_at ? ` (moved ${formatDate(order.trashed_at)})` : ''}.</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-restore-order">Restore Order</button>
+              <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" id="btn-delete-forever-order">Delete Totally Forever</button>
+            </div>
+          </div>` : ''}
         <div class="ed-card">
           <div class="ed-card-header">
             <div>
@@ -229,7 +353,8 @@
               </p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              ${order.qa_mode || order.source === 'qa' ? '<span class="adm-badge is-info">QA Mode</span>' : ''}
+              ${order.trashed ? '<span class="adm-badge is-danger">In Trash</span>' : ''}
+              ${isQaOrder(order) ? '<span class="adm-badge is-info">QA Mode</span>' : ''}
               <span class="adm-badge ${paymentBadgeClass(order.status)}">${esc(PAYMENT_LABELS[order.status] || order.status)}</span>
               <span class="adm-badge ${fulfillmentBadgeClass(order.fulfillment_status)}">${esc(FULFILLMENT_LABELS[order.fulfillment_status] || order.fulfillment_status)}</span>
             </div>
@@ -280,6 +405,10 @@
               ${order.razorpay_payment_id ? ` · Payment ID: <code>${esc(order.razorpay_payment_id)}</code>` : ''}
             </p>` : ''}
         </div>
+
+        ${renderDocumentsCard(order)}
+
+        ${renderCustomerWhatsAppCard(order)}
 
         ${renderNotificationsCard(order)}
 
@@ -392,7 +521,9 @@
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <button type="button" class="ed-btn ed-btn-danger" id="btn-delete-order">Delete Order</button>
+          ${order.trashed
+            ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ed-btn ed-btn-secondary" id="btn-restore-order">Restore Order</button><button type="button" class="ed-btn ed-btn-danger" id="btn-delete-forever-order">Delete Totally Forever</button></div>'
+            : '<button type="button" class="ed-btn ed-btn-danger" id="btn-trash-order">Move to Trash</button>'}
           <button type="submit" class="ed-btn ed-btn-primary" id="btn-save-order"${state.saving ? ' disabled' : ''}>${state.saving ? 'Saving…' : 'Save Order Changes'}</button>
         </div>
       </form>
@@ -409,6 +540,9 @@
     const s = state.summary || {};
     const filtered = getFilteredOrders();
     const selected = getSelectedOrder();
+    const isTrashView = state.queue === 'trash';
+    const selectedInViewCount = filtered.filter((o) => state.selectedReceipts.has(o.receipt)).length;
+    const allInViewSelected = filtered.length > 0 && selectedInViewCount === filtered.length;
 
     els.main.innerHTML = `
       <div class="ed-section-head">
@@ -462,18 +596,47 @@
               ${Object.entries(PAYMENT_LABELS).map(([k, lbl]) => `<option value="${esc(k)}"${state.paymentFilter === k ? ' selected' : ''}>${esc(lbl)}</option>`).join('')}
             </select>
           </div>
+          <div class="adm-list-toolbar${isTrashView ? ' is-trash' : ''}" id="oms-list-toolbar">
+            <label class="adm-select-all-label">
+              <input type="checkbox" id="chk-oms-select-all"${allInViewSelected ? ' checked' : ''}${filtered.length ? '' : ' disabled'} />
+              <span>${selectedInViewCount ? `${selectedInViewCount} selected` : `Select (${filtered.length})`}</span>
+            </label>
+            <div class="adm-more-wrap" id="oms-bulk-dropdown">
+              <button type="button" class="adm-more-btn" id="btn-oms-bulk-menu" aria-haspopup="true" aria-expanded="${state.bulkMenuOpen ? 'true' : 'false'}" title="Actions for selected orders">⋯</button>
+              <div class="adm-more-menu" id="oms-bulk-menu"${state.bulkMenuOpen ? '' : ' hidden'}>
+                ${isTrashView ? `
+                  <button type="button" id="act-bulk-restore"${selectedInViewCount ? '' : ' disabled'}>Restore Selected (${selectedInViewCount})</button>
+                  <button type="button" class="is-danger" id="act-bulk-delete-forever"${selectedInViewCount ? '' : ' disabled'}>Delete Totally Forever (${selectedInViewCount})</button>
+                ` : `
+                  <button type="button" id="act-bulk-stickers"${selectedInViewCount ? '' : ' disabled'}>Print A6 Stickers (${selectedInViewCount})</button>
+                  <button type="button" id="act-bulk-invoices"${selectedInViewCount ? '' : ' disabled'}>Print A4 Invoices (${selectedInViewCount})</button>
+                  <hr />
+                  <button type="button" class="is-danger" id="act-bulk-trash"${selectedInViewCount ? '' : ' disabled'}>Delete Selected (${selectedInViewCount})</button>
+                `}
+              </div>
+            </div>
+          </div>
           <div class="ed-product-items">
-            ${filtered.length ? filtered.map((o) => `
-              <button type="button" class="adm-list-item${selected && o.receipt === selected.receipt ? ' is-selected' : ''}" data-select-receipt="${esc(o.receipt)}">
-                <div class="adm-list-item-top">
-                  <span class="adm-list-item-title">${esc(o.receipt)}</span>
-                  <span class="adm-list-item-amount">${inr(o.total)}</span>
-                </div>
-                <div class="adm-list-item-meta">
-                  ${esc((o.customer && o.customer.name) || 'Unknown')} · ${esc(FULFILLMENT_LABELS[o.fulfillment_status] || o.fulfillment_status)} · ${esc(PAYMENT_LABELS[o.status] || o.status)}
-                </div>
-              </button>
-            `).join('') : '<div class="ed-empty">No orders found.</div>'}
+            ${filtered.length ? filtered.map((o) => {
+              const qa = isQaOrder(o);
+              const isSelected = selected && o.receipt === selected.receipt;
+              const isChecked = state.selectedReceipts.has(o.receipt);
+              return `
+                <div class="adm-list-row">
+                  <label class="adm-list-row-check">
+                    <input type="checkbox" class="adm-list-check" data-order-select="${esc(o.receipt)}" aria-label="Select order ${esc(o.receipt)}"${isChecked ? ' checked' : ''} />
+                  </label>
+                  <button type="button" class="adm-list-item${isSelected ? ' is-selected' : ''}" data-select-receipt="${esc(o.receipt)}">
+                    <div class="adm-list-item-top">
+                      <span class="adm-list-item-title">${esc(o.receipt)}${qa ? ' [QA]' : ''}</span>
+                      <span class="adm-list-item-amount">${inr(o.total)}</span>
+                    </div>
+                    <div class="adm-list-item-meta">
+                      ${esc((o.customer && o.customer.name) || 'Unknown')} · ${esc(FULFILLMENT_LABELS[o.fulfillment_status] || o.fulfillment_status)} · ${esc(PAYMENT_LABELS[o.status] || o.status)}
+                    </div>
+                  </button>
+                </div>`;
+            }).join('') : `<div class="ed-empty">${isTrashView ? 'Trash is empty.' : (state.queue === 'qa' ? 'No QA Mode orders found.' : 'No orders found.')}</div>`}
           </div>
         </div>
 
@@ -490,6 +653,8 @@
       const out = await res.json().catch(() => null);
       if (!res.ok || !out?.ok) throw new Error(out?.error || `Could not load orders (HTTP ${res.status}).`);
       state.orders = out.orders || [];
+      const validReceipts = new Set(state.orders.map((o) => o.receipt));
+      state.selectedReceipts = new Set([...state.selectedReceipts].filter((r) => validReceipts.has(r)));
       state.summary = out.summary || {};
       state.shiprocketConfigured = Boolean(out.shiprocketConfigured);
       state.smtpConfigured = Boolean(out.smtpConfigured);
@@ -577,7 +742,7 @@
       'Customer', 'Phone', 'Email', 'City', 'State', 'PIN', 'Items', 'Subtotal', 'Discount',
       'Coupon', 'Shipping', 'Total', 'Amount Received', 'Cost', 'Net Profit', 'Courier', 'AWB',
     ];
-    const rows = state.orders.map((o) => {
+    const rows = state.orders.filter((o) => !o.trashed).map((o) => {
       const c = o.customer || {};
       const itemsText = (o.items || []).map((i) => `${i.name} x${i.quantity}`).join(' | ');
       return [
@@ -604,8 +769,19 @@
     const btn = e.target.closest('[data-queue]');
     if (!btn) return;
     state.queue = btn.dataset.queue;
+    state.bulkMenuOpen = false;
     state.dirtyOrder = false;
     render();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (state.bulkMenuOpen && !e.target.closest('#oms-bulk-dropdown')) {
+      state.bulkMenuOpen = false;
+      const menu = $('oms-bulk-menu');
+      const btn = $('btn-oms-bulk-menu');
+      if (menu) menu.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
   });
 
   $('btn-oms-refresh').addEventListener('click', () => fetchOrders({ silent: false }));
@@ -703,6 +879,7 @@
 
   els.main.addEventListener('input', (e) => {
     const t = e.target;
+    if (t.id === 'ord-wa-message') return;
     if (t.id === 'oms-search') {
       state.search = t.value;
       render();
@@ -737,6 +914,10 @@
       const ship = Number(form.shipping.value || 0);
       const previewEl = $('ord-profit-preview');
       if (previewEl) previewEl.textContent = inr(rec > 0 ? rec - cost - ship : 0);
+      if (t.id === 'ord-cust-phone') {
+        const waBtn = $('btn-send-wa-confirm');
+        if (waBtn) waBtn.disabled = !normalizeWaDigits(t.value);
+      }
     }
   });
 
@@ -744,8 +925,61 @@
     if (e.target.id === 'oms-pay-filter') {
       state.paymentFilter = e.target.value;
       render();
+      return;
+    }
+
+    if (e.target.id === 'chk-oms-select-all') {
+      const visibleReceipts = getFilteredOrders().map((o) => o.receipt);
+      if (e.target.checked) {
+        visibleReceipts.forEach((r) => state.selectedReceipts.add(r));
+      } else {
+        visibleReceipts.forEach((r) => state.selectedReceipts.delete(r));
+      }
+      render();
+      return;
+    }
+
+    const orderReceipt = e.target.dataset && e.target.dataset.orderSelect;
+    if (orderReceipt) {
+      if (e.target.checked) {
+        state.selectedReceipts.add(orderReceipt);
+      } else {
+        state.selectedReceipts.delete(orderReceipt);
+      }
+      render();
     }
   });
+
+  function openPrintWindow(type, receipts) {
+    if (!receipts.length) {
+      showToast('Select at least one order first.');
+      return;
+    }
+    const url = `/oms/print?type=${encodeURIComponent(type)}&receipts=${encodeURIComponent(receipts.join(','))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function runOrderBatchAction(endpoint, receipts, verbLabel) {
+    if (!receipts.length) return;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ receipts }),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok || !out?.ok) throw new Error(out?.error || 'Order action failed.');
+      receipts.forEach((r) => state.selectedReceipts.delete(r));
+      if (receipts.includes(state.selectedReceipt)) state.selectedReceipt = null;
+      state.bulkMenuOpen = false;
+      await fetchOrders({ silent: true });
+      showToast(`${verbLabel} ${receipts.length} order(s).`);
+    } catch (err) {
+      showToast(err.message);
+      render();
+    }
+  }
 
   els.main.addEventListener('click', async (e) => {
     if (e.target.id === 'btn-oms-retry') {
@@ -758,6 +992,37 @@
       state.selectedReceipt = selectBtn.dataset.selectReceipt;
       state.dirtyOrder = false;
       render();
+      return;
+    }
+
+    if (e.target.id === 'btn-copy-wa-confirm') {
+      const msg = ($('ord-wa-message')?.value || '').trim();
+      if (!msg) return;
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast('WhatsApp confirmation message copied.');
+      } catch {
+        const area = $('ord-wa-message');
+        if (area) {
+          area.select();
+          showToast('Message selected — press Ctrl+C to copy.');
+        }
+      }
+      return;
+    }
+
+    if (e.target.id === 'btn-send-wa-confirm') {
+      const order = getSelectedOrder();
+      if (!order) return;
+      const phoneRaw = ($('ord-cust-phone')?.value || (order.customer && order.customer.phone) || '').trim();
+      const digits = normalizeWaDigits(phoneRaw);
+      if (!digits) {
+        showToast('Enter a valid 10-digit customer phone number first.');
+        $('ord-cust-phone')?.focus();
+        return;
+      }
+      const msg = ($('ord-wa-message')?.value || '').trim() || buildCustomerWhatsAppConfirmation(order);
+      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
       return;
     }
 
@@ -801,22 +1066,107 @@
       return;
     }
 
-    if (e.target.id === 'btn-delete-order') {
+    if (e.target.id === 'btn-print-sticker') {
       const order = getSelectedOrder();
-      if (!order || !confirm(`Delete order ${order.receipt}? This cannot be undone.`)) return;
+      if (order) openPrintWindow('sticker', [order.receipt]);
+      return;
+    }
+
+    if (e.target.id === 'btn-print-invoice') {
+      const order = getSelectedOrder();
+      if (order) openPrintWindow('invoice', [order.receipt]);
+      return;
+    }
+
+    if (e.target.id === 'btn-send-invoice-email') {
+      const order = getSelectedOrder();
+      if (!order) return;
+      e.target.disabled = true;
       try {
-        const res = await fetch(`/api/admin/oms/orders/${encodeURIComponent(order.receipt)}`, {
-          method: 'DELETE',
+        const res = await fetch(`/api/admin/oms/orders/${encodeURIComponent(order.receipt)}/send-invoice`, {
+          method: 'POST',
           credentials: 'same-origin',
         });
         const out = await res.json().catch(() => null);
-        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not delete order.');
-        state.selectedReceipt = null;
+        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not email invoice.');
         await fetchOrders({ silent: true });
-        showToast(`Deleted ${order.receipt}`);
+        showToast(`Invoice emailed to ${out.invoice_email?.to || 'customer'}!`);
       } catch (err) {
         showToast(err.message);
+        e.target.disabled = false;
       }
+      return;
+    }
+
+    if (e.target.closest('#btn-oms-bulk-menu')) {
+      state.bulkMenuOpen = !state.bulkMenuOpen;
+      const menu = $('oms-bulk-menu');
+      const btn = $('btn-oms-bulk-menu');
+      if (menu) menu.hidden = !state.bulkMenuOpen;
+      if (btn) btn.setAttribute('aria-expanded', String(state.bulkMenuOpen));
+      return;
+    }
+
+    if (e.target.id === 'act-bulk-stickers' || e.target.id === 'act-bulk-invoices') {
+      const selectedInView = getFilteredOrders()
+        .filter((o) => state.selectedReceipts.has(o.receipt))
+        .map((o) => o.receipt);
+      state.bulkMenuOpen = false;
+      openPrintWindow(e.target.id === 'act-bulk-stickers' ? 'sticker' : 'invoice', selectedInView);
+      const menu = $('oms-bulk-menu');
+      if (menu) menu.hidden = true;
+      return;
+    }
+
+    if (e.target.id === 'act-bulk-trash') {
+      const selectedInView = getFilteredOrders()
+        .filter((o) => state.selectedReceipts.has(o.receipt))
+        .map((o) => o.receipt);
+      if (!selectedInView.length) return;
+      if (!confirm(`Move ${selectedInView.length} selected order(s) to Trash? Their profits will be hidden until restored.`)) return;
+      await runOrderBatchAction('/api/admin/oms/orders/trash', selectedInView, 'Moved to Trash:');
+      return;
+    }
+
+    if (e.target.id === 'act-bulk-restore') {
+      const selectedInView = getFilteredOrders()
+        .filter((o) => state.selectedReceipts.has(o.receipt))
+        .map((o) => o.receipt);
+      if (!selectedInView.length) return;
+      await runOrderBatchAction('/api/admin/oms/orders/restore', selectedInView, 'Restored');
+      return;
+    }
+
+    if (e.target.id === 'act-bulk-delete-forever') {
+      const selectedInView = getFilteredOrders()
+        .filter((o) => state.selectedReceipts.has(o.receipt))
+        .map((o) => o.receipt);
+      if (!selectedInView.length) return;
+      if (!confirm(`Permanently delete ${selectedInView.length} order(s) forever? This erases all revenue & profit data and cannot be undone.`)) return;
+      await runOrderBatchAction('/api/admin/oms/orders/delete-permanent', selectedInView, 'Deleted totally:');
+      return;
+    }
+
+    if (e.target.id === 'btn-trash-order') {
+      const order = getSelectedOrder();
+      if (!order) return;
+      if (!confirm(`Move order ${order.receipt} to Trash? Its profit will be removed from OMS & CRM.`)) return;
+      await runOrderBatchAction('/api/admin/oms/orders/trash', [order.receipt], 'Moved to Trash:');
+      return;
+    }
+
+    if (e.target.id === 'btn-restore-order') {
+      const order = getSelectedOrder();
+      if (!order) return;
+      await runOrderBatchAction('/api/admin/oms/orders/restore', [order.receipt], 'Restored');
+      return;
+    }
+
+    if (e.target.id === 'btn-delete-forever-order') {
+      const order = getSelectedOrder();
+      if (!order) return;
+      if (!confirm(`Delete order ${order.receipt} totally forever? All profit and records for this order will be erased permanently.`)) return;
+      await runOrderBatchAction('/api/admin/oms/orders/delete-permanent', [order.receipt], 'Deleted totally:');
     }
   });
 

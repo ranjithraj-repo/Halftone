@@ -178,4 +178,25 @@
   }
 
   initHalftonedStore(HALFTONED_DEFAULT_DATA);
+
+  // Keep --topbar-h synced to the rendered sticky header height so wrapped navbars don't overlap sidebars.
+  const syncAdminTopbarHeight = () => {
+    const topbar = document.querySelector('.ed-topbar');
+    if (!topbar) return;
+    const apply = () => {
+      const h = Math.max(52, Math.round(topbar.getBoundingClientRect().height));
+      document.documentElement.style.setProperty('--topbar-h', `${h}px`);
+    };
+    apply();
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(apply).observe(topbar);
+    } else {
+      window.addEventListener('resize', apply, { passive: true });
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncAdminTopbarHeight);
+  } else {
+    syncAdminTopbarHeight();
+  }
 })();

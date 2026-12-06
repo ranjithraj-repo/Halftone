@@ -25,6 +25,7 @@ function matchOrderCustomer(customer, order) {
 
 function computeOverview(crm, orders, storeData) {
   const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  const activeSourceOrders = (orders || []).filter((o) => !o?.trashed);
 
   let amountReceived = 0;
   let pendingReceivables = 0;
@@ -36,7 +37,7 @@ function computeOverview(crm, orders, storeData) {
   let activeOrdersCount = 0;
   let cancelledCount = 0;
 
-  const decoratedOrders = orders.map((order) => {
+  const decoratedOrders = activeSourceOrders.map((order) => {
     const isCancelled = order.status === 'cancelled' || order.fulfillment_status === 'cancelled';
     const isRefunded = order.status === 'refunded';
     const received = getOrderAmountReceived(order);
@@ -153,15 +154,17 @@ function selectAudienceRecipients(customers, audience, recipientIds = []) {
 /** GET /api/admin/crm */
 export async function getCrmOverview(_req, res) {
   const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
-  const { crm } = await syncCustomersFromOrders(orders, { force: false });
-  return res.json({ ok: true, ...computeOverview(crm, orders, storeData) });
+  const activeOrders = orders.filter((o) => !o?.trashed);
+  const { crm } = await syncCustomersFromOrders(activeOrders, { force: false });
+  return res.json({ ok: true, ...computeOverview(crm, activeOrders, storeData) });
 }
 
 /** POST /api/admin/crm/sync */
 export async function syncCrmOrders(_req, res) {
   const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
-  const { crm, added, updated } = await syncCustomersFromOrders(orders, { force: true });
-  return res.json({ ok: true, added, updated, ...computeOverview(crm, orders, storeData) });
+  const activeOrders = orders.filter((o) => !o?.trashed);
+  const { crm, added, updated } = await syncCustomersFromOrders(activeOrders, { force: true });
+  return res.json({ ok: true, added, updated, ...computeOverview(crm, activeOrders, storeData) });
 }
 
 /** POST /api/admin/crm/customers & PATCH /api/admin/crm/customers/:id */
