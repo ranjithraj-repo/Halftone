@@ -1024,6 +1024,31 @@
       </div>`;
   }
 
+  function renderVisibleModesCard(s) {
+    const modeVal = s.visibleModes || 'both';
+    const hcLabel = (data.modes['hand-crafted'] && data.modes['hand-crafted'].label) || 'Hand Crafted';
+    const tcLabel = (data.modes['tech-crafted'] && data.modes['tech-crafted'].label) || 'Tech Crafted';
+    return `
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h2 class="ed-card-title">Storefront Craft Modes (Handmade / Machine-made)</h2>
+            <p class="ed-help" style="margin:2px 0 0">Choose whether visitors can browse Handmade (${esc(hcLabel)}), Machine-made (${esc(tcLabel)}), or both.</p>
+          </div>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>Show on Storefront</label>
+            <select class="ed-select" data-setting-field="visibleModes">
+              <option value="both"${modeVal === 'both' ? ' selected' : ''}>Both (Handmade &amp; Machine-made)</option>
+              <option value="hand-crafted"${modeVal === 'hand-crafted' ? ' selected' : ''}>Handmade Only (${esc(hcLabel)})</option>
+              <option value="tech-crafted"${modeVal === 'tech-crafted' ? ' selected' : ''}>Machine-made Only (${esc(tcLabel)})</option>
+            </select>
+          </div>
+        </div>
+      </div>`;
+  }
+
   function renderBannersTab() {
     const ann = data.announcement || {};
     els.main.innerHTML = `
@@ -1031,9 +1056,11 @@
         <div>
           <p class="ed-kicker">Storefront Visuals</p>
           <h1 class="ed-title">Banners &amp; Hero</h1>
-          <p class="ed-subtitle">Manage the top announcement banner, Hand Crafted &amp; Tech Crafted hero banners, images, and CTAs.</p>
+          <p class="ed-subtitle">Manage the top announcement banner, craft mode visibility, Hand Crafted &amp; Tech Crafted hero banners, images, and CTAs.</p>
         </div>
       </div>
+
+      ${renderVisibleModesCard(data.settings || {})}
 
       <div class="ed-card">
         <div class="ed-card-header">
@@ -1324,9 +1351,11 @@
         <div>
           <p class="ed-kicker">Identity &amp; Checkout</p>
           <h1 class="ed-title">Store &amp; Footer</h1>
-          <p class="ed-subtitle">Update brand name, WhatsApp checkout number, contact address, social links, SEO metadata, and footer text.</p>
+          <p class="ed-subtitle">Update brand name, craft mode visibility, WhatsApp checkout number, contact address, social links, SEO metadata, and footer text.</p>
         </div>
       </div>
+
+      ${renderVisibleModesCard(s)}
 
       <div class="ed-card">
         <div class="ed-card-header">

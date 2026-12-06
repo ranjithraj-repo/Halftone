@@ -58,6 +58,7 @@
     selectedTextureIdx: 0,
     quantity: 1,
     carouselIdx: 0,
+    cartStep: 1,
     couponCode: '',
     couponError: '',
   };
@@ -88,12 +89,21 @@
     return '★'.repeat(full) + '☆'.repeat(5 - full);
   }
 
+  function getAllowedModes() {
+    const available = Object.keys(DATA.modes || {});
+    const pref = DATA.settings && DATA.settings.visibleModes;
+    if (pref === 'hand-crafted' && DATA.modes['hand-crafted']) return ['hand-crafted'];
+    if (pref === 'tech-crafted' && DATA.modes['tech-crafted']) return ['tech-crafted'];
+    return available.length ? available : ['hand-crafted'];
+  }
+
   function loadMode() {
+    const allowed = getAllowedModes();
     try {
       const saved = localStorage.getItem(MODE_STORAGE_KEY);
-      return DATA.modes[saved] ? saved : Object.keys(DATA.modes)[0] || 'hand-crafted';
+      return allowed.includes(saved) ? saved : allowed[0];
     } catch {
-      return Object.keys(DATA.modes)[0] || 'hand-crafted';
+      return allowed[0];
     }
   }
 
@@ -159,11 +169,21 @@
     const headerSlot = document.querySelector('[data-shell="header"]');
     if (!headerSlot) return;
     const brandName = DATA.settings.brandName || 'Halftoned.in';
+    const allowedModes = getAllowedModes();
     const hc = DATA.modes['hand-crafted'] || { label: 'Hand Crafted', shortLabel: 'Hand' };
     const tc = DATA.modes['tech-crafted'] || { label: 'Tech Crafted', shortLabel: 'Tech' };
     const staleBackdrop = $('search-backdrop');
     if (staleBackdrop) staleBackdrop.classList.remove('is-visible');
     document.body.classList.remove('is-search-open');
+
+    const modeSwitcherHtml = allowedModes.length > 1
+      ? `
+        <div class="mode-switcher-wrap" role="tablist" aria-label="Craft mode switcher">
+          <span class="mode-switcher-thumb" aria-hidden="true"></span>
+          <button type="button" class="mode-btn" role="tab" data-mode-select="hand-crafted"><span class="mode-dot" aria-hidden="true"></span><span class="mode-label-full">${esc(hc.label)}</span><span class="mode-label-short">${esc(hc.shortLabel || 'Hand')}</span></button>
+          <button type="button" class="mode-btn" role="tab" data-mode-select="tech-crafted"><span class="mode-dot" aria-hidden="true"></span><span class="mode-label-full">${esc(tc.label)}</span><span class="mode-label-short">${esc(tc.shortLabel || 'Tech')}</span></button>
+        </div>`
+      : '<div aria-hidden="true"></div>';
 
     headerSlot.innerHTML = `
       <div class="container header-inner">
@@ -172,11 +192,7 @@
           <span class="brand-logo-divider" aria-hidden="true"></span>
           <span>${esc(brandName)}</span>
         </a>
-        <div class="mode-switcher-wrap" role="tablist" aria-label="Craft mode switcher">
-          <span class="mode-switcher-thumb" aria-hidden="true"></span>
-          <button type="button" class="mode-btn" role="tab" data-mode-select="hand-crafted"><span class="mode-dot" aria-hidden="true"></span><span class="mode-label-full">${esc(hc.label)}</span><span class="mode-label-short">${esc(hc.shortLabel || 'Hand')}</span></button>
-          <button type="button" class="mode-btn" role="tab" data-mode-select="tech-crafted"><span class="mode-dot" aria-hidden="true"></span><span class="mode-label-full">${esc(tc.label)}</span><span class="mode-label-short">${esc(tc.shortLabel || 'Tech')}</span></button>
-        </div>
+        ${modeSwitcherHtml}
         <div class="header-actions">
           <button type="button" class="cart-trigger search-trigger" id="search-toggle-btn" aria-label="Search products" aria-expanded="false" aria-controls="header-search">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
@@ -261,8 +277,10 @@
   function searchProducts(query) {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
+    const allowed = new Set(getAllowedModes());
     return DATA.products
       .filter((p) => {
+        if (!allowed.has(p.mode)) return false;
         const cat = DATA.categories[p.category];
         const mode = DATA.modes[p.mode];
         const haystack = [p.name, p.shortDesc, p.description, p.sku, cat && cat.label, mode && mode.label]
@@ -312,6 +330,7 @@
     if (!footerSlot) return;
     const s = DATA.settings;
     const brandName = s.brandName || 'Halftoned.in';
+    const allowedModes = getAllowedModes();
     const hcLabel = (DATA.modes['hand-crafted'] && DATA.modes['hand-crafted'].label) || 'Hand Crafted';
     const tcLabel = (DATA.modes['tech-crafted'] && DATA.modes['tech-crafted'].label) || 'Tech Crafted';
     const waNum = getWhatsappNumber();
@@ -350,8 +369,8 @@
           <div class="footer-col">
             <h3 class="footer-heading">Navigation</h3>
             <ul class="footer-links">
-              <li><button type="button" class="footer-link-btn" data-footer-mode="hand-crafted">${esc(hcLabel)}</button></li>
-              <li><button type="button" class="footer-link-btn" data-footer-mode="tech-crafted">${esc(tcLabel)}</button></li>
+              ${allowedModes.includes('hand-crafted') ? `<li><button type="button" class="footer-link-btn" data-footer-mode="hand-crafted">${esc(hcLabel)}</button></li>` : ''}
+              ${allowedModes.includes('tech-crafted') ? `<li><button type="button" class="footer-link-btn" data-footer-mode="tech-crafted">${esc(tcLabel)}</button></li>` : ''}
               <li><button type="button" class="footer-link-btn" data-info-modal="track">Track Order</button></li>
               <li><a href="/about">About Us</a></li>
               <li><a href="/#about">Our Story</a></li>
@@ -457,28 +476,38 @@
     <div class="cart-backdrop" id="cart-overlay" role="dialog" aria-modal="true" aria-labelledby="cart-heading" aria-hidden="true">
       <div class="cart-panel">
         <div class="cart-header">
-          <div><span class="section-kicker">Your order</span><h2 class="cart-title" id="cart-heading">Cart (<span id="cart-header-count">0</span>)</h2></div>
+          <div><span class="section-kicker" id="cart-step-kicker">Your order</span><h2 class="cart-title" id="cart-heading">Cart (<span id="cart-header-count">0</span>)</h2></div>
           <button type="button" class="icon-close-btn" id="cart-close-btn" aria-label="Close cart"><span aria-hidden="true">&times;</span></button>
         </div>
+        <nav class="cart-stepper" id="cart-stepper" aria-label="Checkout steps" hidden>
+          <button type="button" class="cart-step-btn" data-cart-step="1">
+            <span class="cart-step-num">1</span>
+            <span class="cart-step-label">Cart</span>
+          </button>
+          <span class="cart-step-line" aria-hidden="true"></span>
+          <button type="button" class="cart-step-btn" data-cart-step="2">
+            <span class="cart-step-num">2</span>
+            <span class="cart-step-label">Details</span>
+          </button>
+          <span class="cart-step-line" aria-hidden="true"></span>
+          <button type="button" class="cart-step-btn" data-cart-step="3">
+            <span class="cart-step-num">3</span>
+            <span class="cart-step-label">Bill &amp; Pay</span>
+          </button>
+        </nav>
         <div class="cart-body" id="cart-body"></div>
         <div class="cart-footer" id="cart-footer">
-          <div class="cart-coupon-box">
-            <div class="cart-coupon-row">
-              <input type="text" class="cart-input cart-coupon-input" id="cart-coupon-input" placeholder="Coupon code" autocomplete="off" />
-              <button type="button" class="btn btn-secondary btn-sm" id="cart-coupon-apply">Apply</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="cart-coupon-clear" hidden aria-label="Remove coupon">Remove</button>
-            </div>
-            <p class="cart-coupon-msg" id="cart-coupon-msg" hidden></p>
-          </div>
-          <div class="cart-summary-rows">
-            <div class="cart-summary-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
-            <div class="cart-summary-row cart-summary-discount" id="cart-discount-row" hidden><span id="cart-discount-label">Discount</span><span id="cart-discount-val">−₹0</span></div>
-            <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span id="cart-shipping">₹0</span></div>
-            <div class="cart-summary-row cart-summary-total"><span>Total</span><span id="cart-total">₹0</span></div>
+          <div class="cart-summary-rows" id="cart-footer-summary">
+            <div class="cart-summary-row" id="cart-subtotal-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+            <div class="cart-summary-row cart-summary-total" id="cart-total-row"><span>Total</span><span id="cart-total">₹0</span></div>
           </div>
           <div class="cart-error" id="cart-checkout-error" style="margin:0 0 10px" hidden></div>
-          <button type="button" class="btn btn-primary btn-full" id="cart-proceed-btn"><span>Pay with Razorpay</span><span aria-hidden="true">→</span></button>
-          <p class="cart-checkout-note" id="cart-checkout-note">Secure automated checkout powered by Razorpay (UPI, Cards, Netbanking).</p>
+          <div class="cart-footer-actions">
+            <button type="button" class="btn btn-secondary" id="cart-back-btn" hidden>← Back</button>
+            <button type="button" class="btn btn-primary cart-primary-cta" id="cart-next-btn" hidden>Continue →</button>
+            <button type="button" class="btn btn-primary cart-primary-cta" id="cart-proceed-btn" hidden><span>Pay with Razorpay</span><span aria-hidden="true">→</span></button>
+          </div>
+          <p class="cart-checkout-note" id="cart-checkout-note"></p>
         </div>
       </div>
     </div>
@@ -552,10 +581,16 @@
 
     cartOverlay: $('cart-overlay'),
     cartCloseBtn: $('cart-close-btn'),
+    cartStepper: $('cart-stepper'),
+    cartStepKicker: $('cart-step-kicker'),
     cartBody: $('cart-body'),
     cartFooter: $('cart-footer'),
+    cartSubtotalRow: $('cart-subtotal-row'),
     cartSubtotal: $('cart-subtotal'),
+    cartTotalRow: $('cart-total-row'),
     cartTotal: $('cart-total'),
+    cartBackBtn: $('cart-back-btn'),
+    cartNextBtn: $('cart-next-btn'),
     cartProceedBtn: $('cart-proceed-btn'),
 
     modalBackdrop: $('product-modal'),
@@ -656,18 +691,20 @@
      Mode switching
      ------------------------------------------------------------------------ */
   function setMode(mode, { animate = true } = {}) {
-    if (!DATA.modes[mode]) return;
-    const changed = state.mode !== mode;
-    state.mode = mode;
-    els.body.dataset.mode = mode;
+    const allowed = getAllowedModes();
+    const targetMode = allowed.includes(mode) ? mode : allowed[0];
+    if (!DATA.modes[targetMode]) return;
+    const changed = state.mode !== targetMode;
+    state.mode = targetMode;
+    els.body.dataset.mode = targetMode;
     try {
-      localStorage.setItem(MODE_STORAGE_KEY, mode);
+      localStorage.setItem(MODE_STORAGE_KEY, targetMode);
     } catch {
       /* storage unavailable */
     }
 
     document.querySelectorAll('[data-mode-select]').forEach((btn) => {
-      const active = btn.dataset.modeSelect === mode;
+      const active = btn.dataset.modeSelect === targetMode;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
     });
@@ -1291,6 +1328,8 @@
     updateCartBadge();
 
     if (state.lastPaidOrder && !state.cart.length) {
+      if (els.cartStepper) els.cartStepper.hidden = true;
+      if (els.cartStepKicker) els.cartStepKicker.textContent = 'Order confirmed';
       const ord = state.lastPaidOrder;
       const c = ord.customer || {};
       const waText = `Hi ${DATA.settings.brandName || 'Halftoned.in'}, I just paid for order ${ord.receipt} (Payment ID: ${ord.razorpay_payment_id}).`;
@@ -1315,19 +1354,42 @@
     }
 
     if (!state.cart.length) {
+      state.cartStep = 1;
+      if (els.cartStepper) els.cartStepper.hidden = true;
+      if (els.cartStepKicker) els.cartStepKicker.textContent = 'Your order';
       els.cartBody.innerHTML = `
         <div class="cart-empty">
           <h3 class="cart-empty-title">Your cart is empty.</h3>
-          <p>Explore calendars, planners, books and stationery in Hand Crafted or Tech Crafted editions.</p>
+          <p>Explore calendars, planners, books and stationery.</p>
           <a href="/shop" class="btn btn-primary">Browse all products</a>
         </div>`;
       els.cartFooter.hidden = true;
       return;
     }
 
+    const step = Math.min(3, Math.max(1, Number(state.cartStep) || 1));
+    state.cartStep = step;
     els.cartFooter.hidden = false;
-    let subtotal = 0;
 
+    if (els.cartStepper) {
+      els.cartStepper.hidden = false;
+      els.cartStepper.querySelectorAll('[data-cart-step]').forEach((btn) => {
+        const sNum = Number(btn.dataset.cartStep);
+        btn.classList.toggle('is-active', sNum === step);
+        btn.classList.toggle('is-done', sNum < step);
+        if (sNum === step) btn.setAttribute('aria-current', 'step');
+        else btn.removeAttribute('aria-current');
+      });
+    }
+
+    const stepKickers = {
+      1: 'Step 1 of 3 · Cart',
+      2: 'Step 2 of 3 · Details',
+      3: 'Step 3 of 3 · Bill & Payment',
+    };
+    if (els.cartStepKicker) els.cartStepKicker.textContent = stepKickers[step];
+
+    let subtotal = 0;
     const itemsHtml = state.cart
       .map((item, idx) => {
         const lineSubtotal = item.price * item.quantity;
@@ -1368,87 +1430,146 @@
     const shipping = rzpEnabled ? getShippingFee() : 0;
     const grandTotal = Math.max(0, subtotal - discount) + shipping;
     const c = state.customer || {};
+    const reqMark = rzpEnabled ? ' *' : '';
 
-    const formHtml = rzpEnabled ? `
+    const formHtml = `
       <section class="cart-checkout-section" aria-label="Delivery details">
         <h3 class="cart-checkout-heading">Delivery Details</h3>
+        <p class="cart-step-sub">${rzpEnabled ? 'Enter your shipping address for Razorpay checkout and dispatch.' : 'Add your delivery details so we can include them in your order.'}</p>
         <div class="cart-form-grid" id="cart-customer-form">
           <div class="cart-field is-full">
-            <label for="chk-name">Full Name *</label>
-            <input class="cart-input" id="chk-name" data-cust-field="name" value="${esc(c.name || '')}" placeholder="Your full name" autocomplete="name" required />
+            <label for="chk-name">Full Name${reqMark}</label>
+            <input class="cart-input" id="chk-name" data-cust-field="name" value="${esc(c.name || '')}" placeholder="Your full name" autocomplete="name" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field">
-            <label for="chk-phone">Phone / WhatsApp *</label>
-            <input class="cart-input" id="chk-phone" type="tel" data-cust-field="phone" value="${esc(c.phone || '')}" placeholder="10-digit mobile" autocomplete="tel" required />
+            <label for="chk-phone">Phone / WhatsApp${reqMark}</label>
+            <input class="cart-input" id="chk-phone" type="tel" data-cust-field="phone" value="${esc(c.phone || '')}" placeholder="10-digit mobile" autocomplete="tel" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field">
-            <label for="chk-email">Email *</label>
-            <input class="cart-input" id="chk-email" type="email" data-cust-field="email" value="${esc(c.email || '')}" placeholder="you@example.com" autocomplete="email" required />
+            <label for="chk-email">Email${reqMark}</label>
+            <input class="cart-input" id="chk-email" type="email" data-cust-field="email" value="${esc(c.email || '')}" placeholder="you@example.com" autocomplete="email" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field is-full">
-            <label for="chk-address">Street Address *</label>
-            <input class="cart-input" id="chk-address" data-cust-field="address" value="${esc(c.address || '')}" placeholder="House / Flat, Street, Landmark" autocomplete="street-address" required />
+            <label for="chk-address">Street Address${reqMark}</label>
+            <input class="cart-input" id="chk-address" data-cust-field="address" value="${esc(c.address || '')}" placeholder="House / Flat, Street, Landmark" autocomplete="street-address" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field">
-            <label for="chk-city">City *</label>
-            <input class="cart-input" id="chk-city" data-cust-field="city" value="${esc(c.city || '')}" placeholder="e.g. Chennai" autocomplete="address-level2" required />
+            <label for="chk-city">City${reqMark}</label>
+            <input class="cart-input" id="chk-city" data-cust-field="city" value="${esc(c.city || '')}" placeholder="e.g. Chennai" autocomplete="address-level2" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field">
-            <label for="chk-state">State *</label>
-            <input class="cart-input" id="chk-state" data-cust-field="state" value="${esc(c.state || '')}" placeholder="e.g. Tamil Nadu" autocomplete="address-level1" required />
+            <label for="chk-state">State${reqMark}</label>
+            <input class="cart-input" id="chk-state" data-cust-field="state" value="${esc(c.state || '')}" placeholder="e.g. Tamil Nadu" autocomplete="address-level1" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field">
-            <label for="chk-pincode">PIN Code *</label>
-            <input class="cart-input" id="chk-pincode" inputmode="numeric" maxlength="6" data-cust-field="pincode" value="${esc(c.pincode || '')}" placeholder="600094" autocomplete="postal-code" required />
+            <label for="chk-pincode">PIN Code${reqMark}</label>
+            <input class="cart-input" id="chk-pincode" inputmode="numeric" maxlength="6" data-cust-field="pincode" value="${esc(c.pincode || '')}" placeholder="600094" autocomplete="postal-code" ${rzpEnabled ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-notes">Order Note (optional)</label>
             <input class="cart-input" id="chk-notes" data-cust-field="notes" value="${esc(c.notes || '')}" placeholder="Custom text / delivery note" />
           </div>
         </div>
-      </section>` : '';
+      </section>`;
 
-    els.cartBody.innerHTML = itemsHtml + formHtml;
+    const hasAnyCust = Boolean(c.name || c.phone || c.email || c.address);
+    const addrParts = [c.address, c.city, c.state, c.pincode].filter((v) => String(v || '').trim()).join(', ');
+    const deliverySummaryHtml = `
+      <section class="cart-bill-section" aria-label="Delivery summary">
+        <div class="cart-bill-head">
+          <h3 class="cart-bill-title">Delivering To</h3>
+          <button type="button" class="cart-edit-link" data-cart-step="2">Edit</button>
+        </div>
+        ${hasAnyCust ? `
+          <div class="cart-bill-address">
+            <div><strong>${esc(c.name || 'Customer')}</strong>${c.phone ? ` · ${esc(c.phone)}` : ''}</div>
+            ${c.email ? `<div>${esc(c.email)}</div>` : ''}
+            ${addrParts ? `<div>${esc(addrParts)}</div>` : ''}
+            ${c.notes ? `<div class="cart-bill-note">Note: ${esc(c.notes)}</div>` : ''}
+          </div>
+        ` : '<p class="cart-bill-empty">No delivery details added yet. <button type="button" class="cart-edit-link" data-cart-step="2">Add details</button></p>'}
+      </section>`;
+
+    const billHtml = `
+      <section class="cart-bill-section" aria-label="Order bill">
+        <div class="cart-bill-head">
+          <h3 class="cart-bill-title">Bill Summary</h3>
+          <button type="button" class="cart-edit-link" data-cart-step="1">Edit Cart</button>
+        </div>
+        <div class="cart-bill-lines">
+          ${state.cart.map((item) => `
+            <div class="cart-bill-line">
+              <div>
+                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}</div>
+                <div class="cart-bill-item-meta">${esc(item.color)} · ${esc(item.texture)}</div>
+              </div>
+              <span>${formatINR(item.price * item.quantity)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="cart-bill-totals">
+          <div class="cart-summary-row"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
+          ${discount > 0 ? `<div class="cart-summary-row cart-summary-discount"><span>Coupon (${esc(couponEval.code)})</span><span>−${formatINR(discount)}</span></div>` : ''}
+          <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span>${rzpEnabled ? (shipping > 0 ? formatINR(shipping) : 'Free') : 'Calculated on WhatsApp'}</span></div>
+          <div class="cart-summary-row cart-summary-total"><span>Total Payable</span><span>${formatINR(grandTotal)}</span></div>
+        </div>
+      </section>`;
+
+    const couponMsgText = state.couponError || (couponEval.ok ? `Coupon ${couponEval.code} applied (−${formatINR(discount)}).` : couponEval.error);
+    const couponHtml = `
+      <section class="cart-bill-section" aria-label="Payment coupon">
+        <h3 class="cart-bill-title" style="margin-bottom:10px">Payment Coupon</h3>
+        <div class="cart-coupon-row">
+          <input type="text" class="cart-input cart-coupon-input" id="cart-coupon-input" value="${esc(state.couponCode || '')}" placeholder="Enter coupon code" autocomplete="off" />
+          <button type="button" class="btn btn-secondary btn-sm" id="cart-coupon-apply"${couponEval.ok ? ' hidden' : ''}>Apply</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="cart-coupon-clear"${state.couponCode ? '' : ' hidden'}>Remove</button>
+        </div>
+        <p class="cart-coupon-msg${state.couponError || (state.couponCode && !couponEval.ok) ? ' is-error' : ''}" id="cart-coupon-msg"${couponMsgText ? '' : ' hidden'}>${esc(couponMsgText || '')}</p>
+      </section>`;
+
+    if (step === 1) {
+      els.cartBody.innerHTML = itemsHtml;
+    } else if (step === 2) {
+      els.cartBody.innerHTML = formHtml;
+    } else {
+      els.cartBody.innerHTML = deliverySummaryHtml + billHtml + couponHtml;
+    }
+
     setCheckoutError(state.checkoutError);
+
+    const summaryBox = $('cart-footer-summary');
+    if (summaryBox) summaryBox.hidden = step === 2;
+    if (els.cartSubtotalRow) els.cartSubtotalRow.hidden = step !== 1;
+    if (els.cartTotalRow) els.cartTotalRow.hidden = step !== 3;
     els.cartSubtotal.textContent = formatINR(subtotal);
-    const couponInput = $('cart-coupon-input');
-    const couponApplyBtn = $('cart-coupon-apply');
-    const couponClearBtn = $('cart-coupon-clear');
-    const couponMsg = $('cart-coupon-msg');
-    const discRow = $('cart-discount-row');
-    if (couponInput && !couponInput.matches(':focus')) couponInput.value = state.couponCode || '';
-    if (couponApplyBtn) couponApplyBtn.hidden = Boolean(couponEval.ok);
-    if (couponClearBtn) couponClearBtn.hidden = !state.couponCode;
-    if (discRow) {
-      discRow.hidden = discount <= 0;
-      if ($('cart-discount-label')) $('cart-discount-label').textContent = `Discount (${couponEval.code})`;
-      if ($('cart-discount-val')) $('cart-discount-val').textContent = `−${formatINR(discount)}`;
-    }
-    if (couponMsg) {
-      const msgText = state.couponError || (couponEval.ok ? `Coupon ${couponEval.code} applied (−${formatINR(discount)}).` : couponEval.error);
-      couponMsg.textContent = msgText || '';
-      couponMsg.hidden = !msgText;
-      couponMsg.classList.toggle('is-error', Boolean(state.couponError || (state.couponCode && !couponEval.ok)));
-    }
-    if ($('cart-shipping')) {
-      $('cart-shipping').textContent = rzpEnabled
-        ? (shipping > 0 ? formatINR(shipping) : 'Free')
-        : 'Calculated on WhatsApp';
-    }
     els.cartTotal.textContent = formatINR(grandTotal);
 
+    if (els.cartBackBtn) {
+      els.cartBackBtn.hidden = step === 1;
+      els.cartBackBtn.disabled = state.checkoutBusy;
+    }
+    if (els.cartNextBtn) {
+      els.cartNextBtn.hidden = step === 3;
+      els.cartNextBtn.textContent = step === 1 ? 'Continue to Details →' : 'Continue to Bill & Pay →';
+    }
+    els.cartProceedBtn.hidden = step !== 3;
     els.cartProceedBtn.disabled = state.checkoutBusy;
-    if (rzpEnabled) {
+
+    if (step === 1) {
+      if ($('cart-checkout-note')) $('cart-checkout-note').textContent = 'Next: enter delivery details, then review bill & apply coupons.';
+    } else if (step === 2) {
+      if ($('cart-checkout-note')) $('cart-checkout-note').textContent = 'Step 3 lets you review your bill, apply coupon codes, and pay.';
+    } else if (rzpEnabled) {
       els.cartProceedBtn.innerHTML = state.checkoutBusy
         ? '<span>Opening Razorpay…</span>'
-        : `<span>Pay ${formatINR(grandTotal)} with Razorpay</span><span aria-hidden="true">→</span>`;
+        : `<span>Pay ${formatINR(grandTotal)}</span><span aria-hidden="true">→</span>`;
       if ($('cart-checkout-note')) {
-        $('cart-checkout-note').textContent = 'Secure automated checkout powered by Razorpay (UPI, Cards, Netbanking).';
+        $('cart-checkout-note').textContent = 'Secure checkout via Razorpay (UPI, Cards, Netbanking).';
       }
     } else {
       els.cartProceedBtn.innerHTML = '<span>Proceed via WhatsApp</span><span aria-hidden="true">↗</span>';
       if ($('cart-checkout-note')) {
-        $('cart-checkout-note').textContent = 'Clicking Proceed sends your formatted order to our business WhatsApp to confirm and dispatch.';
+        $('cart-checkout-note').textContent = 'Sends your itemized bill & coupon to our business WhatsApp.';
       }
     }
   }
@@ -1623,10 +1744,36 @@
     }
   }
 
+  function goToCartStep(targetStep) {
+    if (!state.cart.length) return;
+    const next = Math.min(3, Math.max(1, Number(targetStep) || 1));
+    if (next === 3 && isRazorpayEnabled()) {
+      const check = validateCustomerDetails();
+      if (!check.ok) {
+        state.cartStep = 2;
+        state.checkoutError = check.error;
+        renderCart();
+        showToast(check.error);
+        const badEl = $(check.field);
+        if (badEl) {
+          badEl.focus();
+          badEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+        return;
+      }
+    }
+    state.checkoutError = '';
+    state.cartStep = next;
+    renderCart();
+    els.cartBody.scrollTop = 0;
+  }
+
   function openCart() {
     state.checkoutError = '';
+    state.cartStep = 1;
     if (state.cart.length) state.lastPaidOrder = null;
     renderCart();
+    els.cartBody.scrollTop = 0;
     els.cartOverlay.classList.add('is-open');
     els.cartOverlay.setAttribute('aria-hidden', 'false');
     els.body.classList.add('no-scroll');
@@ -1660,7 +1807,18 @@
       lines.push(`Coupon (${couponEval.code}): -${formatINR(couponEval.discount)}`);
       grandTotal = Math.max(0, grandTotal - couponEval.discount);
     }
-    lines.push(`Order Total: ${formatINR(grandTotal)}`, '', 'Please share the shipping total and Razorpay payment link to confirm my order.');
+    lines.push(`Order Total: ${formatINR(grandTotal)}`);
+    const c = state.customer || {};
+    if (c.name || c.phone || c.address) {
+      lines.push('', 'Delivery Details:');
+      if (c.name) lines.push(`Name: ${c.name}`);
+      if (c.phone) lines.push(`Phone: ${c.phone}`);
+      if (c.email) lines.push(`Email: ${c.email}`);
+      const addr = [c.address, c.city, c.state, c.pincode].filter((v) => String(v || '').trim()).join(', ');
+      if (addr) lines.push(`Address: ${addr}`);
+      if (c.notes) lines.push(`Note: ${c.notes}`);
+    }
+    lines.push('', 'Please share the shipping total and Razorpay payment link to confirm my order.');
     return lines.join('\n');
   }
 
@@ -1793,6 +1951,12 @@
       state.couponCode = '';
       state.couponError = '';
       renderCart();
+      return;
+    }
+
+    const stepTrigger = e.target.closest('[data-cart-step]');
+    if (stepTrigger) {
+      goToCartStep(Number(stepTrigger.dataset.cartStep));
     }
   });
 
@@ -1965,6 +2129,21 @@
     renderCart();
   });
 
+  if (els.cartBackBtn) {
+    els.cartBackBtn.addEventListener('click', () => goToCartStep(state.cartStep - 1));
+  }
+  if (els.cartNextBtn) {
+    els.cartNextBtn.addEventListener('click', () => goToCartStep(state.cartStep + 1));
+  }
+
+  els.cartBody.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'cart-coupon-input') {
+      e.preventDefault();
+      const applyBtn = $('cart-coupon-apply');
+      if (applyBtn) applyBtn.click();
+    }
+  });
+
   els.cartProceedBtn.addEventListener('click', () => {
     if (!state.cart.length) return;
     if (isRazorpayEnabled()) {
@@ -2071,7 +2250,8 @@
     renderAnnouncement();
     renderHeader();
     renderFooter();
-    setMode(DATA.modes[state.mode] ? state.mode : 'hand-crafted', { animate: false });
+    const allowed = getAllowedModes();
+    setMode(allowed.includes(state.mode) ? state.mode : allowed[0], { animate: false });
     renderMaintenance();
     updateCartBadge();
     if (state.activeProduct) {

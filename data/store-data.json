@@ -3,6 +3,7 @@
     "brandName": "Halftoned.in",
     "maintenanceMode": false,
     "shippingFee": 0,
+    "visibleModes": "hand-crafted",
     "homeTitle": "Halftoned.in | Print, With a Human Touch",
     "homeMetaDesc": "Hand screen-printed and full-colour calendars, planners, books and stationery by Umamaheswari Prints, Choolaimedu, Chennai.",
     "shopMetaDesc": "Shop hand screen-printed and full-colour calendars, planners, books and stationery from Halftoned.in.",
@@ -496,5 +497,5 @@
       ]
     }
   },
-  "_savedAt": 1796547936125
+  "_savedAt": 1796552689871
 }

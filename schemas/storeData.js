@@ -25,6 +25,7 @@ export const storeDataSchema = z
       brandName: z.string().max(120).optional(),
       maintenanceMode: z.boolean().optional(),
       shippingFee: z.coerce.number().min(0).max(100_000).optional(),
+      visibleModes: z.enum(['both', 'hand-crafted', 'tech-crafted']).optional(),
     }),
     announcement: z.looseObject({}).optional(),
     homeSections: z.looseObject({}).optional(),
