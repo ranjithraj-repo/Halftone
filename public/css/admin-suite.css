@@ -57,6 +57,16 @@
   min-width: 0;
 }
 
+.ed-qa-toggle.is-on {
+  background: #EEF4FC;
+  border-color: #1E4D8C;
+  color: #143766;
+}
+
+.ed-qa-toggle.is-on .ed-maint-switch {
+  background: #1E4D8C;
+}
+
 /* OMS & CRM KPI Cards, Badges, Tables, Modals */
 .adm-kpi-grid {
   display: grid;

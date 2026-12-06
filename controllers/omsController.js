@@ -11,6 +11,7 @@ import {
   getOrderAmountReceived,
 } from '../services/orderStore.js';
 import { createShipment, isConfigured as isShiprocketConfigured } from '../services/shiprocket.js';
+import { sendOrderEmails } from '../services/mailer.js';
 import { evaluateCoupon } from '../services/couponService.js';
 import { upsertCustomerFromOrder } from '../services/crmStore.js';
 import { httpError } from '../services/fsUtil.js';
@@ -51,6 +52,8 @@ export async function listOmsOrders(_req, res) {
     orders: decorated,
     summary,
     shiprocketConfigured: isShiprocketConfigured(),
+    smtpConfigured: config.mail.enabled,
+    textMessagingConfigured: config.messaging.configured,
   });
 }
 
@@ -251,6 +254,27 @@ export async function pushOrderToShiprocket(req, res) {
   const storeData = await getStoreData();
   const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
   return res.json({ ok: true, order: decorateOrder(updated, catalog) });
+}
+
+/** POST /api/admin/oms/orders/:receipt/resend-email */
+export async function resendOrderEmails(req, res) {
+  const existing = await findByReceipt(req.params.receipt);
+  if (!existing) throw httpError(404, 'Order not found.');
+  if (!config.mail.enabled) {
+    return res.status(400).json({ ok: false, error: 'SMTP is not configured in .env (set SMTP_HOST, SMTP_USER, SMTP_PASS).' });
+  }
+
+  const storeData = await getStoreData();
+  const emailNotifications = await sendOrderEmails(existing, storeData);
+  const updated = {
+    ...existing,
+    email_notifications: emailNotifications,
+    updated_at: isoNow(),
+  };
+  await saveOrder(updated);
+
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  return res.json({ ok: true, order: decorateOrder(updated, catalog), email_notifications: emailNotifications });
 }
 
 /** DELETE /api/admin/oms/orders/:receipt */

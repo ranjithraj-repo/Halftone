@@ -6,94 +6,197 @@ function getTransporter() {
   if (!config.mail.enabled) return null;
   if (!transporter) {
     const { host, port, secure, user, pass } = config.mail.smtp;
-    transporter = nodemailer.createTransport({ host, port, secure, auth: { user, pass } });
+    transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user, pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
   }
   return transporter;
 }
 
-const inr = (n) => Number(n || 0).toLocaleString('en-IN');
+const inr = (n) => Math.round(Number(n) || 0).toLocaleString('en-IN');
+const escHtml = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-function buildLines(order, brand) {
+function resolveMailEndpoints(storeData) {
+  const brand = String(storeData?.settings?.brandName || 'Halftoned.in');
+  const storeEmail = String(storeData?.settings?.email || '').trim();
+  const notifyTo = config.mail.notifyTo || String(storeData?.settings?.orderNotifyEmail || '').trim() || storeEmail || 'hello@halftoned.in';
+  const fromEmail = config.mail.from || config.mail.smtp.user || notifyTo || 'orders@halftoned.in';
+  const from = `"${brand.replace(/"/g, '')}" <${fromEmail}>`;
+  return { brand, storeEmail, notifyTo, from };
+}
+
+function buildTextLines(order, brand, { isOwner = false } = {}) {
   const c = order.customer || {};
+  const isQa = Boolean(order.qa_mode || order.source === 'qa');
   const lines = [
-    `New Paid Order — ${brand}`,
+    isOwner ? `New Order Confirmed${isQa ? ' [QA Mode]' : ''} — ${brand}` : `Order Confirmed — ${brand}${isQa ? ' [QA Mode]' : ''}`,
     `Receipt: ${order.receipt || ''}`,
-    `Razorpay Payment ID: ${order.razorpay_payment_id || ''}`,
-    `Razorpay Order ID: ${order.razorpay_order_id || ''}`,
-    `Paid At: ${order.paid_at || ''}`,
+    isQa ? `Checkout Mode: QA Direct → OMS (${order.razorpay_payment_id || order.receipt})` : `Payment ID: ${order.razorpay_payment_id || '—'}`,
+    order.paid_at ? `Confirmed At: ${order.paid_at}` : '',
     '',
-    'Customer Details:',
+    'Delivery & Contact Details:',
     `Name: ${c.name || ''}`,
     `Phone: ${c.phone || ''}`,
     `Email: ${c.email || ''}`,
-    `Address: ${c.address || ''}, ${c.city || ''}, ${c.state || ''} - ${c.pincode || ''}`,
+    `Address: ${[c.address, c.city, c.state].filter(Boolean).join(', ')}${c.pincode ? ` - ${c.pincode}` : ''}`,
     `Notes: ${c.notes || 'None'}`,
     '',
-    'Items:',
-  ];
+    'Items Ordered:',
+  ].filter((line) => line !== '');
+
   (order.items || []).forEach((item, idx) => {
+    const qty = Number(item.quantity) || 1;
+    const lineTotal = item.lineTotal ?? Number(item.price || 0) * qty;
     lines.push(
-      `${idx + 1}. ${item.name || ''} (${item.modeLabel || ''}) — Colour: ${item.color || ''} | Texture: ${item.texture || ''} | Qty: ${Number(item.quantity) || 1} × ₹${inr(item.price)} = ₹${inr(item.lineTotal)}`,
+      `${idx + 1}. ${item.name || ''}${item.modeLabel ? ` (${item.modeLabel})` : ''} — Colour: ${item.color || 'Standard'} | Texture: ${item.texture || 'Standard'} | Qty: ${qty} x Rs.${inr(item.price)} = Rs.${inr(lineTotal)}`,
     );
   });
-  lines.push('', `Subtotal: ₹${inr(order.subtotal)}`);
+
+  lines.push('', `Subtotal: Rs.${inr(order.subtotal)}`);
   if (Number(order.discount) > 0) {
-    lines.push(`Discount${order.coupon_code ? ` (${order.coupon_code})` : ''}: -₹${inr(order.discount)}`);
+    lines.push(`Discount${order.coupon_code ? ` (${order.coupon_code})` : ''}: -Rs.${inr(order.discount)}`);
   }
-  lines.push(`Shipping: ₹${inr(order.shipping)}`, `Total Paid: ₹${inr(order.total)}`);
+  lines.push(`Shipping: ${Number(order.shipping) > 0 ? `Rs.${inr(order.shipping)}` : 'Free'}`, `Total: Rs.${inr(order.total)}`);
+
+  if (isOwner) {
+    if (order.shiprocket_order_id) {
+      lines.push('', `Shiprocket Order ID: ${order.shiprocket_order_id}`);
+      if (order.shiprocket_shipment_id) lines.push(`Shiprocket Shipment ID: ${order.shiprocket_shipment_id}`);
+      if (order.shiprocket_awb) lines.push(`AWB / Courier: ${order.shiprocket_awb} (${order.shiprocket_courier || ''})`);
+    } else if (order.shiprocket_error) {
+      lines.push('', `Shiprocket Sync Note: ${order.shiprocket_error}`);
+    }
+  }
   return lines;
 }
 
+function buildHtmlEmail(order, brand, { isOwner = false, contactEmail = '' } = {}) {
+  const c = order.customer || {};
+  const isQa = Boolean(order.qa_mode || order.source === 'qa');
+  const addr = [c.address, c.city, c.state].filter(Boolean).join(', ') + (c.pincode ? ` — ${c.pincode}` : '');
+  const itemRows = (order.items || [])
+    .map((item) => {
+      const qty = Number(item.quantity) || 1;
+      const lineTotal = item.lineTotal ?? Number(item.price || 0) * qty;
+      return `
+        <tr>
+          <td style="padding:10px 8px;border-bottom:1px solid #ece9e2">
+            <strong>${escHtml(item.name || '')}</strong><br />
+            <span style="color:#6b6860;font-size:12px">${escHtml([item.modeLabel, item.color, item.texture].filter(Boolean).join(' · '))}</span>
+          </td>
+          <td style="padding:10px 8px;border-bottom:1px solid #ece9e2;text-align:center">${qty}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid #ece9e2;text-align:right;white-space:nowrap">₹${escHtml(inr(lineTotal))}</td>
+        </tr>`;
+    })
+    .join('');
+
+  return `
+    <div style="font-family:Arial,Helvetica,sans-serif;color:#111111;background:#f7f5f0;padding:24px 12px">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e4dfd5;padding:24px">
+        <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#6b6860">
+          ${escHtml(brand)}${isQa ? ' · QA MODE' : ''}
+        </p>
+        <h1 style="margin:0 0 12px;font-size:22px;font-weight:700">
+          ${isOwner ? 'New Order Received' : 'Thank you — Your Order is Confirmed'}
+        </h1>
+        <p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:#333333">
+          ${isOwner
+            ? `A new ${isQa ? 'QA test ' : ''}order has been confirmed and logged in OMS.`
+            : `Hi ${escHtml(c.name || 'Friend')}, we have received your order with ${escHtml(brand)} and queued it at our pressroom.`}
+        </p>
+
+        <div style="background:#f7f5f0;padding:12px 14px;margin-bottom:18px;font-size:13px;line-height:1.6">
+          <div><strong>Receipt:</strong> ${escHtml(order.receipt || '')}</div>
+          <div><strong>${isQa ? 'Mode' : 'Payment ID'}:</strong> ${escHtml(isQa ? 'QA Bypass → OMS' : (order.razorpay_payment_id || '—'))}</div>
+          <div><strong>Total:</strong> ₹${escHtml(inr(order.total))}</div>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
+          <thead>
+            <tr style="border-bottom:2px solid #111111;text-align:left;font-size:11px;text-transform:uppercase;color:#6b6860">
+              <th style="padding:8px">Item</th>
+              <th style="padding:8px;text-align:center">Qty</th>
+              <th style="padding:8px;text-align:right">Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemRows}</tbody>
+        </table>
+
+        <div style="font-size:13px;line-height:1.7;border-top:1px solid #ece9e2;padding-top:12px;margin-bottom:18px">
+          <div>Subtotal: <strong>₹${escHtml(inr(order.subtotal))}</strong></div>
+          ${Number(order.discount) > 0 ? `<div>Discount${order.coupon_code ? ` (${escHtml(order.coupon_code)})` : ''}: <strong>−₹${escHtml(inr(order.discount))}</strong></div>` : ''}
+          <div>Shipping: <strong>${Number(order.shipping) > 0 ? `₹${escHtml(inr(order.shipping))}` : 'Free'}</strong></div>
+          <div style="font-size:15px;margin-top:4px">Grand Total: <strong>₹${escHtml(inr(order.total))}</strong></div>
+        </div>
+
+        <div style="font-size:13px;line-height:1.6;border-top:1px solid #ece9e2;padding-top:12px;color:#333333">
+          <strong>Delivery Details</strong><br />
+          ${escHtml(c.name || '')} · ${escHtml(c.phone || '')}<br />
+          ${escHtml(c.email || '')}<br />
+          ${escHtml(addr)}
+          ${c.notes ? `<br /><em>Note: ${escHtml(c.notes)}</em>` : ''}
+        </div>
+
+        ${!isOwner && contactEmail
+          ? `<p style="margin:18px 0 0;font-size:12px;color:#6b6860">Questions about your order? Reply or email us at ${escHtml(contactEmail)}.</p>`
+          : ''}
+      </div>
+    </div>`;
+}
+
+async function deliverEmail(tx, from, to, subject, text, html) {
+  if (!to) return { status: 'skipped_no_email', to: '', subject, error: 'Missing recipient email' };
+  if (!tx) return { status: 'not_configured', to, subject };
+  try {
+    const info = await tx.sendMail({ from, to, subject, text, html });
+    return { status: 'sent', to, subject, id: info?.messageId || '' };
+  } catch (err) {
+    console.error(`[mailer] failed to send to ${to}:`, err.message);
+    return { status: 'failed', to, subject, error: err.message };
+  }
+}
+
 export async function sendOrderEmails(order, storeData) {
-  const brand = String(storeData?.settings?.brandName || 'Halftoned.in');
-  const notifyTo = config.mail.notifyTo || String(storeData?.settings?.email || '').trim();
-  const fromEmail = config.mail.from || notifyTo || 'no-reply@halftoned.in';
-  const from = `"${brand.replace(/"/g, '')}" <${fromEmail}>`;
-
-  const lines = buildLines(order, brand);
-  const adminLines = [...lines];
-  if (order.shiprocket_order_id) {
-    adminLines.push('', `Shiprocket Order ID: ${order.shiprocket_order_id}`);
-    if (order.shiprocket_shipment_id) adminLines.push(`Shiprocket Shipment ID: ${order.shiprocket_shipment_id}`);
-    if (order.shiprocket_awb) adminLines.push(`AWB / Courier: ${order.shiprocket_awb} (${order.shiprocket_courier || ''})`);
-  } else if (order.shiprocket_error) {
-    adminLines.push('', `Shiprocket Sync Note: ${order.shiprocket_error}`);
-  }
-
-  const messages = [];
-  if (notifyTo) {
-    messages.push({
-      to: notifyTo,
-      subject: `[${brand}] Paid Order ${order.receipt || ''} (₹${order.total || 0})`,
-      text: adminLines.join('\r\n'),
-    });
-  }
+  const { brand, storeEmail, notifyTo, from } = resolveMailEndpoints(storeData);
+  const isQa = Boolean(order.qa_mode || order.source === 'qa');
   const custEmail = String(order.customer?.email || '').trim();
-  if (custEmail) {
-    messages.push({
-      to: custEmail,
-      subject: `Order Confirmed — ${brand} (${order.receipt || ''})`,
-      text: `Hello ${order.customer?.name || 'there'},\r\n\r\nThank you for your order with ${brand}! We have received your payment.\r\n\r\n${lines.join('\r\n')}`,
-    });
+  const tx = getTransporter();
+
+  const ownerSubject = `[${brand}]${isQa ? ' [QA]' : ''} New Order ${order.receipt || ''} (₹${inr(order.total)})`;
+  const ownerText = buildTextLines(order, brand, { isOwner: true }).join('\r\n');
+  const ownerHtml = buildHtmlEmail(order, brand, { isOwner: true, contactEmail: storeEmail });
+
+  const custSubject = `${isQa ? '[QA] ' : ''}Order Confirmed — ${brand} (${order.receipt || ''})`;
+  const custLines = buildTextLines(order, brand, { isOwner: false });
+  const custText = `Hello ${order.customer?.name || 'there'},\r\n\r\nThank you for your order with ${brand}! Here are your confirmed order details:\r\n\r\n${custLines.join('\r\n')}`;
+  const custHtml = buildHtmlEmail(order, brand, { isOwner: false, contactEmail: storeEmail || notifyTo });
+
+  if (!tx) {
+    console.warn(`[mailer] SMTP not configured — skipped order emails for ${order.receipt} (owner: ${notifyTo}, customer: ${custEmail || 'none'}).`);
   }
 
-  const tx = getTransporter();
-  if (!tx) {
-    console.warn(`[mailer] SMTP not configured — skipped ${messages.length} email(s) for ${order.receipt}`);
-    return;
-  }
-  await Promise.all(
-    messages.map((m) =>
-      tx.sendMail({ from, ...m }).catch((err) => console.error(`[mailer] failed to send to ${m.to}:`, err.message)),
-    ),
-  );
+  const [ownerRes, custRes] = await Promise.all([
+    deliverEmail(tx, from, notifyTo, ownerSubject, ownerText, ownerHtml),
+    deliverEmail(tx, from, custEmail, custSubject, custText, custHtml),
+  ]);
+
+  return {
+    at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    configured: Boolean(tx),
+    owner: ownerRes,
+    customer: custRes,
+  };
 }
 
 export async function sendNewsletterCampaign({ subject, body, recipients, storeData }) {
-  const brand = String(storeData?.settings?.brandName || 'Halftoned.in');
-  const notifyTo = config.mail.notifyTo || String(storeData?.settings?.email || '').trim();
-  const fromEmail = config.mail.from || notifyTo || 'no-reply@halftoned.in';
-  const from = `"${brand.replace(/"/g, '')}" <${fromEmail}>`;
+  const { from } = resolveMailEndpoints(storeData);
 
   const tx = getTransporter();
   if (!tx) {

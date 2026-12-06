@@ -90,6 +90,14 @@
     if (maintWrap) maintWrap.classList.toggle('is-on', maintOn);
     if (maintState) maintState.textContent = maintOn ? 'ON' : 'OFF';
 
+    const qaChk = $('chk-qa-mode');
+    const qaWrap = $('ed-qa-toggle');
+    const qaState = $('ed-qa-state');
+    const qaOn = Boolean(data.settings && data.settings.qaMode);
+    if (qaChk) qaChk.checked = qaOn;
+    if (qaWrap) qaWrap.classList.toggle('is-on', qaOn);
+    if (qaState) qaState.textContent = qaOn ? 'ON' : 'OFF';
+
     if (dirty) {
       els.statusPill.dataset.state = 'dirty';
       els.statusPill.textContent = 'Unsaved changes';
@@ -1394,10 +1402,16 @@
             <h2 class="ed-card-title">Razorpay &amp; Automated Checkout</h2>
             <p class="ed-help" style="margin:2px 0 0">Put your secret key (<code>RAZORPAY_KEY_SECRET</code>) only in <code>.env</code> on your server — never in browser JS.</p>
           </div>
-          <label class="ed-checkbox-row">
-            <input type="checkbox" data-setting-field="razorpayEnabled" ${s.razorpayEnabled !== false ? 'checked' : ''} />
-            <span>Enable Razorpay Checkout</span>
-          </label>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+            <label class="ed-checkbox-row" title="Confirm checkout orders directly in OMS without opening the payment gateway">
+              <input type="checkbox" data-setting-field="qaMode" ${s.qaMode ? 'checked' : ''} />
+              <span>QA Mode (Bypass Payment Gateway)</span>
+            </label>
+            <label class="ed-checkbox-row">
+              <input type="checkbox" data-setting-field="razorpayEnabled" ${s.razorpayEnabled !== false ? 'checked' : ''} />
+              <span>Enable Razorpay Checkout</span>
+            </label>
+          </div>
         </div>
         <div class="ed-form-grid">
           <div class="ed-field">
@@ -1441,8 +1455,13 @@
             <input class="ed-input" data-setting-field="whatsappNumber" value="${esc(s.whatsappNumber || '')}" placeholder="919840019950" />
           </div>
           <div class="ed-field">
-            <label>Contact Email</label>
+            <label>Contact Email (Public &amp; Fallback)</label>
             <input class="ed-input" type="email" data-setting-field="email" value="${esc(s.email || '')}" />
+          </div>
+          <div class="ed-field">
+            <label>Owner Order Alert Email</label>
+            <input class="ed-input" type="email" data-setting-field="orderNotifyEmail" value="${esc(s.orderNotifyEmail || '')}" placeholder="${esc(s.email || 'you@example.com')}" />
+            <p class="ed-help" style="margin:4px 0 0">Receives confirmed order alerts alongside the customer confirmation email (falls back to Contact Email; requires <code>SMTP_*</code> in <code>.env</code>).</p>
           </div>
           <div class="ed-field">
             <label>Address Line 1</label>
@@ -2558,6 +2577,20 @@
     });
   }
 
+  const qaChkEl = $('chk-qa-mode');
+  if (qaChkEl) {
+    qaChkEl.addEventListener('change', () => {
+      data.settings.qaMode = qaChkEl.checked;
+      markDirty();
+      if (activeTab === 'settings') renderSettingsTab();
+      showToast(
+        qaChkEl.checked
+          ? 'QA Mode ON — click "Publish to Website" to confirm checkout orders without payment gateway.'
+          : 'Live Payment Mode ON — click "Publish to Website" to take real payments via Razorpay.',
+      );
+    });
+  }
+
   // Backup / Export dropdown
   els.backupMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -2662,6 +2695,14 @@
     if (maintChk) maintChk.checked = maintOn;
     if (maintWrap) maintWrap.classList.toggle('is-on', maintOn);
     if (maintState) maintState.textContent = maintOn ? 'ON' : 'OFF';
+
+    const qaChk = $('chk-qa-mode');
+    const qaWrap = $('ed-qa-toggle');
+    const qaState = $('ed-qa-state');
+    const qaOn = Boolean(data.settings && data.settings.qaMode);
+    if (qaChk) qaChk.checked = qaOn;
+    if (qaWrap) qaWrap.classList.toggle('is-on', qaOn);
+    if (qaState) qaState.textContent = qaOn ? 'ON' : 'OFF';
 
     if (dirty) {
       e.preventDefault();

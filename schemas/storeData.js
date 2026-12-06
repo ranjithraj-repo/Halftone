@@ -23,7 +23,10 @@ export const storeDataSchema = z
   .looseObject({
     settings: z.looseObject({
       brandName: z.string().max(120).optional(),
+      email: z.string().max(200).optional(),
+      orderNotifyEmail: z.string().max(200).optional(),
       maintenanceMode: z.boolean().optional(),
+      qaMode: z.boolean().optional(),
       shippingFee: z.coerce.number().min(0).max(100_000).optional(),
       visibleModes: z.enum(['both', 'hand-crafted', 'tech-crafted']).optional(),
     }),

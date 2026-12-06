@@ -1,0 +1,71 @@
+{
+  "receipt": "HT-20261206-150100-541",
+  "razorpay_order_id": "QA-HT-20261206-150100-541",
+  "razorpay_payment_id": "QA-PAY-HT-20261206-150100-541",
+  "status": "paid",
+  "fulfillment_status": "printing",
+  "source": "qa",
+  "qa_mode": true,
+  "verified_via": "qa_mode",
+  "processed": true,
+  "created_at": "2026-12-06T15:01:00Z",
+  "paid_at": "2026-12-06T15:01:00Z",
+  "subtotal": 450,
+  "discount": 0,
+  "coupon_code": "",
+  "shipping": 0,
+  "total": 450,
+  "cost": 0,
+  "amount_received": 450,
+  "currency": "INR",
+  "items": [
+    {
+      "productId": "hc-new-product-3",
+      "sku": "HT-HC-03",
+      "name": "New Stationery Piece",
+      "modeLabel": "Hand Crafted",
+      "color": "Black + Vermilion Red",
+      "texture": "Evolution Board 350gsm",
+      "quantity": 1,
+      "price": 450,
+      "costPrice": 0,
+      "lineTotal": 450,
+      "weightKg": 0.25
+    }
+  ],
+  "package": {
+    "weight": 0.25,
+    "length": 22,
+    "breadth": 16,
+    "height": 2
+  },
+  "customer": {
+    "name": "Ranjith B",
+    "phone": "+919841463337",
+    "email": "ranjithraj.b22@gmail.com",
+    "address": "Bajanaikoil 2nd street, Choolaimedu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "pincode": "600094",
+    "notes": ""
+  },
+  "email_notifications": {
+    "at": "2026-12-06T15:01:00Z",
+    "configured": false,
+    "owner": {
+      "status": "not_configured",
+      "to": "hello@halftoned.in",
+      "subject": "[Halftoned.in] [QA] New Order HT-20261206-150100-541 (₹450)"
+    },
+    "customer": {
+      "status": "not_configured",
+      "to": "ranjithraj.b22@gmail.com",
+      "subject": "[QA] Order Confirmed — Halftoned.in (HT-20261206-150100-541)"
+    }
+  },
+  "shiprocket_courier": "",
+  "shiprocket_awb": "",
+  "tracking_url": "",
+  "admin_notes": "",
+  "updated_at": "2026-12-06T15:01:33Z"
+}

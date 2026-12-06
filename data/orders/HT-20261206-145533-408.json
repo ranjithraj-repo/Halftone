@@ -1,0 +1,80 @@
+{
+  "receipt": "HT-20261206-145533-408",
+  "razorpay_order_id": "QA-HT-20261206-145533-408",
+  "razorpay_payment_id": "QA-PAY-HT-20261206-145533-408",
+  "status": "paid",
+  "fulfillment_status": "confirmed",
+  "source": "qa",
+  "qa_mode": true,
+  "verified_via": "qa_mode",
+  "processed": true,
+  "created_at": "2026-12-06T14:55:33Z",
+  "paid_at": "2026-12-06T14:55:33Z",
+  "subtotal": 451,
+  "discount": 0,
+  "coupon_code": "",
+  "shipping": 0,
+  "total": 451,
+  "cost": 0,
+  "amount_received": 451,
+  "currency": "INR",
+  "items": [
+    {
+      "productId": "hc-new-product-5",
+      "sku": "HT-HC-05",
+      "name": "hi hello welcom product",
+      "modeLabel": "Hand Crafted",
+      "color": "Black + Vermilion Red",
+      "texture": "Evolution Board 350gsm",
+      "quantity": 1,
+      "price": 1,
+      "costPrice": 0,
+      "lineTotal": 1,
+      "weightKg": 0.25
+    },
+    {
+      "productId": "hc-new-product-4",
+      "sku": "HT-HC-04",
+      "name": "New Stationery Piece",
+      "modeLabel": "Hand Crafted",
+      "color": "Black + Vermilion Red",
+      "texture": "Evolution Board 350gsm",
+      "quantity": 1,
+      "price": 450,
+      "costPrice": 0,
+      "lineTotal": 450,
+      "weightKg": 0.25
+    }
+  ],
+  "package": {
+    "weight": 0.5,
+    "length": 22,
+    "breadth": 16,
+    "height": 4
+  },
+  "customer": {
+    "name": "Ranjith B",
+    "phone": "+919841463337",
+    "email": "ranjithraj.b22@gmail.com",
+    "address": "Bajanaikoil 2nd street, Choolaimedu",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "pincode": "600094",
+    "notes": ""
+  },
+  "text_notifications": {
+    "at": "2026-12-06T14:55:33Z",
+    "provider": "none",
+    "configured": false,
+    "admin": {
+      "status": "not_configured",
+      "to": "+918248373599",
+      "message": "New Order Confirmed [QA] — Halftoned.in\nReceipt: HT-20261206-145533-408\nBuyer: Ranjith B (+919841463337)\nAddress: Bajanaikoil 2nd street, Choolaimedu, Chennai, Tamil Nadu, 600094\nItems: hi hello welcom product x1 (₹1), New Stationery Piece x1 (₹450)\nTotal: ₹451"
+    },
+    "buyer": {
+      "status": "not_configured",
+      "to": "+919841463337",
+      "message": "Hello Ranjith, your order with Halftoned.in is confirmed!\nOrder Ref: HT-20261206-145533-408\nItems: hi hello welcom product x1 (₹1), New Stationery Piece x1 (₹450)\nTotal: ₹451\nWe will notify you once your parcel is dispatched.\nSupport: +918248373599"
+    }
+  }
+}

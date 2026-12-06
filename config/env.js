@@ -56,12 +56,12 @@ export const config = {
   },
 
   mail: {
-    notifyTo: str('ORDER_NOTIFY_EMAIL', 'hello@halftoned.in'),
-    from: str('ORDER_FROM_EMAIL', 'orders@halftoned.in'),
+    notifyTo: str('ORDER_NOTIFY_EMAIL'),
+    from: str('ORDER_FROM_EMAIL'),
     smtp: {
       host: str('SMTP_HOST'),
       port: num('SMTP_PORT', 465),
-      secure: bool('SMTP_SECURE', true),
+      secure: bool('SMTP_SECURE', num('SMTP_PORT', 465) === 465),
       user: str('SMTP_USER'),
       pass: str('SMTP_PASS'),
     },
@@ -84,6 +84,40 @@ export const config = {
     },
     get configured() {
       return this.enabled && !isPlaceholder(this.email) && !isPlaceholder(this.password);
+    },
+  },
+
+  messaging: {
+    adminPhone: str('ADMIN_NOTIFY_PHONE'),
+    whatsappCloud: {
+      phoneNumberId: str('WHATSAPP_PHONE_NUMBER_ID'),
+      accessToken: str('WHATSAPP_ACCESS_TOKEN'),
+      apiVersion: str('WHATSAPP_API_VERSION', 'v21.0'),
+      adminTemplate: str('WHATSAPP_ADMIN_TEMPLATE'),
+      buyerTemplate: str('WHATSAPP_BUYER_TEMPLATE'),
+      templateLang: str('WHATSAPP_TEMPLATE_LANG', 'en'),
+      get enabled() {
+        return !isPlaceholder(this.phoneNumberId) && !isPlaceholder(this.accessToken);
+      },
+    },
+    twilio: {
+      accountSid: str('TWILIO_ACCOUNT_SID'),
+      authToken: str('TWILIO_AUTH_TOKEN'),
+      fromNumber: str('TWILIO_FROM_NUMBER'),
+      channel: str('TWILIO_CHANNEL', 'sms').toLowerCase() === 'whatsapp' ? 'whatsapp' : 'sms',
+      get enabled() {
+        return !isPlaceholder(this.accountSid) && !isPlaceholder(this.authToken) && !isPlaceholder(this.fromNumber);
+      },
+    },
+    webhook: {
+      url: str('TEXT_WEBHOOK_URL'),
+      token: str('TEXT_WEBHOOK_TOKEN'),
+      get enabled() {
+        return Boolean(this.url) && !isPlaceholder(this.url);
+      },
+    },
+    get configured() {
+      return this.whatsappCloud.enabled || this.twilio.enabled || this.webhook.enabled;
     },
   },
 };

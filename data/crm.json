@@ -1,5 +1,23 @@
 {
   "_bootstrapped": true,
-  "customers": [],
+  "customers": [
+    {
+      "id": "cust_ee9c5ab5d6a2",
+      "name": "Ranjith B",
+      "email": "ranjithraj.b22@gmail.com",
+      "phone": "+919841463337",
+      "address": "Bajanaikoil 2nd street, Choolaimedu",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "pincode": "600094",
+      "subscribed": true,
+      "source": "order",
+      "tags": [],
+      "notes": "",
+      "created_at": "2026-12-06T14:55:33Z",
+      "updated_at": "2026-12-06T15:01:33Z",
+      "last_order_at": "2026-12-06T15:01:00Z"
+    }
+  ],
   "newsletters": []
 }

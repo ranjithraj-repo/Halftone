@@ -2,6 +2,7 @@
   "settings": {
     "brandName": "Halftoned.in",
     "maintenanceMode": false,
+    "qaMode": true,
     "shippingFee": 0,
     "visibleModes": "hand-crafted",
     "homeTitle": "Halftoned.in | Print, With a Human Touch",
@@ -497,5 +498,5 @@
       ]
     }
   },
-  "_savedAt": 1796552689871
+  "_savedAt": 1796568919636
 }

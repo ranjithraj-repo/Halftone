@@ -34,6 +34,8 @@
     orders: [],
     summary: {},
     shiprocketConfigured: false,
+    smtpConfigured: false,
+    textMessagingConfigured: false,
     loading: true,
     loadError: '',
     queue: 'all',
@@ -83,6 +85,63 @@
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return esc(iso);
     return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function notifBadgeClass(status) {
+    if (status === 'sent') return 'is-ok';
+    if (status === 'failed') return 'is-danger';
+    return 'is-warn';
+  }
+
+  function renderNotificationsCard(order) {
+    const em = order.email_notifications;
+    const tn = order.text_notifications;
+    const hasOwnerText = Boolean(tn && tn.configured && tn.admin);
+    if (!em && !hasOwnerText) return '';
+
+    const statusLabel = (s) => ({
+      sent: 'Sent',
+      failed: 'Failed',
+      not_configured: 'SMTP Not Configured',
+      skipped_no_email: 'No Email',
+      skipped_no_phone: 'No Phone',
+    }[s] || s || 'Pending');
+
+    const cust = (em && em.customer) || {};
+    const owner = (em && em.owner) || {};
+    const canResend = state.smtpConfigured;
+
+    return `
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h3 class="ed-card-title">Order Email Notifications</h3>
+            <p class="ed-help" style="margin:2px 0 0">
+              ${em && em.configured
+                ? `Processed ${formatDate(em.at)}`
+                : 'SMTP not configured in .env — add SMTP_HOST, SMTP_USER, and SMTP_PASS to send emails automatically.'}
+            </p>
+          </div>
+          ${canResend ? '<button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-resend-emails">Resend Order Emails</button>' : ''}
+        </div>
+        ${em ? `
+          <div class="ed-form-grid">
+            <div class="ed-field">
+              <label>Customer Email (${esc(cust.to || (order.customer && order.customer.email) || 'Not provided')})</label>
+              <div><span class="adm-badge ${notifBadgeClass(cust.status)}">${esc(statusLabel(cust.status))}</span>${cust.error ? ` <span class="ed-help">${esc(cust.error)}</span>` : ''}</div>
+              ${cust.subject ? `<p class="ed-help" style="margin:6px 0 0">Subject: ${esc(cust.subject)}</p>` : ''}
+            </div>
+            <div class="ed-field">
+              <label>Store Owner Email (${esc(owner.to || 'Not set')})</label>
+              <div><span class="adm-badge ${notifBadgeClass(owner.status)}">${esc(statusLabel(owner.status))}</span>${owner.error ? ` <span class="ed-help">${esc(owner.error)}</span>` : ''}</div>
+              ${owner.subject ? `<p class="ed-help" style="margin:6px 0 0">Subject: ${esc(owner.subject)}</p>` : ''}
+            </div>
+          </div>` : ''}
+        ${hasOwnerText ? `
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+            <p class="ed-help" style="margin:0 0 6px"><strong>Owner Text Alert (${esc(tn.provider)}):</strong> ${esc(tn.admin.to || '')} · <span class="adm-badge ${notifBadgeClass(tn.admin.status)}">${esc(statusLabel(tn.admin.status))}</span></p>
+          </div>` : ''}
+      </div>`;
   }
 
   function inQueue(order, queue) {
@@ -170,6 +229,7 @@
               </p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              ${order.qa_mode || order.source === 'qa' ? '<span class="adm-badge is-info">QA Mode</span>' : ''}
               <span class="adm-badge ${paymentBadgeClass(order.status)}">${esc(PAYMENT_LABELS[order.status] || order.status)}</span>
               <span class="adm-badge ${fulfillmentBadgeClass(order.fulfillment_status)}">${esc(FULFILLMENT_LABELS[order.fulfillment_status] || order.fulfillment_status)}</span>
             </div>
@@ -220,6 +280,8 @@
               ${order.razorpay_payment_id ? ` · Payment ID: <code>${esc(order.razorpay_payment_id)}</code>` : ''}
             </p>` : ''}
         </div>
+
+        ${renderNotificationsCard(order)}
 
         <div class="ed-card">
           <div class="ed-card-header">
@@ -430,6 +492,8 @@
       state.orders = out.orders || [];
       state.summary = out.summary || {};
       state.shiprocketConfigured = Boolean(out.shiprocketConfigured);
+      state.smtpConfigured = Boolean(out.smtpConfigured);
+      state.textMessagingConfigured = Boolean(out.textMessagingConfigured);
       state.loading = false;
       state.loadError = '';
       state.dirtyOrder = false;
@@ -710,6 +774,26 @@
         if (!res.ok || !out?.ok) throw new Error(out?.error || 'Shiprocket push failed.');
         await fetchOrders({ silent: true });
         showToast('Pushed to Shiprocket!');
+      } catch (err) {
+        showToast(err.message);
+        e.target.disabled = false;
+      }
+      return;
+    }
+
+    if (e.target.id === 'btn-resend-emails') {
+      const order = getSelectedOrder();
+      if (!order) return;
+      e.target.disabled = true;
+      try {
+        const res = await fetch(`/api/admin/oms/orders/${encodeURIComponent(order.receipt)}/resend-email`, {
+          method: 'POST',
+          credentials: 'same-origin',
+        });
+        const out = await res.json().catch(() => null);
+        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not send emails.');
+        await fetchOrders({ silent: true });
+        showToast('Order emails processed!');
       } catch (err) {
         showToast(err.message);
         e.target.disabled = false;

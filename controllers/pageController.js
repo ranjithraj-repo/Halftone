@@ -41,10 +41,14 @@ export const renderPage = (key) => async (_req, res) => {
   const page = PAGES[key];
   const data = await getStoreData();
   const settings = data.settings || {};
+  const isAdminPage = ['editor', 'oms', 'crm'].includes(key);
+  const embeddedData = isAdminPage || !settings.orderNotifyEmail
+    ? data
+    : { ...data, settings: { ...settings, orderNotifyEmail: '' } };
   res.set('Cache-Control', 'no-cache');
   res.render(page.view, {
     title: page.title(settings),
     description: page.description(settings),
-    storeDataJson: toEmbeddedJson(data),
+    storeDataJson: toEmbeddedJson(embeddedData),
   });
 };

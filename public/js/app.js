@@ -1287,6 +1287,10 @@
     return DATA.settings.razorpayEnabled !== false;
   }
 
+  function isQaMode() {
+    return DATA.settings.qaMode === true;
+  }
+
   function getShippingFee() {
     return Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
   }
@@ -1332,16 +1336,28 @@
       if (els.cartStepKicker) els.cartStepKicker.textContent = 'Order confirmed';
       const ord = state.lastPaidOrder;
       const c = ord.customer || {};
-      const waText = `Hi ${DATA.settings.brandName || 'Halftoned.in'}, I just paid for order ${ord.receipt} (Payment ID: ${ord.razorpay_payment_id}).`;
+      const isQaOrder = ord.source === 'qa' || ord.qa_mode === true || !ord.razorpay_payment_id || String(ord.razorpay_payment_id).startsWith('QA-PAY-');
+      const refLabel = isQaOrder ? `QA Ref: ${ord.razorpay_payment_id || ord.receipt}` : `Payment ID: ${ord.razorpay_payment_id}`;
+      const waText = `Hi ${DATA.settings.brandName || 'Halftoned.in'}, I just confirmed order ${ord.receipt} (${refLabel}).`;
+      const emailStatus = ord.email_status || '';
+      const emailNote = c.email
+        ? (emailStatus === 'sent'
+          ? `A confirmation email has been sent to <strong>${esc(c.email)}</strong>.`
+          : (emailStatus === 'failed'
+            ? `Your order is logged in OMS, though email delivery to <strong>${esc(c.email)}</strong> failed — our team can resend it from OMS.`
+            : `Your order is logged in OMS for <strong>${esc(c.email)}</strong> (automatic email sends once SMTP is configured on the server).`))
+        : 'Your order is confirmed and queued in OMS.';
       els.cartBody.innerHTML = `
         <div class="cart-confirmed">
-          <span class="meta-pill">Payment Confirmed</span>
+          <span class="meta-pill">${isQaOrder ? 'QA Order Confirmed' : 'Payment Confirmed'}</span>
           <h3 class="cart-confirmed-title">Thank you, ${esc(c.name || 'Friend')}.</h3>
-          <p class="modal-description">Your payment was verified and your order is now queued at our pressroom. A confirmation email has been sent to <strong>${esc(c.email || '')}</strong>.</p>
+          <p class="modal-description">${isQaOrder
+            ? `QA Mode confirmed your order without opening the payment gateway. ${emailNote}`
+            : `Your payment was verified and your order is now queued at our pressroom. ${emailNote}`}</p>
           <div class="cart-confirmed-meta">
             <div><span>Order Reference</span><strong>${esc(ord.receipt)}</strong></div>
-            <div><span>Payment ID</span><strong>${esc(ord.razorpay_payment_id)}</strong></div>
-            <div><span>Total Paid</span><strong>${formatINR(ord.total)}</strong></div>
+            <div><span>${isQaOrder ? 'Checkout Mode' : 'Payment ID'}</span><strong>${esc(isQaOrder ? (ord.razorpay_payment_id || 'QA Direct → OMS') : ord.razorpay_payment_id)}</strong></div>
+            <div><span>Total ${isQaOrder ? 'Value' : 'Paid'}</span><strong>${formatINR(ord.total)}</strong></div>
           </div>
           <p class="cart-item-variants" style="margin:0">Delivering to: ${esc(c.address || '')}, ${esc(c.city || '')}, ${esc(c.state || '')} — ${esc(c.pincode || '')}</p>
           <div class="cart-confirmed-actions">
@@ -1425,45 +1441,49 @@
       .join('');
 
     const rzpEnabled = isRazorpayEnabled();
+    const qaEnabled = isQaMode();
+    const requiresCheckoutForm = qaEnabled || rzpEnabled;
     const couponEval = state.couponCode ? computeCouponDiscount(state.couponCode, subtotal) : { ok: false, discount: 0, code: '', error: '' };
     const discount = couponEval.ok ? couponEval.discount : 0;
-    const shipping = rzpEnabled ? getShippingFee() : 0;
+    const shipping = requiresCheckoutForm ? getShippingFee() : 0;
     const grandTotal = Math.max(0, subtotal - discount) + shipping;
     const c = state.customer || {};
-    const reqMark = rzpEnabled ? ' *' : '';
+    const reqMark = requiresCheckoutForm ? ' *' : '';
 
     const formHtml = `
       <section class="cart-checkout-section" aria-label="Delivery details">
         <h3 class="cart-checkout-heading">Delivery Details</h3>
-        <p class="cart-step-sub">${rzpEnabled ? 'Enter your shipping address for Razorpay checkout and dispatch.' : 'Add your delivery details so we can include them in your order.'}</p>
+        <p class="cart-step-sub">${qaEnabled
+          ? 'QA Mode active: enter your email &amp; delivery address for OMS and confirmation email.'
+          : (rzpEnabled ? 'Enter your shipping address for Razorpay checkout and dispatch.' : 'Add your delivery details so we can include them in your order.')}</p>
         <div class="cart-form-grid" id="cart-customer-form">
           <div class="cart-field is-full">
             <label for="chk-name">Full Name${reqMark}</label>
-            <input class="cart-input" id="chk-name" data-cust-field="name" value="${esc(c.name || '')}" placeholder="Your full name" autocomplete="name" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-name" data-cust-field="name" value="${esc(c.name || '')}" placeholder="Your full name" autocomplete="name" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-phone">Phone / WhatsApp${reqMark}</label>
-            <input class="cart-input" id="chk-phone" type="tel" data-cust-field="phone" value="${esc(c.phone || '')}" placeholder="10-digit mobile" autocomplete="tel" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-phone" type="tel" data-cust-field="phone" value="${esc(c.phone || '')}" placeholder="10-digit mobile" autocomplete="tel" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-email">Email${reqMark}</label>
-            <input class="cart-input" id="chk-email" type="email" data-cust-field="email" value="${esc(c.email || '')}" placeholder="you@example.com" autocomplete="email" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-email" type="email" data-cust-field="email" value="${esc(c.email || '')}" placeholder="you@example.com" autocomplete="email" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field is-full">
             <label for="chk-address">Street Address${reqMark}</label>
-            <input class="cart-input" id="chk-address" data-cust-field="address" value="${esc(c.address || '')}" placeholder="House / Flat, Street, Landmark" autocomplete="street-address" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-address" data-cust-field="address" value="${esc(c.address || '')}" placeholder="House / Flat, Street, Landmark" autocomplete="street-address" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-city">City${reqMark}</label>
-            <input class="cart-input" id="chk-city" data-cust-field="city" value="${esc(c.city || '')}" placeholder="e.g. Chennai" autocomplete="address-level2" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-city" data-cust-field="city" value="${esc(c.city || '')}" placeholder="e.g. Chennai" autocomplete="address-level2" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-state">State${reqMark}</label>
-            <input class="cart-input" id="chk-state" data-cust-field="state" value="${esc(c.state || '')}" placeholder="e.g. Tamil Nadu" autocomplete="address-level1" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-state" data-cust-field="state" value="${esc(c.state || '')}" placeholder="e.g. Tamil Nadu" autocomplete="address-level1" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-pincode">PIN Code${reqMark}</label>
-            <input class="cart-input" id="chk-pincode" inputmode="numeric" maxlength="6" data-cust-field="pincode" value="${esc(c.pincode || '')}" placeholder="600094" autocomplete="postal-code" ${rzpEnabled ? 'required' : ''} />
+            <input class="cart-input" id="chk-pincode" inputmode="numeric" maxlength="6" data-cust-field="pincode" value="${esc(c.pincode || '')}" placeholder="600094" autocomplete="postal-code" ${requiresCheckoutForm ? 'required' : ''} />
           </div>
           <div class="cart-field">
             <label for="chk-notes">Order Note (optional)</label>
@@ -1510,7 +1530,7 @@
         <div class="cart-bill-totals">
           <div class="cart-summary-row"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
           ${discount > 0 ? `<div class="cart-summary-row cart-summary-discount"><span>Coupon (${esc(couponEval.code)})</span><span>−${formatINR(discount)}</span></div>` : ''}
-          <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span>${rzpEnabled ? (shipping > 0 ? formatINR(shipping) : 'Free') : 'Calculated on WhatsApp'}</span></div>
+          <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span>${requiresCheckoutForm ? (shipping > 0 ? formatINR(shipping) : 'Free') : 'Calculated on WhatsApp'}</span></div>
           <div class="cart-summary-row cart-summary-total"><span>Total Payable</span><span>${formatINR(grandTotal)}</span></div>
         </div>
       </section>`;
@@ -1559,6 +1579,13 @@
       if ($('cart-checkout-note')) $('cart-checkout-note').textContent = 'Next: enter delivery details, then review bill & apply coupons.';
     } else if (step === 2) {
       if ($('cart-checkout-note')) $('cart-checkout-note').textContent = 'Step 3 lets you review your bill, apply coupon codes, and pay.';
+    } else if (qaEnabled) {
+      els.cartProceedBtn.innerHTML = state.checkoutBusy
+        ? '<span>Confirming QA Order…</span>'
+        : `<span>Confirm Order (QA · ${formatINR(grandTotal)})</span><span aria-hidden="true">→</span>`;
+      if ($('cart-checkout-note')) {
+        $('cart-checkout-note').textContent = 'QA Mode is ON: confirms order directly to OMS without opening the payment gateway.';
+      }
     } else if (rzpEnabled) {
       els.cartProceedBtn.innerHTML = state.checkoutBusy
         ? '<span>Opening Razorpay…</span>'
@@ -1619,19 +1646,92 @@
     });
   }
 
+  function validateCartForCheckout() {
+    const check = validateCustomerDetails();
+    if (check.ok) return check.customer;
+    setCheckoutError(check.error);
+    showToast(check.error);
+    const badEl = $(check.field);
+    if (badEl) {
+      badEl.focus();
+      badEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    return null;
+  }
+
+  function buildOrderRequestPayload(customer) {
+    return {
+      items: state.cart.map((i) => ({
+        productId: i.productId,
+        quantity: i.quantity,
+        color: i.color,
+        texture: i.texture,
+      })),
+      customer,
+      couponCode: state.couponCode || '',
+    };
+  }
+
+  async function postOrderJson(url, payload, fallbackMsg) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const rawText = await res.text();
+    let parsed = null;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = null;
+    }
+    if (!res.ok || !parsed || !parsed.ok) {
+      throw new Error((parsed && parsed.error) || `${fallbackMsg} (HTTP ${res.status}).`);
+    }
+    return parsed;
+  }
+
+  function completeConfirmedOrder(order, toastMessage) {
+    state.cart = [];
+    state.couponCode = '';
+    state.couponError = '';
+    saveCart();
+    state.lastPaidOrder = order;
+    state.checkoutBusy = false;
+    state.checkoutError = '';
+    renderCart();
+    showToast(toastMessage);
+  }
+
+  async function submitQaCheckout() {
+    if (!state.cart.length || state.checkoutBusy) return;
+    const customer = validateCartForCheckout();
+    if (!customer) return;
+
+    setCheckoutError('');
+    state.checkoutBusy = true;
+    renderCart();
+
+    try {
+      const qaPayload = await postOrderJson(
+        '/api/orders/qa',
+        buildOrderRequestPayload(customer),
+        'Unable to confirm QA order'
+      );
+      completeConfirmedOrder(qaPayload.order, `QA Order ${qaPayload.order.receipt} confirmed in OMS!`);
+    } catch (err) {
+      state.checkoutBusy = false;
+      const msg = err.message || 'Unable to confirm QA order.';
+      setCheckoutError(msg);
+      renderCart();
+      showToast(msg);
+    }
+  }
+
   async function startRazorpayCheckout() {
     if (!state.cart.length || state.checkoutBusy) return;
-    const check = validateCustomerDetails();
-    if (!check.ok) {
-      setCheckoutError(check.error);
-      showToast(check.error);
-      const badEl = $(check.field);
-      if (badEl) {
-        badEl.focus();
-        badEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }
-      return;
-    }
+    const customer = validateCartForCheckout();
+    if (!customer) return;
 
     setCheckoutError('');
     state.checkoutBusy = true;
@@ -1643,32 +1743,11 @@
         throw new Error('Razorpay checkout script failed to load. Please check your connection and reload.');
       }
 
-      const createRes = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: state.cart.map((i) => ({
-            productId: i.productId,
-            quantity: i.quantity,
-            color: i.color,
-            texture: i.texture,
-          })),
-          customer: check.customer,
-          couponCode: state.couponCode || '',
-        }),
-      });
-
-      const rawText = await createRes.text();
-      let orderPayload = null;
-      try {
-        orderPayload = JSON.parse(rawText);
-      } catch {
-        orderPayload = null;
-      }
-
-      if (!createRes.ok || !orderPayload || !orderPayload.ok) {
-        throw new Error((orderPayload && orderPayload.error) || `Checkout error (HTTP ${createRes.status}). Please try again in a moment.`);
-      }
+      const orderPayload = await postOrderJson(
+        '/api/orders',
+        buildOrderRequestPayload(customer),
+        'Checkout error'
+      );
 
       const rzp = new window.Razorpay({
         key: orderPayload.key_id,
@@ -1678,13 +1757,13 @@
         description: `Order ${orderPayload.receipt}`,
         order_id: orderPayload.order_id,
         prefill: {
-          name: check.customer.name,
-          email: check.customer.email,
-          contact: check.customer.phone,
+          name: customer.name,
+          email: customer.email,
+          contact: customer.phone,
         },
         notes: {
           receipt: orderPayload.receipt,
-          pincode: check.customer.pincode,
+          pincode: customer.pincode,
         },
         theme: { color: '#111111' },
         modal: {
@@ -1697,28 +1776,16 @@
         },
         handler: async (paymentResp) => {
           try {
-            const verifyRes = await fetch('/api/orders/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
+            const verified = await postOrderJson(
+              '/api/orders/verify',
+              {
                 razorpay_order_id: paymentResp.razorpay_order_id,
                 razorpay_payment_id: paymentResp.razorpay_payment_id,
                 razorpay_signature: paymentResp.razorpay_signature,
-              }),
-            });
-            const verified = await verifyRes.json().catch(() => null);
-            if (!verifyRes.ok || !verified || !verified.ok) {
-              throw new Error((verified && verified.error) || 'Payment received, but verification failed. Please contact support with your payment ID.');
-            }
-            state.cart = [];
-            state.couponCode = '';
-            state.couponError = '';
-            saveCart();
-            state.lastPaidOrder = verified.order;
-            state.checkoutBusy = false;
-            state.checkoutError = '';
-            renderCart();
-            showToast('Payment successful! Order confirmed.');
+              },
+              'Payment received, but verification failed'
+            );
+            completeConfirmedOrder(verified.order, 'Payment successful! Order confirmed.');
           } catch (verifyErr) {
             state.checkoutBusy = false;
             setCheckoutError(verifyErr.message);
@@ -1747,7 +1814,7 @@
   function goToCartStep(targetStep) {
     if (!state.cart.length) return;
     const next = Math.min(3, Math.max(1, Number(targetStep) || 1));
-    if (next === 3 && isRazorpayEnabled()) {
+    if (next === 3 && (isRazorpayEnabled() || isQaMode())) {
       const check = validateCustomerDetails();
       if (!check.ok) {
         state.cartStep = 2;
@@ -2146,7 +2213,9 @@
 
   els.cartProceedBtn.addEventListener('click', () => {
     if (!state.cart.length) return;
-    if (isRazorpayEnabled()) {
+    if (isQaMode()) {
+      submitQaCheckout();
+    } else if (isRazorpayEnabled()) {
       startRazorpayCheckout();
     } else {
       window.open(whatsappUrl(buildWhatsAppOrderMessage()), '_blank', 'noopener,noreferrer');

@@ -16,6 +16,7 @@ import {
   createManualOrder,
   updateOmsOrder,
   pushOrderToShiprocket,
+  resendOrderEmails,
   deleteOmsOrder,
 } from '../controllers/omsController.js';
 import {
@@ -47,6 +48,7 @@ router.get('/oms/orders', listOmsOrders);
 router.post('/oms/orders', jsonBody, validate(createManualOrderSchema), createManualOrder);
 router.patch('/oms/orders/:receipt', jsonBody, validate(updateOmsOrderSchema), updateOmsOrder);
 router.post('/oms/orders/:receipt/shiprocket', pushOrderToShiprocket);
+router.post('/oms/orders/:receipt/resend-email', resendOrderEmails);
 router.delete('/oms/orders/:receipt', deleteOmsOrder);
 
 // CRM & Newsletter

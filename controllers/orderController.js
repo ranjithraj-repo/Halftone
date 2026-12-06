@@ -2,7 +2,7 @@ import { config } from '../config/env.js';
 import { getStoreData } from '../services/storeData.js';
 import * as razorpay from '../services/razorpay.js';
 import { saveOrder, generateReceipt } from '../services/orderStore.js';
-import { markOrderPaid } from '../services/orderProcessing.js';
+import { markOrderPaid, finalizeConfirmedOrder } from '../services/orderProcessing.js';
 import { evaluateCoupon } from '../services/couponService.js';
 import { upsertCustomerFromOrder } from '../services/crmStore.js';
 
@@ -19,17 +19,10 @@ export async function validateCoupon(req, res) {
   return res.json({ ok: true, coupon: result.coupon, discount: result.discount });
 }
 
-/** POST /api/orders — prices are recalculated from the server catalog; client prices are never trusted. */
-export async function createOrder(req, res) {
-  const { items: rawItems, customer, couponCode: rawCouponCode } = req.body;
-
-  const storeData = await getStoreData();
+function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
   if (!Array.isArray(storeData?.products) || !storeData.products.length) {
-    return res.status(500).json({ ok: false, error: 'Store catalog could not be loaded on the server.' });
+    return { ok: false, status: 500, error: 'Store catalog could not be loaded on the server.' };
   }
-
-  const creds = razorpay.getCredentials(storeData);
-  if (!creds.ok) return res.status(creds.status).json({ ok: false, error: creds.error });
 
   const catalog = new Map(storeData.products.filter((p) => p?.id).map((p) => [String(p.id), p]));
   const d = config.shiprocket.defaults;
@@ -45,11 +38,11 @@ export async function createOrder(req, res) {
   for (const item of rawItems) {
     const prod = catalog.get(item.productId);
     if (!prod) {
-      return res.status(400).json({ ok: false, error: 'Invalid product or quantity in cart. Please refresh and try again.' });
+      return { ok: false, status: 400, error: 'Invalid product or quantity in cart. Please refresh and try again.' };
     }
     const unitPrice = Math.round(Number(prod.price) || 0);
     if (unitPrice <= 0) {
-      return res.status(400).json({ ok: false, error: `Invalid price for ${prod.name || prod.id}` });
+      return { ok: false, status: 400, error: `Invalid price for ${prod.name || prod.id}` };
     }
     const qty = item.quantity;
     const lineTotal = unitPrice * qty;
@@ -95,7 +88,7 @@ export async function createOrder(req, res) {
   if (String(rawCouponCode || '').trim()) {
     const couponCheck = evaluateCoupon(rawCouponCode, subtotal, storeData);
     if (!couponCheck.ok) {
-      return res.status(400).json({ ok: false, error: couponCheck.error });
+      return { ok: false, status: 400, error: couponCheck.error };
     }
     discount = couponCheck.discount;
     couponCode = couponCheck.coupon.code;
@@ -103,7 +96,22 @@ export async function createOrder(req, res) {
 
   const shipping = Math.max(0, Math.round(Number(storeData.settings?.shippingFee) || 0));
   const total = Math.max(0, subtotal - discount) + shipping;
-  const amountPaise = total * 100;
+
+  return { ok: true, items, pkg, subtotal, discount, couponCode, shipping, total, totalCost };
+}
+
+/** POST /api/orders — prices are recalculated from the server catalog; client prices are never trusted. */
+export async function createOrder(req, res) {
+  const { items: rawItems, customer, couponCode: rawCouponCode } = req.body;
+  const storeData = await getStoreData();
+
+  const creds = razorpay.getCredentials(storeData);
+  if (!creds.ok) return res.status(creds.status).json({ ok: false, error: creds.error });
+
+  const draft = buildServerOrderDraft(rawItems, rawCouponCode, storeData);
+  if (!draft.ok) return res.status(draft.status).json({ ok: false, error: draft.error });
+
+  const amountPaise = draft.total * 100;
   if (amountPaise < 100) {
     return res.status(400).json({ ok: false, error: 'Order amount must be at least ₹1 (100 paise).' });
   }
@@ -119,7 +127,7 @@ export async function createOrder(req, res) {
         customer_phone: customer.phone,
         customer_email: customer.email,
         pincode: customer.pincode,
-        ...(couponCode ? { coupon_code: couponCode } : {}),
+        ...(draft.couponCode ? { coupon_code: draft.couponCode } : {}),
       },
     },
     creds,
@@ -136,16 +144,16 @@ export async function createOrder(req, res) {
     processed: false,
     created_at: isoNow(),
     paid_at: null,
-    subtotal,
-    discount,
-    coupon_code: couponCode,
-    shipping,
-    total,
-    cost: totalCost,
+    subtotal: draft.subtotal,
+    discount: draft.discount,
+    coupon_code: draft.couponCode,
+    shipping: draft.shipping,
+    total: draft.total,
+    cost: draft.totalCost,
     amount_received: 0,
     currency: 'INR',
-    items,
-    package: pkg,
+    items: draft.items,
+    package: draft.pkg,
     customer,
   };
   await saveOrder(orderRecord);
@@ -158,12 +166,83 @@ export async function createOrder(req, res) {
     amount: amountPaise,
     currency: 'INR',
     receipt,
-    subtotal,
-    discount,
-    coupon_code: couponCode,
-    shipping,
-    total,
+    subtotal: draft.subtotal,
+    discount: draft.discount,
+    coupon_code: draft.couponCode,
+    shipping: draft.shipping,
+    total: draft.total,
     brand_name: String(storeData.settings?.brandName || 'Halftoned.in'),
+  });
+}
+
+/** POST /api/orders/qa — confirms an order straight to OMS/CRM/notifications when QA Mode is enabled in Editor. */
+export async function createQaOrder(req, res) {
+  const { items: rawItems, customer, couponCode: rawCouponCode } = req.body;
+  const storeData = await getStoreData();
+
+  if (storeData?.settings?.qaMode !== true) {
+    return res.status(403).json({
+      ok: false,
+      error: 'QA Mode is currently OFF. Enable QA Mode in the Editor and publish to confirm without payment gateway.',
+    });
+  }
+
+  const draft = buildServerOrderDraft(rawItems, rawCouponCode, storeData);
+  if (!draft.ok) return res.status(draft.status).json({ ok: false, error: draft.error });
+
+  const receipt = await generateReceipt();
+  const order = await finalizeConfirmedOrder(
+    {
+      receipt,
+      razorpay_order_id: `QA-${receipt}`,
+      razorpay_payment_id: `QA-PAY-${receipt}`,
+      status: 'paid',
+      fulfillment_status: 'confirmed',
+      source: 'qa',
+      qa_mode: true,
+      verified_via: 'qa_mode',
+      processed: false,
+      created_at: isoNow(),
+      paid_at: isoNow(),
+      subtotal: draft.subtotal,
+      discount: draft.discount,
+      coupon_code: draft.couponCode,
+      shipping: draft.shipping,
+      total: draft.total,
+      cost: draft.totalCost,
+      amount_received: draft.total,
+      currency: 'INR',
+      items: draft.items,
+      package: draft.pkg,
+      customer,
+    },
+    storeData,
+  );
+
+function formatPublicOrder(order) {
+  return {
+    receipt: order.receipt,
+    razorpay_order_id: order.razorpay_order_id,
+    razorpay_payment_id: order.razorpay_payment_id,
+    status: order.status,
+    fulfillment_status: order.fulfillment_status,
+    source: order.source,
+    qa_mode: Boolean(order.qa_mode),
+    subtotal: order.subtotal,
+    discount: order.discount,
+    coupon_code: order.coupon_code,
+    shipping: order.shipping,
+    total: order.total,
+    customer: order.customer,
+    items: order.items,
+    email_status: order.email_notifications?.customer?.status || 'not_configured',
+  };
+}
+
+  return res.status(201).json({
+    ok: true,
+    qa: true,
+    order: formatPublicOrder(order),
   });
 }
 
@@ -184,15 +263,6 @@ export async function verifyPayment(req, res) {
 
   return res.json({
     ok: true,
-    order: {
-      receipt: order.receipt,
-      razorpay_order_id: order.razorpay_order_id,
-      razorpay_payment_id: order.razorpay_payment_id,
-      subtotal: order.subtotal,
-      shipping: order.shipping,
-      total: order.total,
-      customer: order.customer,
-      items: order.items,
-    },
+    order: formatPublicOrder(order),
   });
 }
