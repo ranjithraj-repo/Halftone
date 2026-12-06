@@ -2,7 +2,7 @@
   "settings": {
     "brandName": "Halftoned.in",
     "maintenanceMode": false,
-    "shippingFee": 80,
+    "shippingFee": 0,
     "homeTitle": "Halftoned.in | Print, With a Human Touch",
     "homeMetaDesc": "Hand screen-printed and full-colour calendars, planners, books and stationery by Umamaheswari Prints, Choolaimedu, Chennai.",
     "shopMetaDesc": "Shop hand screen-printed and full-colour calendars, planners, books and stationery from Halftoned.in.",
@@ -39,7 +39,7 @@
     "suggestedLinkLabel": "View all →",
     "categoriesKicker": "Shop by category",
     "categoriesHeading": "Categories",
-    "showHomeReviews": false,
+    "showHomeReviews": true,
     "homeReviewsKicker": "Customer impressions",
     "homeReviewsHeading": "Notes from desks across India",
     "storyKicker": "Umamaheswari Prints · Choolaimedu",
@@ -136,6 +136,162 @@
   },
   "products": [
     {
+      "id": "hc-new-product-5",
+      "name": "New Stationery Piece",
+      "mode": "hand-crafted",
+      "price": 1,
+      "sku": "HT-HC-05",
+      "category": "calendars",
+      "badge": "Hand screen-printed",
+      "featured": true,
+      "shortDesc": "Short summary displayed on the product card.",
+      "description": "Detailed product story and print specifications displayed inside the product modal.",
+      "specs": [
+        [
+          "Size",
+          "148 × 210 mm (A5)"
+        ],
+        [
+          "Print",
+          "2-colour spot screen print"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "New stationery piece",
+          "caption": "Front view"
+        }
+      ],
+      "colors": [
+        {
+          "name": "Black + Vermilion Red",
+          "primary": "#111111",
+          "accent": "#C63626"
+        },
+        {
+          "name": "Black + Signal Orange",
+          "primary": "#111111",
+          "accent": "#D95D24"
+        }
+      ],
+      "textures": [
+        "Evolution Board 350gsm",
+        "Raw Board 320gsm"
+      ],
+      "shipping": {
+        "weightKg": 0.25,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": []
+    },
+    {
+      "id": "hc-new-product-4",
+      "name": "New Stationery Piece",
+      "mode": "hand-crafted",
+      "price": 450,
+      "sku": "HT-HC-04",
+      "category": "calendars",
+      "badge": "Hand screen-printed",
+      "featured": true,
+      "shortDesc": "Short summary displayed on the product card.",
+      "description": "Detailed product story and print specifications displayed inside the product modal.",
+      "specs": [
+        [
+          "Size",
+          "148 × 210 mm (A5)"
+        ],
+        [
+          "Print",
+          "2-colour spot screen print"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "New stationery piece",
+          "caption": "Front view"
+        }
+      ],
+      "colors": [
+        {
+          "name": "Black + Vermilion Red",
+          "primary": "#111111",
+          "accent": "#C63626"
+        },
+        {
+          "name": "Black + Signal Orange",
+          "primary": "#111111",
+          "accent": "#D95D24"
+        }
+      ],
+      "textures": [
+        "Evolution Board 350gsm",
+        "Raw Board 320gsm"
+      ],
+      "shipping": {
+        "weightKg": 0.25,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": []
+    },
+    {
+      "id": "hc-new-product-3",
+      "name": "New Stationery Piece",
+      "mode": "hand-crafted",
+      "price": 450,
+      "sku": "HT-HC-03",
+      "category": "calendars",
+      "badge": "Hand screen-printed",
+      "featured": true,
+      "shortDesc": "Short summary displayed on the product card.",
+      "description": "Detailed product story and print specifications displayed inside the product modal.",
+      "specs": [
+        [
+          "Size",
+          "148 × 210 mm (A5)"
+        ],
+        [
+          "Print",
+          "2-colour spot screen print"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "New stationery piece",
+          "caption": "Front view"
+        }
+      ],
+      "colors": [
+        {
+          "name": "Black + Vermilion Red",
+          "primary": "#111111",
+          "accent": "#C63626"
+        },
+        {
+          "name": "Black + Signal Orange",
+          "primary": "#111111",
+          "accent": "#D95D24"
+        }
+      ],
+      "textures": [
+        "Evolution Board 350gsm",
+        "Raw Board 320gsm"
+      ],
+      "shipping": {
+        "weightKg": 0.25,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": []
+    },
+    {
       "id": "hc-new-product-2",
       "name": "New Stationery Piece",
       "mode": "hand-crafted",
@@ -143,7 +299,7 @@
       "sku": "HT-HC-02",
       "category": "calendars",
       "badge": "Hand screen-printed",
-      "featured": false,
+      "featured": true,
       "shortDesc": "Short summary displayed on the product card.",
       "description": "Detailed product story and print specifications displayed inside the product modal.",
       "specs": [
@@ -223,7 +379,7 @@
       "sku": "HT-TC-GS",
       "category": "calendars",
       "badge": "Festive edition",
-      "featured": false,
+      "featured": true,
       "shortDesc": "Ten full-colour festival greeting cards with envelopes, ready for the season.",
       "description": "For years we have produced festival wishes cards for clients across the medical and corporate world. Now the same quality comes in a set of ten, with matching envelopes.",
       "specs": [
@@ -328,5 +484,5 @@
       ]
     }
   },
-  "_savedAt": 1796496682608
+  "_savedAt": 1796541736620
 }

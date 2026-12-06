@@ -784,6 +784,10 @@
             <h2 class="ed-card-title">All Reviews (${cards.length})</h2>
             <p class="ed-help" style="margin:2px 0 0"><strong id="ed-home-rev-count">${homeSelectedCount}</strong> selected to show as notification cards on the Homepage.</p>
           </div>
+          <label class="ed-checkbox-row" title="Controls whether the Homepage Reviews section is visible on the landing page (synced with Home &amp; Story)">
+            <input type="checkbox" data-hs-field="showHomeReviews" ${data.homeSections?.showHomeReviews !== false ? 'checked' : ''} />
+            <span>Show section on Homepage</span>
+          </label>
         </div>
         <div class="ed-form-grid-3" style="margin-bottom:14px">
           <div class="ed-field">
@@ -1748,6 +1752,7 @@
 
     // Home sections
     if (target.dataset.hsField) {
+      if (!data.homeSections) data.homeSections = {};
       data.homeSections[target.dataset.hsField] = target.type === 'checkbox' ? target.checked : target.value;
       markDirty();
       return;
