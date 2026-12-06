@@ -137,7 +137,7 @@
   "products": [
     {
       "id": "hc-new-product-5",
-      "name": "New Stationery Piece",
+      "name": "hi hello welcom product",
       "mode": "hand-crafted",
       "price": 1,
       "sku": "HT-HC-05",
@@ -496,5 +496,5 @@
       ]
     }
   },
-  "_savedAt": 1796547687748
+  "_savedAt": 1796547936125
 }
