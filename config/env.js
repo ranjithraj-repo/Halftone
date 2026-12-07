@@ -65,7 +65,7 @@ export const config = {
       port: num('SMTP_PORT', 465),
       secure: bool('SMTP_SECURE', num('SMTP_PORT', 465) === 465),
       user: str('SMTP_USER'),
-      pass: str('SMTP_PASS'),
+      pass: str('SMTP_PASSWORD') || str('SMTP_PASS'),
     },
     get enabled() {
       return Boolean(this.smtp.host) && !isPlaceholder(this.smtp.user) && !isPlaceholder(this.smtp.pass);

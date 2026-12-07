@@ -20,7 +20,7 @@
     "footerCredit": "",
     "showExplainer": true,
     "heroAutoplay": false,
-    "heroIntervalSeconds": "5",
+    "heroIntervalSeconds": "3",
     "maintenanceKicker": "Site Under Maintenance",
     "maintenanceTitle": "We'll be back soon",
     "maintenanceMessage": "We are currently under maintenance while updating our print catalog and preparing fresh editions. We will be back online shortly.",
@@ -31,9 +31,9 @@
   "announcement": {
     "enabled": false,
     "layout": "centered",
-    "badge": "2027 SALE",
-    "text": "Hand-pulled 2026 Calendars & Stationery — Ships pan-India from Chennai",
-    "ctaLabel": "Browse Shop →",
+    "badge": "New Year SALE",
+    "text": "Hand-pulled 2027 Calendars & Journals — Ships pan-India from Chennai",
+    "ctaLabel": "Explore Shop →",
     "ctaHref": "/shop",
     "theme": "dark"
   },
@@ -86,6 +86,21 @@
             "alt": "Printer holding a silk screen frame near a window",
             "caption": "Screen printed · by hand"
           }
+        },
+        {
+          "layout": "split-classic",
+          "editionTag": "Edition 01 · Screen printed by hand",
+          "title": "New banner headline",
+          "desc": "Describe this banner — a new edition, a seasonal offer, or a featured collection.",
+          "primaryCtaLabel": "Explore Collection",
+          "primaryCtaHref": "#suggested",
+          "secondaryCtaLabel": "Browse Categories",
+          "secondaryCtaHref": "#categories",
+          "hero": {
+            "id": "photo-1456456496250-d5e7c0a9b44d",
+            "alt": "Printer holding a silk screen frame near a window",
+            "caption": "Screen printed · by hand"
+          }
         }
       ]
     },
@@ -120,20 +135,20 @@
     }
   },
   "categories": {
-    "calendars": {
-      "label": "Calendars",
-      "desc": "Tabletop, cubicle and wall calendars that make every month worth looking at.",
-      "image": {
-        "id": "photo-1543168256-4ae2229821f1",
-        "alt": "January wall calendar"
-      }
-    },
     "stickers": {
-      "label": "stickers",
-      "desc": "Explore our stickers collection.",
+      "label": "Calendars",
+      "desc": "2027 new year calendars",
       "image": {
         "id": "photo-1456735190827-d1262f71b8a3",
-        "alt": "stickers"
+        "alt": "2027"
+      }
+    },
+    "books-journals": {
+      "label": "Books & Journals",
+      "desc": "Explore our books & journals collection.",
+      "image": {
+        "id": "photo-1456735190827-d1262f71b8a3",
+        "alt": "Hand-Made Books"
       }
     }
   },
@@ -145,7 +160,7 @@
       "price": 84,
       "costPrice": 20,
       "sku": "HT-HC-01",
-      "category": "calendars",
+      "category": "stickers",
       "badge": "Multicolor",
       "featured": true,
       "shortDesc": "Simple dates, space for notes",
@@ -216,7 +231,7 @@
       "price": 1078,
       "costPrice": 300,
       "sku": "HT-TC-GS",
-      "category": "calendars",
+      "category": "stickers",
       "badge": "Festive edition",
       "featured": true,
       "shortDesc": "One photo, every day",
@@ -335,5 +350,5 @@
       ]
     }
   },
-  "_savedAt": 1796664908214
+  "_savedAt": 1796665383619
 }

@@ -1,13 +1,14 @@
-import { findByRazorpayOrderId, saveOrder, appendOrderCsv } from './orderStore.js';
+import { findByRazorpayOrderId, findEmailSent, markEmailSent, saveOrder, appendOrderCsv } from './orderStore.js';
 import { createShipment } from './shiprocket.js';
 import { sendOrderEmails } from './mailer.js';
+import { createInvoicePdf } from './orderDocuments.js';
 import { sendOrderTexts } from './textNotifier.js';
 import { upsertCustomerFromOrder } from './crmStore.js';
 
 const locks = new Map();
 
 // Checkout verification and the Razorpay webhook can arrive at the same time;
-// serialise per order so Shiprocket/CSV/emails/texts run exactly once.
+// serialise per order so Shiprocket/CSV/PDF/emails run exactly once.
 function withLock(key, fn) {
   const prev = locks.get(key) || Promise.resolve();
   const next = prev.catch(() => {}).then(fn);
@@ -17,7 +18,7 @@ function withLock(key, fn) {
   });
 }
 
-/** Runs post-confirmation fulfilment, CRM sync, CSV export, email & text notifications once for an order. */
+/** Runs post-confirmation fulfilment, CRM sync, CSV export, invoice PDF generation, and idempotent SMTP emails. */
 export async function finalizeConfirmedOrder(rawOrder, storeData) {
   let order = { ...rawOrder };
   const alreadyProcessed = Boolean(order.processed);
@@ -40,12 +41,6 @@ export async function finalizeConfirmedOrder(rawOrder, storeData) {
     }
 
     try {
-      order.email_notifications = await sendOrderEmails(order, storeData);
-    } catch (err) {
-      console.error('[mailer]', err.message);
-    }
-
-    try {
       const textRes = await sendOrderTexts(order, storeData);
       if (textRes.configured) order.text_notifications = textRes;
     } catch (err) {
@@ -59,6 +54,29 @@ export async function finalizeConfirmedOrder(rawOrder, storeData) {
   if (!alreadyProcessed) {
     await appendOrderCsv(order);
   }
+
+  const alreadySent = Boolean(order.email_sent) || (await findEmailSent(order.receipt));
+  if (!alreadySent) {
+    try {
+      const invoicePdfBuffer = await createInvoicePdf(order, storeData);
+      const emailRes = await sendOrderEmails(order, storeData, { invoicePdfBuffer });
+      order.email_notifications = emailRes;
+
+      if (emailRes.customer?.status === 'sent') {
+        order = (await markEmailSent(order.receipt, { email_notifications: emailRes })) || {
+          ...order,
+          email_sent: true,
+          email_sent_at: emailRes.at,
+        };
+      } else {
+        order.email_sent = false;
+        await saveOrder(order);
+      }
+    } catch (err) {
+      console.error('[mailer]', err.message);
+    }
+  }
+
   return order;
 }
 

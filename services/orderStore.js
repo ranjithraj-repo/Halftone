@@ -56,6 +56,31 @@ export async function findByRazorpayOrderId(razorpayOrderId) {
   return null;
 }
 
+export async function findOrderByAnyId(orderId) {
+  const byReceipt = await findByReceipt(orderId);
+  if (byReceipt) return byReceipt;
+  return findByRazorpayOrderId(String(orderId || '').trim());
+}
+
+export async function findEmailSent(orderId) {
+  const order = await findOrderByAnyId(orderId);
+  return Boolean(order && order.email_sent === true);
+}
+
+export async function markEmailSent(orderId, details = {}) {
+  const order = await findOrderByAnyId(orderId);
+  if (!order) return null;
+  const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const next = {
+    ...order,
+    email_sent: true,
+    email_sent_at: details.at || order.email_sent_at || now,
+    ...details,
+  };
+  await saveOrder(next);
+  return next;
+}
+
 export async function generateReceipt() {
   for (let i = 0; i < 5; i += 1) {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);

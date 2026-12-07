@@ -1,12 +1,14 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config/env.js';
-import { buildInvoiceEmailDocument } from './orderDocuments.js';
+import { buildInvoiceEmailDocument, createInvoicePdf } from './orderDocuments.js';
 
 let transporter = null;
+let transporterKey = '';
 function getTransporter() {
   if (!config.mail.enabled) return null;
-  if (!transporter) {
-    const { host, port, secure, user, pass } = config.mail.smtp;
+  const { host, port, secure, user, pass } = config.mail.smtp;
+  const key = `${host}|${port}|${secure}|${user}|${pass}`;
+  if (!transporter || transporterKey !== key) {
     transporter = nodemailer.createTransport({
       host,
       port,
@@ -16,6 +18,7 @@ function getTransporter() {
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
     });
+    transporterKey = key;
   }
   return transporter;
 }
@@ -28,9 +31,9 @@ function resolveMailEndpoints(storeData) {
   const brand = String(storeData?.settings?.brandName || 'Halftoned.in');
   const storeEmail = String(storeData?.settings?.email || '').trim();
   const notifyTo = config.mail.notifyTo || String(storeData?.settings?.orderNotifyEmail || '').trim() || storeEmail || 'hello@halftoned.in';
-  const fromEmail = config.mail.from || config.mail.smtp.user || notifyTo || 'orders@halftoned.in';
+  const fromEmail = config.mail.from || config.mail.smtp.user || notifyTo || 'hello@halftoned.in';
   const from = `"${brand.replace(/"/g, '')}" <${fromEmail}>`;
-  return { brand, storeEmail, notifyTo, from };
+  return { brand, storeEmail, notifyTo, from, fromEmail };
 }
 
 function buildTextLines(order, brand, { isOwner = false } = {}) {
@@ -152,11 +155,18 @@ function buildHtmlEmail(order, brand, { isOwner = false, contactEmail = '' } = {
     </div>`;
 }
 
-async function deliverEmail(tx, from, to, subject, text, html) {
+async function deliverEmail(tx, from, to, subject, text, html, attachments = []) {
   if (!to) return { status: 'skipped_no_email', to: '', subject, error: 'Missing recipient email' };
   if (!tx) return { status: 'not_configured', to, subject };
   try {
-    const info = await tx.sendMail({ from, to, subject, text, html });
+    const info = await tx.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+      ...(attachments.length ? { attachments } : {}),
+    });
     return { status: 'sent', to, subject, id: info?.messageId || '' };
   } catch (err) {
     console.error(`[mailer] failed to send to ${to}:`, err.message);
@@ -164,19 +174,54 @@ async function deliverEmail(tx, from, to, subject, text, html) {
   }
 }
 
-export async function sendOrderEmails(order, storeData) {
+export async function sendOrderEmail({ customerEmail, customerName, orderId, productName, invoicePdfBuffer, storeData }) {
+  const tx = getTransporter();
+  if (!tx) throw new Error('SMTP is not configured on the server.');
+  const { brand, from } = resolveMailEndpoints(storeData);
+  const safeId = String(orderId || 'order').replace(/[^A-Za-z0-9_-]/g, '');
+  return tx.sendMail({
+    from,
+    to: customerEmail,
+    subject: `Payment confirmed for order ${orderId}`,
+    text: `Hello ${customerName},\n\nYour payment for ${productName} has been confirmed.\n\nOrder ID: ${orderId}\nYour invoice is attached.\n\nThank you — ${brand}.`,
+    html: `
+      <p>Hello ${escHtml(customerName)},</p>
+      <p>Your payment for <strong>${escHtml(productName)}</strong> has been confirmed.</p>
+      <p>Order ID: <strong>${escHtml(orderId)}</strong></p>
+      <p>Your A4 PDF invoice is attached to this email.</p>
+      <p>Thank you,<br />${escHtml(brand)}</p>
+    `,
+    attachments: invoicePdfBuffer
+      ? [{ filename: `invoice-${safeId}.pdf`, content: invoicePdfBuffer, contentType: 'application/pdf' }]
+      : [],
+  });
+}
+
+export async function sendOrderEmails(order, storeData, { invoicePdfBuffer = null } = {}) {
   const { brand, storeEmail, notifyTo, from } = resolveMailEndpoints(storeData);
   const isQa = Boolean(order.qa_mode || order.source === 'qa');
   const custEmail = String(order.customer?.email || '').trim();
   const tx = getTransporter();
+  const safeReceipt = String(order.receipt || 'order').replace(/[^A-Za-z0-9_-]/g, '');
 
-  const ownerSubject = `[${brand}]${isQa ? ' [QA]' : ''} New Order ${order.receipt || ''} (₹${inr(order.total)})`;
+  let pdfBuf = invoicePdfBuffer;
+  if (tx && !pdfBuf) {
+    pdfBuf = await createInvoicePdf(order, storeData).catch((err) => {
+      console.error('[mailer] PDF generation failed:', err.message);
+      return null;
+    });
+  }
+  const pdfAttachment = pdfBuf
+    ? [{ filename: `invoice-${safeReceipt}.pdf`, content: pdfBuf, contentType: 'application/pdf' }]
+    : [];
+
+  const ownerSubject = `[${brand}]${isQa ? ' [QA]' : ''} Payment Confirmed — Order ${order.receipt || ''} (₹${inr(order.total)})`;
   const ownerText = buildTextLines(order, brand, { isOwner: true }).join('\r\n');
   const ownerHtml = buildHtmlEmail(order, brand, { isOwner: true, contactEmail: storeEmail });
 
-  const custSubject = `${isQa ? '[QA] ' : ''}Order Confirmed — ${brand} (${order.receipt || ''})`;
+  const custSubject = `${isQa ? '[QA] ' : ''}Payment confirmed for order ${order.receipt || ''} — ${brand}`;
   const custLines = buildTextLines(order, brand, { isOwner: false });
-  const custText = `Hello ${order.customer?.name || 'there'},\r\n\r\nThank you for your order with ${brand}! Here are your confirmed order details:\r\n\r\n${custLines.join('\r\n')}`;
+  const custText = `Hello ${order.customer?.name || 'there'},\r\n\r\nThank you for your order with ${brand}! Your payment has been confirmed and your invoice PDF is attached.\r\n\r\n${custLines.join('\r\n')}`;
   const custHtml = buildHtmlEmail(order, brand, { isOwner: false, contactEmail: storeEmail || notifyTo });
 
   if (!tx) {
@@ -184,13 +229,14 @@ export async function sendOrderEmails(order, storeData) {
   }
 
   const [ownerRes, custRes] = await Promise.all([
-    deliverEmail(tx, from, notifyTo, ownerSubject, ownerText, ownerHtml),
-    deliverEmail(tx, from, custEmail, custSubject, custText, custHtml),
+    deliverEmail(tx, from, notifyTo, ownerSubject, ownerText, ownerHtml, pdfAttachment),
+    deliverEmail(tx, from, custEmail, custSubject, custText, custHtml, pdfAttachment),
   ]);
 
   return {
     at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     configured: Boolean(tx),
+    pdfAttached: Boolean(pdfBuf),
     owner: ownerRes,
     customer: custRes,
   };
@@ -210,6 +256,7 @@ export async function sendOrderInvoiceEmail(order, storeData) {
     return { at, configured: false, status: 'not_configured', to: custEmail, subject: doc.subject };
   }
   try {
+    const pdfBuf = await createInvoicePdf(order, storeData);
     const info = await tx.sendMail({
       from,
       to: custEmail,
@@ -218,9 +265,9 @@ export async function sendOrderInvoiceEmail(order, storeData) {
       html: doc.html,
       attachments: [
         {
-          filename: doc.attachmentFilename,
-          content: doc.html,
-          contentType: 'text/html; charset=utf-8',
+          filename: doc.pdfFilename,
+          content: pdfBuf,
+          contentType: 'application/pdf',
         },
       ],
     });

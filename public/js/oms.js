@@ -193,8 +193,8 @@
             <h3 class="ed-card-title">Order Email Notifications</h3>
             <p class="ed-help" style="margin:2px 0 0">
               ${em && em.configured
-                ? `Processed ${formatDate(em.at)}`
-                : 'SMTP not configured in .env — add SMTP_HOST, SMTP_USER, and SMTP_PASS to send emails automatically.'}
+                ? `Processed ${formatDate(em.at)}${order.email_sent ? ' · Saved as email_sent (no duplicates)' : ''}`
+                : 'SMTP not configured in .env — add SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, and SMTP_PASSWORD.'}
             </p>
           </div>
           ${canResend ? '<button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-resend-emails">Resend Order Emails</button>' : ''}
@@ -237,9 +237,13 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-print-sticker">Print A6 Sticker ↗</button>
             <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-print-invoice">Print A4 Invoice ↗</button>
-            <button type="button" class="ed-btn ed-btn-primary ed-btn-sm" id="btn-send-invoice-email"${custEmail ? '' : ' disabled title="Customer email required"'}>Email Invoice</button>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-download-invoice-pdf">Download A4 PDF ↗</button>
+            <button type="button" class="ed-btn ed-btn-primary ed-btn-sm" id="btn-send-invoice-email"${custEmail ? '' : ' disabled title="Customer email required"'}>Email Invoice PDF</button>
           </div>
         </div>
+        ${order.email_sent
+          ? `<p class="ed-help" style="margin:6px 0 0"><span class="adm-badge is-ok">email_sent</span> Customer order email &amp; PDF invoice delivered${order.email_sent_at ? ` (${formatDate(order.email_sent_at)})` : ''}.</p>`
+          : ''}
         ${inv
           ? `<p class="ed-help" style="margin:6px 0 0">
                <strong>Invoice Email (${esc(inv.to || custEmail || '—')}):</strong>
@@ -1075,6 +1079,14 @@
     if (e.target.id === 'btn-print-invoice') {
       const order = getSelectedOrder();
       if (order) openPrintWindow('invoice', [order.receipt]);
+      return;
+    }
+
+    if (e.target.id === 'btn-download-invoice-pdf') {
+      const order = getSelectedOrder();
+      if (order) {
+        window.open(`/oms/invoice/${encodeURIComponent(order.receipt)}.pdf`, '_blank', 'noopener,noreferrer');
+      }
       return;
     }
 

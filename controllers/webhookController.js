@@ -29,7 +29,10 @@ export async function razorpayWebhook(req, res) {
     const orderEntity = event.payload?.order?.entity || {};
     const orderId = String(payment.order_id || orderEntity.id || '');
     const paymentId = String(payment.id || '');
-    if (orderId && paymentId) {
+    const payStatus = String(payment.status || '').toLowerCase();
+    const ordStatus = String(orderEntity.status || '').toLowerCase();
+    const isPaid = payStatus === 'captured' || payStatus === 'paid' || ordStatus === 'paid';
+    if (orderId && paymentId && isPaid) {
       await markOrderPaid(orderId, paymentId, `webhook:${type}`, await getStoreData());
     }
   }

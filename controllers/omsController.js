@@ -14,7 +14,7 @@ import {
 } from '../services/orderStore.js';
 import { createShipment, isConfigured as isShiprocketConfigured } from '../services/shiprocket.js';
 import { sendOrderEmails, sendOrderInvoiceEmail } from '../services/mailer.js';
-import { renderInvoicePrintDocument, renderStickerPrintDocument } from '../services/orderDocuments.js';
+import { createInvoicePdf, renderInvoicePrintDocument, renderStickerPrintDocument } from '../services/orderDocuments.js';
 import { evaluateCoupon } from '../services/couponService.js';
 import { upsertCustomerFromOrder } from '../services/crmStore.js';
 import { httpError } from '../services/fsUtil.js';
@@ -269,14 +269,16 @@ export async function resendOrderEmails(req, res) {
   const existing = await findByReceipt(req.params.receipt);
   if (!existing) throw httpError(404, 'Order not found.');
   if (!config.mail.enabled) {
-    return res.status(400).json({ ok: false, error: 'SMTP is not configured in .env (set SMTP_HOST, SMTP_USER, SMTP_PASS).' });
+    return res.status(400).json({ ok: false, error: 'SMTP is not configured in .env (set SMTP_HOST, SMTP_USER, SMTP_PASSWORD).' });
   }
 
   const storeData = await getStoreData();
   const emailNotifications = await sendOrderEmails(existing, storeData);
+  const sentCustomer = emailNotifications.customer?.status === 'sent';
   const updated = {
     ...existing,
     email_notifications: emailNotifications,
+    ...(sentCustomer ? { email_sent: true, email_sent_at: emailNotifications.at } : {}),
     updated_at: isoNow(),
   };
   await saveOrder(updated);
@@ -293,7 +295,7 @@ export async function sendOrderInvoice(req, res) {
     return res.status(400).json({ ok: false, error: 'Customer email address is missing on this order.' });
   }
   if (!config.mail.enabled) {
-    return res.status(400).json({ ok: false, error: 'SMTP is not configured in .env (set SMTP_HOST, SMTP_USER, SMTP_PASS).' });
+    return res.status(400).json({ ok: false, error: 'SMTP is not configured in .env (set SMTP_HOST, SMTP_USER, SMTP_PASSWORD).' });
   }
 
   const storeData = await getStoreData();
@@ -301,6 +303,7 @@ export async function sendOrderInvoice(req, res) {
   const updated = {
     ...existing,
     invoice_email: invoiceEmail,
+    ...(invoiceEmail.status === 'sent' ? { email_sent: true, email_sent_at: invoiceEmail.at } : {}),
     updated_at: isoNow(),
   };
   await saveOrder(updated);
@@ -315,6 +318,21 @@ export async function sendOrderInvoice(req, res) {
     });
   }
   return res.json({ ok: true, order: decorateOrder(updated, catalog), invoice_email: invoiceEmail });
+}
+
+/** GET /oms/invoice/:receipt (.pdf optional suffix) */
+export async function downloadInvoicePdf(req, res) {
+  const cleanReceipt = String(req.params.receipt || '').replace(/\.pdf$/i, '').trim();
+  const order = await findByReceipt(cleanReceipt);
+  if (!order) {
+    return res.status(404).send('Order not found.');
+  }
+  const storeData = await getStoreData();
+  const pdfBuffer = await createInvoicePdf(order, storeData);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="invoice-${order.receipt}.pdf"`);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.send(pdfBuffer);
 }
 
 /** GET /oms/print?type=invoice|sticker&receipts=HT-1,HT-2 */

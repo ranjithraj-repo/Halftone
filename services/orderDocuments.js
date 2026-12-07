@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import PDFDocument from 'pdfkit';
 import { config } from '../config/env.js';
 
 let cachedLogoSvg = null;
@@ -376,10 +377,162 @@ export function buildInvoiceEmailDocument(order, storeData) {
     `Grand Total: ${inr(order.total)}`,
   ];
 
+  const safeReceipt = String(order.receipt || 'order').replace(/[^A-Za-z0-9_-]/g, '');
   return {
     subject: `Invoice ${order.receipt || ''} — ${brand} (${inr(order.total)})`,
-    text: `Hello ${c.name || 'there'},\r\n\r\nPlease find your order invoice from ${brand} attached and summarized below.\r\n\r\n${lines.join('\r\n')}`,
+    text: `Hello ${c.name || 'there'},\r\n\r\nPlease find your A4 PDF invoice from ${brand} attached and summarized below.\r\n\r\n${lines.join('\r\n')}`,
     html: fullHtml,
-    attachmentFilename: `Invoice-${String(order.receipt || 'order').replace(/[^A-Za-z0-9_-]/g, '')}.html`,
+    pdfFilename: `invoice-${safeReceipt}.pdf`,
+    attachmentFilename: `Invoice-${safeReceipt}.html`,
   };
+}
+
+const pdfAmt = (n) => `Rs. ${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+
+/** Generates a real A4 PDF invoice Buffer using PDFKit for email attachment & OMS download. */
+export function createInvoicePdf(order, storeData) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 42 });
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const s = storeData?.settings || {};
+    const brand = String(s.brandName || 'Halftoned.in');
+    const c = order.customer || {};
+    const { street, cityState, pin } = formatAddrLines(c);
+    const items = Array.isArray(order.items) ? order.items : [];
+    const amountReceived = Number(order.amount_received ?? (order.status === 'paid' ? order.total : 0)) || 0;
+    const leftX = 42;
+    const rightX = 553;
+    const pageW = rightX - leftX;
+
+    // Header: Brand & Invoice Meta
+    doc.fillColor('#111111').font('Helvetica-Bold').fontSize(18).text(brand, leftX, 42);
+    doc.font('Helvetica').fontSize(9.5).fillColor('#4A4842');
+    const sellerLines = [s.addressLine1, s.addressLine2, [s.whatsappNumber, s.email].filter(Boolean).join('  |  ')].filter(Boolean);
+    sellerLines.forEach((ln) => doc.text(String(ln), leftX, doc.y + 2, { width: 270 }));
+    const leftEndY = doc.y;
+
+    doc.font('Helvetica-Bold').fontSize(20).fillColor('#111111').text('INVOICE', 330, 42, { width: 223, align: 'right' });
+    doc.font('Helvetica').fontSize(9.5).fillColor('#4A4842');
+    doc.text(`Order / Invoice #: ${order.receipt || ''}`, 330, 68, { width: 223, align: 'right' });
+    doc.text(`Date: ${formatDocDate(order.paid_at || order.created_at)}`, 330, doc.y + 2, { width: 223, align: 'right' });
+    doc.text(`Status: ${getPaymentBadge(order)}`, 330, doc.y + 2, { width: 223, align: 'right' });
+    if (order.razorpay_payment_id) {
+      doc.text(`Payment Ref: ${order.razorpay_payment_id}`, 330, doc.y + 2, { width: 223, align: 'right' });
+    }
+    const headerBottom = Math.max(leftEndY, doc.y) + 14;
+    doc.moveTo(leftX, headerBottom).lineTo(rightX, headerBottom).lineWidth(1.5).strokeColor('#111111').stroke();
+
+    // Parties Box
+    const partyTop = headerBottom + 14;
+    doc.rect(leftX, partyTop, pageW, 92).fillAndStroke('#FAF8F4', '#D5CFC2');
+
+    doc.fillColor('#55524B').font('Helvetica-Bold').fontSize(8).text('BILLED & DELIVERED TO', leftX + 12, partyTop + 10);
+    doc.fillColor('#111111').font('Helvetica-Bold').fontSize(10.5).text(String(c.name || 'Customer'), leftX + 12, partyTop + 23, { width: 245 });
+    doc.font('Helvetica').fontSize(9).fillColor('#333333');
+    const addrText = [
+      street,
+      [cityState, pin ? `PIN: ${pin}` : ''].filter(Boolean).join(' - '),
+      [c.phone ? `Ph: ${c.phone}` : '', c.email || ''].filter(Boolean).join('  |  '),
+    ].filter(Boolean).join('\n');
+    doc.text(addrText || '—', leftX + 12, doc.y + 2, { width: 250 });
+
+    const col2X = leftX + 278;
+    doc.fillColor('#55524B').font('Helvetica-Bold').fontSize(8).text('ORDER & DISPATCH DETAILS', col2X, partyTop + 10);
+    doc.fillColor('#111111').font('Helvetica').fontSize(9);
+    const metaLines = [
+      `Fulfillment: ${String(order.fulfillment_status || 'confirmed').toUpperCase()}`,
+      order.shiprocket_courier || order.shiprocket_awb
+        ? `Courier: ${[order.shiprocket_courier, order.shiprocket_awb].filter(Boolean).join(' · ')}`
+        : 'Pressroom: Umamaheswari Prints',
+      order.coupon_code ? `Coupon: ${order.coupon_code}` : '',
+      c.notes ? `Note: ${c.notes}` : '',
+    ].filter(Boolean).join('\n');
+    doc.text(metaLines, col2X, partyTop + 25, { width: 220 });
+
+    // Items Table Header
+    let y = partyTop + 108;
+    doc.rect(leftX, y, pageW, 22).fill('#111111');
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8.5);
+    doc.text('#', leftX + 8, y + 7, { width: 22 });
+    doc.text('ITEM & SPECIFICATIONS', leftX + 32, y + 7, { width: 280 });
+    doc.text('QTY', leftX + 320, y + 7, { width: 42, align: 'center' });
+    doc.text('RATE', leftX + 368, y + 7, { width: 82, align: 'right' });
+    doc.text('AMOUNT', leftX + 454, y + 7, { width: 91, align: 'right' });
+    y += 24;
+
+    items.forEach((item, idx) => {
+      if (y > 700) {
+        doc.addPage();
+        y = 48;
+      }
+      const qty = Number(item.quantity) || 1;
+      const rate = Number(item.price) || 0;
+      const lineTotal = item.lineTotal ?? rate * qty;
+      const specs = [item.modeLabel, item.color, item.texture, item.sku].filter(Boolean).join(' · ');
+      const titleText = String(item.name || 'Item');
+      const titleH = doc.font('Helvetica-Bold').fontSize(9.5).heightOfString(titleText, { width: 280 });
+      const specsH = specs ? doc.font('Helvetica').fontSize(8).heightOfString(specs, { width: 280 }) + 2 : 0;
+      const rowH = Math.max(24, titleH + specsH + 10);
+
+      doc.fillColor('#111111').font('Helvetica').fontSize(9).text(String(idx + 1), leftX + 8, y + 5, { width: 22 });
+      doc.font('Helvetica-Bold').fontSize(9.5).text(titleText, leftX + 32, y + 5, { width: 280 });
+      if (specs) {
+        doc.fillColor('#55524B').font('Helvetica').fontSize(8).text(specs, leftX + 32, y + 6 + titleH, { width: 280 });
+      }
+      doc.fillColor('#111111').font('Helvetica').fontSize(9);
+      doc.text(String(qty), leftX + 320, y + 5, { width: 42, align: 'center' });
+      doc.text(pdfAmt(rate), leftX + 368, y + 5, { width: 82, align: 'right' });
+      doc.font('Helvetica-Bold').text(pdfAmt(lineTotal), leftX + 454, y + 5, { width: 91, align: 'right' });
+
+      y += rowH;
+      doc.moveTo(leftX, y).lineTo(rightX, y).lineWidth(0.6).strokeColor('#E1DCD0').stroke();
+    });
+
+    // Totals Block
+    if (y > 680) {
+      doc.addPage();
+      y = 48;
+    }
+    y += 14;
+    const sumX = 335;
+    const sumW = 120;
+    const valX = 455;
+    const valW = 90;
+
+    const addTotalRow = (label, value, { bold = false } = {}) => {
+      doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(bold ? 11 : 9.5).fillColor('#111111');
+      doc.text(label, sumX, y, { width: sumW });
+      doc.text(value, valX, y, { width: valW, align: 'right' });
+      y += bold ? 20 : 16;
+    };
+
+    addTotalRow('Subtotal', pdfAmt(order.subtotal));
+    if (Number(order.discount) > 0) {
+      addTotalRow(`Discount${order.coupon_code ? ` (${order.coupon_code})` : ''}`, `- ${pdfAmt(order.discount)}`);
+    }
+    addTotalRow('Shipping', Number(order.shipping) > 0 ? pdfAmt(order.shipping) : 'Free');
+    doc.moveTo(sumX, y - 2).lineTo(rightX, y - 2).lineWidth(1.5).strokeColor('#111111').stroke();
+    y += 5;
+    addTotalRow('Grand Total', pdfAmt(order.total), { bold: true });
+    doc.moveTo(sumX, y - 3).lineTo(rightX, y - 3).lineWidth(1.5).strokeColor('#111111').stroke();
+    y += 4;
+    addTotalRow('Amount Paid', pdfAmt(amountReceived));
+
+    // Footer
+    const footerY = Math.max(y + 26, 750);
+    doc.moveTo(leftX, footerY).lineTo(rightX, footerY).lineWidth(0.8).strokeColor('#C8C2B5').stroke();
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#111111').text(`Thank you for choosing ${brand}.`, leftX, footerY + 10);
+    doc.font('Helvetica').fontSize(8.5).fillColor('#55524B').text(
+      `Printed and finished at ${s.addressLine1 || 'Umamaheswari Prints'}, ${s.addressLine2 || 'Chennai'}. Computer-generated A4 tax/order invoice.`,
+      leftX,
+      footerY + 23,
+      { width: pageW },
+    );
+
+    doc.end();
+  });
 }
