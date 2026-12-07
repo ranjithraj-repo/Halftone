@@ -15,6 +15,25 @@ function getLogoSvg() {
   return cachedLogoSvg;
 }
 
+let cachedLogoVector = null;
+function getLogoVectorData() {
+  if (cachedLogoVector !== null) return cachedLogoVector;
+  const svg = getLogoSvg();
+  const paths = [...svg.matchAll(/<path[^>]*\bd="([^"]+)"/gi)].map((m) => m[1]);
+  const vbMatch = /viewBox="([^"]+)"/i.exec(svg);
+  let width = 230.7;
+  let height = 105.42;
+  if (vbMatch) {
+    const parts = vbMatch[1].trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      width = parts[2];
+      height = parts[3];
+    }
+  }
+  cachedLogoVector = { width, height, paths };
+  return cachedLogoVector;
+}
+
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -408,8 +427,21 @@ export function createInvoicePdf(order, storeData) {
     const rightX = 553;
     const pageW = rightX - leftX;
 
-    // Header: Brand & Invoice Meta
-    doc.fillColor('#111111').font('Helvetica-Bold').fontSize(18).text(brand, leftX, 42);
+    // Header: Full Vector Logo + Brand & Invoice Meta
+    const logoVec = getLogoVectorData();
+    let sellerStartY = 42;
+    if (logoVec.paths.length) {
+      const targetLogoW = 88;
+      const logoScale = targetLogoW / logoVec.width;
+      const renderedLogoH = logoVec.height * logoScale;
+      doc.save();
+      doc.translate(leftX, 36).scale(logoScale);
+      logoVec.paths.forEach((d) => doc.path(d).fill('#0B0B09', 'even-odd'));
+      doc.restore();
+      sellerStartY = 36 + renderedLogoH + 6;
+    }
+
+    doc.fillColor('#111111').font('Helvetica-Bold').fontSize(15).text(brand, leftX, sellerStartY);
     doc.font('Helvetica').fontSize(9.5).fillColor('#4A4842');
     const sellerLines = [s.addressLine1, s.addressLine2, [s.whatsappNumber, s.email].filter(Boolean).join('  |  ')].filter(Boolean);
     sellerLines.forEach((ln) => doc.text(String(ln), leftX, doc.y + 2, { width: 270 }));
@@ -426,23 +458,13 @@ export function createInvoicePdf(order, storeData) {
     const headerBottom = Math.max(leftEndY, doc.y) + 14;
     doc.moveTo(leftX, headerBottom).lineTo(rightX, headerBottom).lineWidth(1.5).strokeColor('#111111').stroke();
 
-    // Parties Box
+    // Parties Box (height adapts cleanly to long addresses)
     const partyTop = headerBottom + 14;
-    doc.rect(leftX, partyTop, pageW, 92).fillAndStroke('#FAF8F4', '#D5CFC2');
-
-    doc.fillColor('#55524B').font('Helvetica-Bold').fontSize(8).text('BILLED & DELIVERED TO', leftX + 12, partyTop + 10);
-    doc.fillColor('#111111').font('Helvetica-Bold').fontSize(10.5).text(String(c.name || 'Customer'), leftX + 12, partyTop + 23, { width: 245 });
-    doc.font('Helvetica').fontSize(9).fillColor('#333333');
     const addrText = [
       street,
       [cityState, pin ? `PIN: ${pin}` : ''].filter(Boolean).join(' - '),
       [c.phone ? `Ph: ${c.phone}` : '', c.email || ''].filter(Boolean).join('  |  '),
     ].filter(Boolean).join('\n');
-    doc.text(addrText || '—', leftX + 12, doc.y + 2, { width: 250 });
-
-    const col2X = leftX + 278;
-    doc.fillColor('#55524B').font('Helvetica-Bold').fontSize(8).text('ORDER & DISPATCH DETAILS', col2X, partyTop + 10);
-    doc.fillColor('#111111').font('Helvetica').fontSize(9);
     const metaLines = [
       `Fulfillment: ${String(order.fulfillment_status || 'confirmed').toUpperCase()}`,
       order.shiprocket_courier || order.shiprocket_awb
@@ -451,10 +473,22 @@ export function createInvoicePdf(order, storeData) {
       order.coupon_code ? `Coupon: ${order.coupon_code}` : '',
       c.notes ? `Note: ${c.notes}` : '',
     ].filter(Boolean).join('\n');
-    doc.text(metaLines, col2X, partyTop + 25, { width: 220 });
+
+    const addrH = doc.font('Helvetica').fontSize(9).heightOfString(addrText || '—', { width: 250 });
+    const metaH = doc.font('Helvetica').fontSize(9).heightOfString(metaLines, { width: 220 });
+    const partyH = Math.max(88, Math.max(addrH, metaH) + 36);
+    doc.rect(leftX, partyTop, pageW, partyH).fillAndStroke('#FAF8F4', '#D5CFC2');
+
+    doc.fillColor('#55524B').font('Helvetica-Bold').fontSize(8).text('BILLED & DELIVERED TO', leftX + 12, partyTop + 10);
+    doc.fillColor('#111111').font('Helvetica-Bold').fontSize(10.5).text(String(c.name || 'Customer'), leftX + 12, partyTop + 23, { width: 245 });
+    doc.font('Helvetica').fontSize(9).fillColor('#333333').text(addrText || '—', leftX + 12, doc.y + 2, { width: 250 });
+
+    const col2X = leftX + 278;
+    doc.fillColor('#55524B').font('Helvetica-Bold').fontSize(8).text('ORDER & DISPATCH DETAILS', col2X, partyTop + 10);
+    doc.fillColor('#111111').font('Helvetica').fontSize(9).text(metaLines, col2X, partyTop + 25, { width: 220 });
 
     // Items Table Header
-    let y = partyTop + 108;
+    let y = partyTop + partyH + 14;
     doc.rect(leftX, y, pageW, 22).fill('#111111');
     doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8.5);
     doc.text('#', leftX + 8, y + 7, { width: 22 });
@@ -523,7 +557,11 @@ export function createInvoicePdf(order, storeData) {
     addTotalRow('Amount Paid', pdfAmt(amountReceived));
 
     // Footer
-    const footerY = Math.max(y + 26, 750);
+    if (y > 725) {
+      doc.addPage();
+      y = 48;
+    }
+    const footerY = Math.max(y + 24, 745);
     doc.moveTo(leftX, footerY).lineTo(rightX, footerY).lineWidth(0.8).strokeColor('#C8C2B5').stroke();
     doc.font('Helvetica-Bold').fontSize(9).fillColor('#111111').text(`Thank you for choosing ${brand}.`, leftX, footerY + 10);
     doc.font('Helvetica').fontSize(8.5).fillColor('#55524B').text(

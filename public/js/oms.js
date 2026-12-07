@@ -52,10 +52,10 @@
   function isQaOrder(order) {
     return Boolean(
       order &&
-        (order.qa_mode === true ||
-          order.source === 'qa' ||
-          String(order.razorpay_order_id || '').startsWith('QA-') ||
-          String(order.razorpay_payment_id || '').startsWith('QA-PAY-')),
+      (order.qa_mode === true ||
+        order.source === 'qa' ||
+        String(order.razorpay_order_id || '').startsWith('QA-') ||
+        String(order.razorpay_payment_id || '').startsWith('QA-PAY-')),
     );
   }
 
@@ -146,8 +146,8 @@
             <h3 class="ed-card-title">WhatsApp Order Confirmation</h3>
             <p class="ed-help" id="ord-wa-help" style="margin:2px 0 0">
               ${digits
-                ? `Review or edit the confirmation message, then open WhatsApp to send it to <strong>${esc(phone)}</strong>.`
-                : 'Add a valid 10-digit customer phone number below to send via WhatsApp.'}
+        ? `Review or edit the confirmation message, then open WhatsApp to send it to <strong>${esc(phone)}</strong>.`
+        : 'Add a valid 10-digit customer phone number below to send via WhatsApp.'}
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -193,8 +193,8 @@
             <h3 class="ed-card-title">Order Email Notifications</h3>
             <p class="ed-help" style="margin:2px 0 0">
               ${em && em.configured
-                ? `Processed ${formatDate(em.at)}${order.email_sent ? ' · Saved as email_sent (no duplicates)' : ''}`
-                : 'SMTP not configured in .env — add SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, and SMTP_PASSWORD.'}
+        ? `Processed ${formatDate(em.at)}${order.email_sent ? ' · Saved as email_sent (no duplicates)' : ''}`
+        : 'SMTP not configured in .env — add SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, and SMTP_PASSWORD.'}
             </p>
           </div>
           ${canResend ? '<button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-resend-emails">Resend Order Emails</button>' : ''}
@@ -229,29 +229,28 @@
       <div class="ed-card">
         <div class="ed-card-header">
           <div>
-            <h3 class="ed-card-title">Invoice (A4) &amp; Box Sticker (A6)</h3>
+            <h3 class="ed-card-title">Invoice PDF &amp; Box Sticker (A6)</h3>
             <p class="ed-help" style="margin:2px 0 0">
-              Print an A6 sticker with the Halftoned.in logo for the delivery box, print/save an A4 invoice, or email the invoice directly to the customer.
+              Print an A6 sticker with the Halftoned.in logo for the delivery box, download the A4 invoice PDF with logo, or email the PDF directly to the customer.
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-print-sticker">Print A6 Sticker ↗</button>
-            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-print-invoice">Print A4 Invoice ↗</button>
             <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-download-invoice-pdf">Download A4 PDF ↗</button>
             <button type="button" class="ed-btn ed-btn-primary ed-btn-sm" id="btn-send-invoice-email"${custEmail ? '' : ' disabled title="Customer email required"'}>Email Invoice PDF</button>
           </div>
         </div>
         ${order.email_sent
-          ? `<p class="ed-help" style="margin:6px 0 0"><span class="adm-badge is-ok">email_sent</span> Customer order email &amp; PDF invoice delivered${order.email_sent_at ? ` (${formatDate(order.email_sent_at)})` : ''}.</p>`
-          : ''}
+        ? `<p class="ed-help" style="margin:6px 0 0"><span class="adm-badge is-ok">email_sent</span> Customer order email &amp; PDF invoice delivered${order.email_sent_at ? ` (${formatDate(order.email_sent_at)})` : ''}.</p>`
+        : ''}
         ${inv
-          ? `<p class="ed-help" style="margin:6px 0 0">
+        ? `<p class="ed-help" style="margin:6px 0 0">
                <strong>Invoice Email (${esc(inv.to || custEmail || '—')}):</strong>
                <span class="adm-badge ${notifBadgeClass(inv.status)}">${esc(invStatusLabel)}</span>
                ${inv.at ? ` · ${formatDate(inv.at)}` : ''}
                ${inv.error ? ` · ${esc(inv.error)}` : ''}
              </p>`
-          : (custEmail ? '' : '<p class="ed-help" style="margin:6px 0 0">Add a customer email below to enable Email Invoice.</p>')}
+        : (custEmail ? '' : '<p class="ed-help" style="margin:6px 0 0">Add a customer email below to enable Email Invoice.</p>')}
       </div>`;
   }
 
@@ -422,15 +421,15 @@
               <h3 class="ed-card-title">Courier &amp; Tracking</h3>
               <p class="ed-help" style="margin:2px 0 0">
                 ${order.shiprocket_order_id
-                  ? `Shiprocket Order #${esc(order.shiprocket_order_id)} (Shipment #${esc(order.shiprocket_shipment_id || '—')})`
-                  : state.shiprocketConfigured
-                    ? 'Not yet pushed to Shiprocket.'
-                    : 'Enter courier / AWB manually, or configure Shiprocket in .env.'}
+        ? `Shiprocket Order #${esc(order.shiprocket_order_id)} (Shipment #${esc(order.shiprocket_shipment_id || '—')})`
+        : state.shiprocketConfigured
+          ? 'Not yet pushed to Shiprocket.'
+          : 'Enter courier / AWB manually, or configure Shiprocket in .env.'}
               </p>
             </div>
             ${!order.shiprocket_order_id && state.shiprocketConfigured
-              ? '<button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-push-shiprocket">Push to Shiprocket</button>'
-              : ''}
+        ? '<button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-push-shiprocket">Push to Shiprocket</button>'
+        : ''}
           </div>
           ${order.shiprocket_error ? `<div class="adm-notice">${esc(order.shiprocket_error)}</div>` : ''}
           <div class="ed-form-grid">
@@ -526,8 +525,8 @@
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
           ${order.trashed
-            ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ed-btn ed-btn-secondary" id="btn-restore-order">Restore Order</button><button type="button" class="ed-btn ed-btn-danger" id="btn-delete-forever-order">Delete Totally Forever</button></div>'
-            : '<button type="button" class="ed-btn ed-btn-danger" id="btn-trash-order">Move to Trash</button>'}
+        ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ed-btn ed-btn-secondary" id="btn-restore-order">Restore Order</button><button type="button" class="ed-btn ed-btn-danger" id="btn-delete-forever-order">Delete Totally Forever</button></div>'
+        : '<button type="button" class="ed-btn ed-btn-danger" id="btn-trash-order">Move to Trash</button>'}
           <button type="submit" class="ed-btn ed-btn-primary" id="btn-save-order"${state.saving ? ' disabled' : ''}>${state.saving ? 'Saving…' : 'Save Order Changes'}</button>
         </div>
       </form>
@@ -613,7 +612,6 @@
                   <button type="button" class="is-danger" id="act-bulk-delete-forever"${selectedInViewCount ? '' : ' disabled'}>Delete Totally Forever (${selectedInViewCount})</button>
                 ` : `
                   <button type="button" id="act-bulk-stickers"${selectedInViewCount ? '' : ' disabled'}>Print A6 Stickers (${selectedInViewCount})</button>
-                  <button type="button" id="act-bulk-invoices"${selectedInViewCount ? '' : ' disabled'}>Print A4 Invoices (${selectedInViewCount})</button>
                   <hr />
                   <button type="button" class="is-danger" id="act-bulk-trash"${selectedInViewCount ? '' : ' disabled'}>Delete Selected (${selectedInViewCount})</button>
                 `}
@@ -622,10 +620,10 @@
           </div>
           <div class="ed-product-items">
             ${filtered.length ? filtered.map((o) => {
-              const qa = isQaOrder(o);
-              const isSelected = selected && o.receipt === selected.receipt;
-              const isChecked = state.selectedReceipts.has(o.receipt);
-              return `
+      const qa = isQaOrder(o);
+      const isSelected = selected && o.receipt === selected.receipt;
+      const isChecked = state.selectedReceipts.has(o.receipt);
+      return `
                 <div class="adm-list-row">
                   <label class="adm-list-row-check">
                     <input type="checkbox" class="adm-list-check" data-order-select="${esc(o.receipt)}" aria-label="Select order ${esc(o.receipt)}"${isChecked ? ' checked' : ''} />
@@ -640,7 +638,7 @@
                     </div>
                   </button>
                 </div>`;
-            }).join('') : `<div class="ed-empty">${isTrashView ? 'Trash is empty.' : (state.queue === 'qa' ? 'No QA Mode orders found.' : 'No orders found.')}</div>`}
+    }).join('') : `<div class="ed-empty">${isTrashView ? 'Trash is empty.' : (state.queue === 'qa' ? 'No QA Mode orders found.' : 'No orders found.')}</div>`}
           </div>
         </div>
 
@@ -1076,12 +1074,6 @@
       return;
     }
 
-    if (e.target.id === 'btn-print-invoice') {
-      const order = getSelectedOrder();
-      if (order) openPrintWindow('invoice', [order.receipt]);
-      return;
-    }
-
     if (e.target.id === 'btn-download-invoice-pdf') {
       const order = getSelectedOrder();
       if (order) {
@@ -1119,68 +1111,68 @@
       return;
     }
 
-    if (e.target.id === 'act-bulk-stickers' || e.target.id === 'act-bulk-invoices') {
-      const selectedInView = getFilteredOrders()
-        .filter((o) => state.selectedReceipts.has(o.receipt))
-        .map((o) => o.receipt);
-      state.bulkMenuOpen = false;
-      openPrintWindow(e.target.id === 'act-bulk-stickers' ? 'sticker' : 'invoice', selectedInView);
-      const menu = $('oms-bulk-menu');
-      if (menu) menu.hidden = true;
-      return;
-    }
+      if (e.target.id === 'act-bulk-stickers') {
+        const selectedInView = getFilteredOrders()
+          .filter((o) => state.selectedReceipts.has(o.receipt))
+          .map((o) => o.receipt);
+        state.bulkMenuOpen = false;
+        openPrintWindow('sticker', selectedInView);
+        const menu = $('oms-bulk-menu');
+        if (menu) menu.hidden = true;
+        return;
+      }
 
-    if (e.target.id === 'act-bulk-trash') {
-      const selectedInView = getFilteredOrders()
-        .filter((o) => state.selectedReceipts.has(o.receipt))
-        .map((o) => o.receipt);
-      if (!selectedInView.length) return;
-      if (!confirm(`Move ${selectedInView.length} selected order(s) to Trash? Their profits will be hidden until restored.`)) return;
-      await runOrderBatchAction('/api/admin/oms/orders/trash', selectedInView, 'Moved to Trash:');
-      return;
-    }
+      if (e.target.id === 'act-bulk-trash') {
+        const selectedInView = getFilteredOrders()
+          .filter((o) => state.selectedReceipts.has(o.receipt))
+          .map((o) => o.receipt);
+        if (!selectedInView.length) return;
+        if (!confirm(`Move ${selectedInView.length} selected order(s) to Trash? Their profits will be hidden until restored.`)) return;
+        await runOrderBatchAction('/api/admin/oms/orders/trash', selectedInView, 'Moved to Trash:');
+        return;
+      }
 
-    if (e.target.id === 'act-bulk-restore') {
-      const selectedInView = getFilteredOrders()
-        .filter((o) => state.selectedReceipts.has(o.receipt))
-        .map((o) => o.receipt);
-      if (!selectedInView.length) return;
-      await runOrderBatchAction('/api/admin/oms/orders/restore', selectedInView, 'Restored');
-      return;
-    }
+      if (e.target.id === 'act-bulk-restore') {
+        const selectedInView = getFilteredOrders()
+          .filter((o) => state.selectedReceipts.has(o.receipt))
+          .map((o) => o.receipt);
+        if (!selectedInView.length) return;
+        await runOrderBatchAction('/api/admin/oms/orders/restore', selectedInView, 'Restored');
+        return;
+      }
 
-    if (e.target.id === 'act-bulk-delete-forever') {
-      const selectedInView = getFilteredOrders()
-        .filter((o) => state.selectedReceipts.has(o.receipt))
-        .map((o) => o.receipt);
-      if (!selectedInView.length) return;
-      if (!confirm(`Permanently delete ${selectedInView.length} order(s) forever? This erases all revenue & profit data and cannot be undone.`)) return;
-      await runOrderBatchAction('/api/admin/oms/orders/delete-permanent', selectedInView, 'Deleted totally:');
-      return;
-    }
+      if (e.target.id === 'act-bulk-delete-forever') {
+        const selectedInView = getFilteredOrders()
+          .filter((o) => state.selectedReceipts.has(o.receipt))
+          .map((o) => o.receipt);
+        if (!selectedInView.length) return;
+        if (!confirm(`Permanently delete ${selectedInView.length} order(s) forever? This erases all revenue & profit data and cannot be undone.`)) return;
+        await runOrderBatchAction('/api/admin/oms/orders/delete-permanent', selectedInView, 'Deleted totally:');
+        return;
+      }
 
-    if (e.target.id === 'btn-trash-order') {
-      const order = getSelectedOrder();
-      if (!order) return;
-      if (!confirm(`Move order ${order.receipt} to Trash? Its profit will be removed from OMS & CRM.`)) return;
-      await runOrderBatchAction('/api/admin/oms/orders/trash', [order.receipt], 'Moved to Trash:');
-      return;
-    }
+      if (e.target.id === 'btn-trash-order') {
+        const order = getSelectedOrder();
+        if (!order) return;
+        if (!confirm(`Move order ${order.receipt} to Trash? Its profit will be removed from OMS & CRM.`)) return;
+        await runOrderBatchAction('/api/admin/oms/orders/trash', [order.receipt], 'Moved to Trash:');
+        return;
+      }
 
-    if (e.target.id === 'btn-restore-order') {
-      const order = getSelectedOrder();
-      if (!order) return;
-      await runOrderBatchAction('/api/admin/oms/orders/restore', [order.receipt], 'Restored');
-      return;
-    }
+      if (e.target.id === 'btn-restore-order') {
+        const order = getSelectedOrder();
+        if (!order) return;
+        await runOrderBatchAction('/api/admin/oms/orders/restore', [order.receipt], 'Restored');
+        return;
+      }
 
-    if (e.target.id === 'btn-delete-forever-order') {
-      const order = getSelectedOrder();
-      if (!order) return;
-      if (!confirm(`Delete order ${order.receipt} totally forever? All profit and records for this order will be erased permanently.`)) return;
-      await runOrderBatchAction('/api/admin/oms/orders/delete-permanent', [order.receipt], 'Deleted totally:');
-    }
-  });
+      if (e.target.id === 'btn-delete-forever-order') {
+        const order = getSelectedOrder();
+        if (!order) return;
+        if (!confirm(`Delete order ${order.receipt} totally forever? All profit and records for this order will be erased permanently.`)) return;
+        await runOrderBatchAction('/api/admin/oms/orders/delete-permanent', [order.receipt], 'Deleted totally:');
+      }
+    });
 
   els.main.addEventListener('submit', async (e) => {
     if (e.target.id !== 'oms-order-form') return;
@@ -1236,7 +1228,7 @@
   setInterval(() => {
     if (!state.dirtyOrder && !state.saving && els.modalBackdrop.hidden) {
       render();
-  fetchOrders({ silent: true });
+      fetchOrders({ silent: true });
     }
   }, 30_000);
 
