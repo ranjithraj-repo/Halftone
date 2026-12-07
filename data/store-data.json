@@ -2,21 +2,22 @@
   "settings": {
     "brandName": "Halftoned.in",
     "email": "hello@halftoned.in",
+    "orderNotifyEmail": "hello@halftoned.in",
     "maintenanceMode": false,
-    "qaMode": true,
+    "qaMode": false,
     "shippingFee": 0,
     "visibleModes": "hand-crafted",
     "homeTitle": "Halftoned.in | Print, With a Human Touch",
     "homeMetaDesc": "Hand screen-printed and full-colour calendars, planners, books and stationery by Umamaheswari Prints, Choolaimedu, Chennai.",
     "shopMetaDesc": "Shop hand screen-printed and full-colour calendars, planners, books and stationery from Halftoned.in.",
-    "whatsappNumber": "+91 8248 3735 99",
-    "addressLine1": "Umamaheswari Prints",
+    "whatsappNumber": "+91 91505 67720",
+    "addressLine1": "Halftoned.in",
     "addressLine2": "Choolaimedu, Chennai — 600094",
     "instagramUrl": "https://instagram.com/halftoned.in",
-    "facebookUrl": "https://facebook.com/halftoned.in",
+    "facebookUrl": "",
     "footerTagline": "Print, with a human touch. Hand screen-printed and full-colour stationery crafted by Umamaheswari Prints, Choolaimedu, Chennai.",
-    "copyrightText": "© 2026 Halftoned.in · Umamaheswari Prints. All rights reserved.",
-    "footerCredit": "Photography via Unsplash",
+    "copyrightText": "© 2026 Halftoned.in · All rights reserved.",
+    "footerCredit": "",
     "showExplainer": true,
     "heroAutoplay": false,
     "heroIntervalSeconds": "5",
@@ -334,5 +335,5 @@
       ]
     }
   },
-  "_savedAt": 1796664707027
+  "_savedAt": 1796664908214
 }
