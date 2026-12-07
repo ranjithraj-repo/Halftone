@@ -23,6 +23,8 @@ const num = (key, fallback) => {
 const isPlaceholder = (val) => !val || val.includes('REPLACE_WITH') || val.startsWith('<');
 
 const dataDir = path.resolve(ROOT_DIR, str('DATA_DIR', 'data'));
+// Keep order records (including orders.csv) on a persistent host directory when configured.
+const ordersDir = path.resolve(dataDir, str('ORDERS_DIR', 'orders'));
 
 export const config = {
   env: str('NODE_ENV', 'development'),
@@ -35,7 +37,7 @@ export const config = {
     seedStoreData: path.join(ROOT_DIR, 'data', 'store-data.json'),
     dataDir,
     storeData: path.join(dataDir, 'store-data.json'),
-    ordersDir: path.join(dataDir, 'orders'),
+    ordersDir,
     uploadsDir: path.join(dataDir, 'uploads'),
     publicDir: path.join(ROOT_DIR, 'public'),
     viewsDir: path.join(ROOT_DIR, 'views'),
