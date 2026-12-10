@@ -107,6 +107,8 @@ export async function createManualOrder(req, res) {
       sku: String(rawItem.sku || prod?.sku || ''),
       name: String(rawItem.name || prod?.name || 'Item'),
       modeLabel: String(rawItem.modeLabel || storeData?.modes?.[prod?.mode]?.label || ''),
+      variant: String(rawItem.variant || ''),
+      variantLabel: rawItem.variant ? String(prod?.variantLabel || 'Option') : '',
       color: String(rawItem.color || 'Standard'),
       texture: String(rawItem.texture || 'Standard Stock'),
       quantity: qty,

@@ -112,7 +112,7 @@
     const items = Array.isArray(order.items) ? order.items : [];
     const itemLines = items.map((i) => {
       const qty = Number(i.quantity) || 1;
-      const variant = [i.modeLabel, i.color, i.texture].filter(Boolean).join(', ');
+      const variant = [i.modeLabel, i.variant, i.color, i.texture].filter(Boolean).join(', ');
       return `• ${i.name || 'Item'}${variant ? ` (${variant})` : ''} × ${qty} — ${inr(i.lineTotal ?? (Number(i.price || 0) * qty))}`;
     });
     const addr = [c.address, c.city, c.state, c.pincode].filter((v) => String(v || '').trim()).join(', ');
@@ -512,7 +512,7 @@
                 ${items.map((item) => `
                   <tr>
                     <td><strong>${esc(item.name)}</strong><br /><span class="ed-help">${esc(item.sku || item.productId || '')}</span></td>
-                    <td>${esc(item.modeLabel || '—')}<br /><span class="ed-help">${esc(item.color || '')} · ${esc(item.texture || '')}</span></td>
+                    <td>${esc(item.modeLabel || '—')}${item.variant ? ` · <strong>${esc(item.variant)}</strong>` : ''}<br /><span class="ed-help">${esc(item.color || '')} · ${esc(item.texture || '')}</span></td>
                     <td class="is-num">${Number(item.quantity || 1)}</td>
                     <td class="is-num">${inr(item.price)}</td>
                     <td class="is-num"><strong>${inr(item.lineTotal ?? (item.price * item.quantity))}</strong></td>

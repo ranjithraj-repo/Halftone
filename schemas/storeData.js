@@ -1,11 +1,21 @@
 import { z } from 'zod';
 
+const variantSchema = z.looseObject({
+  label: z.string().trim().min(1, 'Variant option label is required').max(120),
+  price: z.coerce.number().min(0).max(10_000_000),
+  costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+  sku: z.string().trim().max(80).optional(),
+  isDefault: z.boolean().optional(),
+});
+
 const productSchema = z.looseObject({
   id: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/, 'Product IDs may only contain letters, numbers, - and _'),
   name: z.string().max(200),
   mode: z.string().max(60),
   price: z.coerce.number().min(0).max(10_000_000),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+  variantLabel: z.string().max(120).optional(),
+  variants: z.array(variantSchema).max(50).optional(),
 });
 
 const couponSchema = z.looseObject({
@@ -17,6 +27,15 @@ const couponSchema = z.looseObject({
   active: z.boolean().optional(),
   expiresAt: z.string().max(20).optional(),
   note: z.string().max(200).optional(),
+});
+
+const freeGiftSchema = z.looseObject({
+  enabled: z.boolean().optional(),
+  minOrder: z.coerce.number().min(0).max(10_000_000).optional(),
+  productId: z.string().trim().max(120).optional(),
+  headline: z.string().trim().max(200).optional(),
+  upsellText: z.string().trim().max(300).optional(),
+  unlockedText: z.string().trim().max(300).optional(),
 });
 
 export const storeDataSchema = z
@@ -36,6 +55,7 @@ export const storeDataSchema = z
     categories: z.record(z.string(), z.looseObject({})),
     products: z.array(productSchema).max(1000),
     coupons: z.array(couponSchema).max(200).optional(),
+    freeGift: freeGiftSchema.optional(),
     infoContent: z.looseObject({}).optional(),
   })
   .superRefine((data, ctx) => {
@@ -45,6 +65,18 @@ export const storeDataSchema = z
         ctx.addIssue({ code: 'custom', path: ['products', i, 'id'], message: `Duplicate product ID "${p.id}"` });
       }
       seen.add(p.id);
+      const seenVars = new Set();
+      (p.variants || []).forEach((v, vi) => {
+        const key = String(v.label || '').trim().toLowerCase();
+        if (seenVars.has(key)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['products', i, 'variants', vi, 'label'],
+            message: `Duplicate variant option "${v.label}" on product "${p.name || p.id}"`,
+          });
+        }
+        seenVars.add(key);
+      });
     });
     const seenCoupons = new Set();
     (data.coupons || []).forEach((c, i) => {

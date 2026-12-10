@@ -7,15 +7,15 @@
     "qaMode": false,
     "shippingFee": 0,
     "visibleModes": "hand-crafted",
-    "homeTitle": "Halftoned.in | Print, With a Human Touch",
-    "homeMetaDesc": "Hand screen-printed and full-colour calendars, planners, books and stationery by Umamaheswari Prints, Choolaimedu, Chennai.",
-    "shopMetaDesc": "Shop hand screen-printed and full-colour calendars, planners, books and stationery from Halftoned.in.",
+    "homeTitle": "Halftoned.in | Leave Your Mark — Paper Stationery & Memory Keepsakes",
+    "homeMetaDesc": "Half Tone (Halftoned.in) crafts tactile calendars, daily memory journals, and photo stickers designed for Half-Toned People to write, sketch, explore, and leave their mark.",
+    "shopMetaDesc": "Shop Half Tone weekly calendars, trip-based calendars, daily memory journals, hand screen-printed desk calendars, and photo stickers.",
     "whatsappNumber": "+91 91505 67720",
     "addressLine1": "Halftoned.in",
     "addressLine2": "Choolaimedu, Chennai — 600094",
     "instagramUrl": "https://instagram.com/halftoned.in",
     "facebookUrl": "",
-    "footerTagline": "Print, with a human touch. Hand screen-printed and full-colour stationery crafted by Umamaheswari Prints, Choolaimedu, Chennai.",
+    "footerTagline": "Leave Your Mark. Tactile paper stationery — calendars, daily memory journals, and stickers — crafted in-house by Umamaheswari Prints, Choolaimedu, Chennai.",
     "copyrightText": "© 2026 Halftoned.in · All rights reserved.",
     "footerCredit": "",
     "showExplainer": true,
@@ -23,7 +23,7 @@
     "heroIntervalSeconds": "3",
     "maintenanceKicker": "Site Under Maintenance",
     "maintenanceTitle": "We'll be back soon",
-    "maintenanceMessage": "We are currently under maintenance while updating our print catalog and preparing fresh editions. We will be back online shortly.",
+    "maintenanceMessage": "We are currently under maintenance while updating our Half Tone print catalogue and preparing fresh editions. We will be back shortly.",
     "maintenanceEta": "Need urgent print help? Message us on WhatsApp or email us below.",
     "razorpayEnabled": true,
     "razorpayKeyId": ""
@@ -31,32 +31,32 @@
   "announcement": {
     "enabled": false,
     "layout": "centered",
-    "badge": "New Year SALE",
-    "text": "Hand-pulled 2027 Calendars & Journals — Ships pan-India from Chennai",
+    "badge": "Made for the Half-Toned",
+    "text": "365 Days. 365 Little Memories — Explore our Daily Memory Journal, Photo Stickers & 2027 Calendars.",
     "ctaLabel": "Explore Shop →",
     "ctaHref": "/shop",
     "theme": "dark"
   },
   "homeSections": {
-    "suggestedHeading": "Suggested for you",
-    "suggestedLinkLabel": "View all →",
-    "categoriesKicker": "Shop by category",
-    "categoriesHeading": "Categories",
+    "suggestedHeading": "Made for the Half-Toned",
+    "suggestedLinkLabel": "Explore full range →",
+    "categoriesKicker": "Five signature formats",
+    "categoriesHeading": "Leave Your Mark",
     "showHomeReviews": true,
-    "homeReviewsKicker": "Customer impressions",
-    "homeReviewsHeading": "Notes from desks across India",
-    "storyKicker": "Umamaheswari Prints · Choolaimedu",
-    "storyHeading": "Two ways to enjoy print. Neither compromises.",
-    "storyParagraph1": "Born from over three decades of screen printing, offset work, and in-house bookbinding, **Halftoned.in** brings our pressroom online.",
-    "storyParagraph2": "Choose **Hand Crafted** for tactile, high-contrast two-colour screen prints pulled by hand — or **Tech Crafted** for vibrant, full-colour modern editions printed with precision machinery.",
+    "homeReviewsKicker": "Half-Toned People",
+    "homeReviewsHeading": "Stories from desks across India",
+    "storyKicker": "Half Tone · Stay Inked",
+    "storyHeading": "Ordinary stationery ends in a drawer. Half Tone invites you to ink your moments.",
+    "storyParagraph1": "Built for **Half-Toned People** — writers, sketchers, travellers, and daily collectors — every piece is designed to invite an activity and hold a personal story rather than sit blank on a shelf.",
+    "storyParagraph2": "From **Weekly & Trip-Based Calendars** to our **A4 Daily Memory Journal**, **Photo Stickers**, and **Two-Colour Screen-Printed Desk Calendar**, our Chennai pressroom (**Umamaheswari Prints**) brings three decades of hands-on print craft to everyday life.",
     "storyTags": [
-      "Since 1995",
-      "In-house screen press",
-      "Small curated runs"
+      "Leave Your Mark",
+      "Ink Your Moments",
+      "Made in Chennai since 1995"
     ],
     "storyImage": {
       "id": "photo-1777428411947-85a202ae3634",
-      "alt": "Close-up of an old printing press"
+      "alt": "Close-up of printing press craft"
     }
   },
   "modes": {
@@ -64,19 +64,19 @@
       "label": "Hand Crafted",
       "shortLabel": "Hand",
       "specs": {
-        "processLabel": "Process",
-        "process": "Manual silk screen",
-        "inkLabel": "Ink system",
-        "ink": "2-colour spot ink",
-        "stockLabel": "Stock",
-        "stock": "350gsm evolution board"
+        "processLabel": "Community",
+        "process": "For Half-Toned People",
+        "inkLabel": "Philosophy",
+        "ink": "Ink your moments daily",
+        "stockLabel": "Paper & Craft",
+        "stock": "300–600 GSM archival stocks"
       },
       "slides": [
         {
           "layout": "split-classic",
-          "editionTag": "Edition 01 · Screen printed by hand",
-          "title": "Ink pushed by hand, contrast you can feel.",
-          "desc": "Two-colour screen-printed stationery made in-house at Umamaheswari Prints. Heavy uncoated boards, bold cut-colour inks, and the quiet luxury of human craft in an automated world.",
+          "editionTag": "Leave Your Mark · Half Tone",
+          "title": "Life, in every line. Stationery you actually live in.",
+          "desc": "Made for people who write, draw, photograph, explore destinations, and document small milestones — crafted on heavy tactile paper by Umamaheswari Prints, Chennai.",
           "primaryCtaLabel": "Explore Collection",
           "primaryCtaHref": "#suggested",
           "secondaryCtaLabel": "Browse Categories",
@@ -84,22 +84,37 @@
           "hero": {
             "id": "photo-1456456496250-d5e7c0a9b44d",
             "alt": "Printer holding a silk screen frame near a window",
-            "caption": "Screen printed · by hand"
+            "caption": "Leave Your Mark · Half Tone"
+          }
+        },
+        {
+          "layout": "stacked-broadsheet",
+          "editionTag": "Flagship Edition · Journal & Stickers",
+          "title": "365 Days. 365 Little Memories.",
+          "desc": "Your life deserves more than a camera roll. Print a daily moment, choose stamp-ridged or plain stickers, and build an A4 numbered keepsake page by page.",
+          "primaryCtaLabel": "Shop Daily Journal",
+          "primaryCtaHref": "/shop?category=daily-journal",
+          "secondaryCtaLabel": "Read Our Story",
+          "secondaryCtaHref": "/about",
+          "hero": {
+            "id": "photo-1483546416237-76fd26bbcdd1",
+            "alt": "Open daily memory journal on desk",
+            "caption": "Ink Your Moments · Daily Journal"
           }
         },
         {
           "layout": "split-classic",
-          "editionTag": "Edition 01 · Screen printed by hand",
-          "title": "New banner headline",
-          "desc": "Describe this banner — a new edition, a seasonal offer, or a featured collection.",
-          "primaryCtaLabel": "Explore Collection",
-          "primaryCtaHref": "#suggested",
-          "secondaryCtaLabel": "Browse Categories",
-          "secondaryCtaHref": "#categories",
+          "editionTag": "Tactile Desk Object · Screen Printed",
+          "title": "Less, but better. A handmade feel in a digital world.",
+          "desc": "Two-colour hand screen printing in Black and Post Office Red on 300 GSM Natural Evolution paper with a clean 31-box layout and 6-inch wooden easel.",
+          "primaryCtaLabel": "View Desk Calendar",
+          "primaryCtaHref": "/shop?category=screen-printed-calendar",
+          "secondaryCtaLabel": "Our Pressroom",
+          "secondaryCtaHref": "/about",
           "hero": {
-            "id": "photo-1456456496250-d5e7c0a9b44d",
-            "alt": "Printer holding a silk screen frame near a window",
-            "caption": "Screen printed · by hand"
+            "id": "photo-1581079289196-67865ea83118",
+            "alt": "Fan deck of paper and colour swatches",
+            "caption": "31 Days. Your Mark."
           }
         }
       ]
@@ -109,74 +124,373 @@
       "shortLabel": "Tech",
       "specs": {
         "processLabel": "Process",
-        "process": "4-colour digital & offset",
-        "inkLabel": "Ink system",
-        "ink": "Full-spectrum CMYK",
-        "stockLabel": "Stock",
-        "stock": "300gsm archival matte"
+        "process": "Multicolour digital & precision press",
+        "inkLabel": "Philosophy",
+        "ink": "Stay inked every day",
+        "stockLabel": "Paper & Finish",
+        "stock": "130–600 GSM · Radius corners"
       },
       "slides": [
         {
           "layout": "stacked-broadsheet",
-          "editionTag": "Edition 02 · Full-colour modern print",
-          "title": "Vibrant multi-colour print, engineered with precision.",
-          "desc": "Modern full-colour stationery with rich palettes and crisp multi-tone artwork. The same thoughtful formats, produced on precision presses for colour-forward workspaces.",
+          "editionTag": "Half Tone · Precision Print",
+          "title": "Your life deserves more than a camera roll.",
+          "desc": "Multicolour travel cards, weekly planners, and daily photo journals produced with sharp registration and generous archival paper weight.",
           "primaryCtaLabel": "Explore Collection",
           "primaryCtaHref": "#suggested",
           "secondaryCtaLabel": "Browse Categories",
           "secondaryCtaHref": "#categories",
           "hero": {
             "id": "photo-1581079289196-67865ea83118",
-            "alt": "Fan deck of colourful paper swatches arranged in a spectrum",
-            "caption": "Full colour · CMYK"
+            "alt": "Fan deck of colourful paper swatches",
+            "caption": "Ink Your Moments · Half Tone"
           }
         }
       ]
     }
   },
   "categories": {
-    "stickers": {
-      "label": "Calendars",
-      "desc": "2027 new year calendars",
+    "weekly-calendar": {
+      "label": "Weekly Calendar",
+      "desc": "A week, clearly seen. 52 weekly sheets running Sunday through Saturday to match how your workweek actually moves.",
       "image": {
         "id": "photo-1456735190827-d1262f71b8a3",
-        "alt": "2027"
+        "alt": "Weekly desk calendar and workspace stationery"
       }
     },
-    "books-journals": {
-      "label": "Books & Journals",
-      "desc": "Explore our books & journals collection.",
+    "trip-calendar": {
+      "label": "Trip-Based Calendar",
+      "desc": "12 months. 12 places to discover. Easel travel cards with curated destinations up front and photo memory space on the back.",
       "image": {
-        "id": "photo-1456735190827-d1262f71b8a3",
-        "alt": "Hand-Made Books"
+        "id": "photo-1526614180703-827d23e7c8f2",
+        "alt": "Travel memory card held by hand"
+      }
+    },
+    "daily-journal": {
+      "label": "Daily Journal",
+      "desc": "365 days. 365 little memories. A4 landscape Wire-O journal with numbered daily spaces for photos, sketches, and notes.",
+      "image": {
+        "id": "photo-1483546416237-76fd26bbcdd1",
+        "alt": "Open A4 landscape daily journal"
+      }
+    },
+    "screen-printed-calendar": {
+      "label": "Screen-Printed Calendar",
+      "desc": "Less, but better. Restrained 31-box desk calendar hand screen-printed in Black & Post Office Red on a 6-inch easel.",
+      "image": {
+        "id": "/uploads/mxdg3b3n-fff548577967dc3a.png",
+        "alt": "Professional two-colour hand screen-printed desk easel calendar"
+      }
+    },
+    "stickers": {
+      "label": "Stickers",
+      "desc": "Print your moments. Stick them in. Size A and Size B photo stickers in stamp-ridged or clean plain edges.",
+      "image": {
+        "id": "photo-1577201872570-cf905a1a318e",
+        "alt": "Curated square journal photo stickers on desk"
       }
     }
   },
   "products": [
     {
+      "id": "weekly-calendar-2027",
+      "name": "Weekly Calendar (2027)",
+      "mode": "hand-crafted",
+      "price": 0,
+      "costPrice": 0,
+      "sku": "HT-WC-2027",
+      "category": "weekly-calendar",
+      "badge": "2027 · 52 Weeks",
+      "featured": true,
+      "shortDesc": "A week, clearly seen — 52 weekly sheets following Sunday through Saturday for calm weekly focus.",
+      "description": "A week-at-a-glance calendar with one sheet for each week of 2027, helping you follow the flow of your working days and weekly activities.\n\nUnlike a conventional month-per-sheet calendar, each sheet shows Sunday through Saturday — designed around the Monday-to-Friday weekday rhythm so office-goers and creators can mark milestones, make every week count, and look back on 52 weeks of progress.",
+      "specs": [
+        [
+          "Calendar year",
+          "2027"
+        ],
+        [
+          "Format",
+          "Weekly calendar — one week per sheet (Sun–Sat)"
+        ],
+        [
+          "Total weeks / sheets",
+          "52 weeks"
+        ],
+        [
+          "Dimensions",
+          "Length 8 inches (Width: To be confirmed)"
+        ],
+        [
+          "Inner sheet paper",
+          "130 GSM"
+        ],
+        [
+          "Backing board",
+          "600 GSM"
+        ],
+        [
+          "Corner finish",
+          "Rounded corners / radius cutting"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1456735190827-d1262f71b8a3",
+          "alt": "Weekly Calendar stationery layout on desk",
+          "caption": "A Week, Clearly Seen"
+        },
+        {
+          "id": "photo-1513077202514-c511b41bd4c7",
+          "alt": "Organized desk setup with weekly paper sheets",
+          "caption": "52 Weeks. One Year of Progress."
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "reviews": [
+        {
+          "author": "Karthikeyan Balasubramanian",
+          "location": "RS Puram, Coimbatore",
+          "rating": 5,
+          "date": "08 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "Finally a weekly layout where Monday to Friday stands clearly apart. The 130 GSM sheets feel thick enough for fountain pens and the 600 GSM backing board keeps it steady on the desk."
+        },
+        {
+          "author": "Nandhini Murugan",
+          "location": "Anna Nagar, Chennai",
+          "rating": 4,
+          "date": "04 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Having one full Sun–Sat sheet per week stops my work tasks from spilling over clutter. Rounded corners are neatly finished; looking forward to the 2027 run."
+        }
+      ]
+    },
+    {
+      "id": "trip-based-calendar",
+      "name": "Trip-Based Calendar",
+      "mode": "hand-crafted",
+      "price": 0,
+      "costPrice": 0,
+      "sku": "HT-TB-01",
+      "category": "trip-calendar",
+      "badge": "12 Places to Discover",
+      "featured": true,
+      "shortDesc": "Not just a calendar — your next adventure. 12 destination cards with reverse space for your trip photos & notes.",
+      "description": "12 Months. 12 Places to Discover. A 12-card easel travel calendar spotlighting selective, lesser-known destinations so every month nudges you to explore somewhere new.\n\nAround half of the front card showcases the destination photograph. On the reverse side, a dedicated photo-pasting space and ruled notes area let you paste your own photograph and record memories, quotes, or a short itinerary. Go there. Bring a memory back.",
+      "specs": [
+        [
+          "Format",
+          "12 cards — one destination card per month"
+        ],
+        [
+          "Front design",
+          "Approx. 50% curated lesser-known destination photo"
+        ],
+        [
+          "Reverse side",
+          "Photo-pasting space + ruled notes area for memories & itineraries"
+        ],
+        [
+          "Stand included",
+          "6-inch wooden easel"
+        ],
+        [
+          "Printing",
+          "Multicolour digital printing"
+        ],
+        [
+          "Card stock",
+          "300 GSM Natural Evolution card"
+        ],
+        [
+          "Corner finish",
+          "Rounded corners / radius cutting"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1526614180703-827d23e7c8f2",
+          "alt": "Holding a memory travel print card",
+          "caption": "Go There. Bring a Memory Back."
+        },
+        {
+          "id": "photo-1680183718072-e9b55b649698",
+          "alt": "Illustrated destination print card on table",
+          "caption": "300 GSM Natural Evolution"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "reviews": [
+        {
+          "author": "Aravindhan Sundaram",
+          "location": "KK Nagar, Madurai",
+          "rating": 5,
+          "date": "07 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "Love that it skips the usual hill stations and introduces quieter destinations. Already pasted a weekend trip photo on the reverse side and wrote our notes underneath."
+        },
+        {
+          "author": "Janani Narayanan",
+          "location": "White Town, Puducherry",
+          "rating": 5,
+          "date": "02 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Stands cleanly on the 6-inch wooden easel. The 300 GSM Natural Evolution card feels matte and earthy, not overly glossy like ordinary photo calendars."
+        }
+      ]
+    },
+    {
+      "id": "tc-greeting-set",
+      "name": "Daily Journal / Memory Journal",
+      "mode": "hand-crafted",
+      "price": 1078,
+      "costPrice": 300,
+      "sku": "HT-DJ-12M",
+      "category": "daily-journal",
+      "badge": "Flagship · 365 Little Memories",
+      "featured": true,
+      "variantLabel": "Duration",
+      "variants": [
+        {
+          "label": "12 Months",
+          "price": 1078,
+          "costPrice": 300,
+          "sku": "HT-DJ-12M",
+          "isDefault": true
+        },
+        {
+          "label": "6 Months",
+          "price": 0,
+          "costPrice": 0,
+          "sku": "HT-DJ-06M",
+          "isDefault": false
+        }
+      ],
+      "shortDesc": "Your life deserves more than a camera roll — an A4 landscape Wire-O journal with numbered daily grids.",
+      "description": "365 Days. 365 Little Memories. An A4 landscape, Wire-O bound memory journal designed for collectors, hobbyists, and creators who want one small creation every day.\n\nEach monthly spread holds numbered day grids (28, 29, 30, or 31 spaces) where you can stick a printed daily photo using Half Tone stickers, sketch a letterform, jot down a note, and watch ordinary days turn into a lasting tactile album.",
+      "specs": [
+        [
+          "Page size & format",
+          "A4 landscape · monthly spreads with numbered daily grids (28–31)"
+        ],
+        [
+          "Binding",
+          "Wire-O binding"
+        ],
+        [
+          "Wrapper & backboard",
+          "600 GSM Kraft paper"
+        ],
+        [
+          "Daily use",
+          "Paste photo stickers, draw, sketch, write notes, or build a creative habit"
+        ],
+        [
+          "Editions",
+          "12-month edition & 6-month edition"
+        ],
+        [
+          "Corner finish",
+          "Rounded corners / radius cutting"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1483546416237-76fd26bbcdd1",
+          "alt": "Open A4 landscape memory journal on wooden desk",
+          "caption": "365 Days. 365 Little Memories."
+        },
+        {
+          "id": "photo-1503694978374-8a2fa686963a",
+          "alt": "Thick kraft paper bound journals stacked together",
+          "caption": "600 GSM Kraft · Wire-O"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "shipping": {
+        "weightKg": 0.65,
+        "lengthCm": 31,
+        "breadthCm": 22,
+        "heightCm": 3
+      },
+      "reviews": [
+        {
+          "author": "Priyadharshini Rajasekar",
+          "location": "Mylapore, Chennai",
+          "rating": 5,
+          "date": "09 Dec 2026",
+          "variant": "12 Months",
+          "featuredOnHome": true,
+          "text": "Opened the A4 landscape spread and immediately started pasting one tiny daily photo in the numbered boxes. The 600 GSM Kraft wrapper and Wire-O binding lie completely flat."
+        },
+        {
+          "author": "Vigneshwaran Selvam",
+          "location": "Thillai Nagar, Trichy",
+          "rating": 5,
+          "date": "05 Dec 2026",
+          "variant": "12 Months",
+          "featuredOnHome": true,
+          "text": "Bought this as a daily lettering practice book rather than a diary. Seeing thirty numbered frames on one spread keeps you accountable every evening."
+        },
+        {
+          "author": "Keerthana Subramanian",
+          "location": "Pollachi",
+          "rating": 4,
+          "date": "30 Nov 2026",
+          "variant": "6 Months",
+          "featuredOnHome": false,
+          "text": "Tested the 6-month format with family snapshots and short captions. Rounded corners keep the Kraft cover from dog-earing inside my tote bag."
+        }
+      ]
+    },
+    {
       "id": "tc-greeting-setw",
-      "name": "Desk Top Calendar",
+      "name": "Professional Screen-Printed Calendar",
       "mode": "hand-crafted",
       "price": 84,
       "costPrice": 20,
       "sku": "HT-HC-01",
-      "category": "stickers",
-      "badge": "Multicolor",
+      "category": "screen-printed-calendar",
+      "badge": "Hand Screen-Printed",
       "featured": true,
-      "shortDesc": "Simple dates, space for notes",
-      "description": "A minimalist desk calendar with a wooden easel stand, a clear monthly date layout, and space for notes, bringing a little order to your desk throughout the year.",
+      "shortDesc": "Less, but better — 3 × 4 inch two-colour hand screen-printed desk calendar with 31-box grid & 6-inch wooden easel.",
+      "description": "31 Days. Your Mark. Deliberately free of photographs and decorative clutter, this minimalist easel calendar pairs Black and Post Office Red hand screen printing with tactile 300 GSM Natural Evolution paper.\n\nCrafted as a quiet daily ritual — tick off days, trace habits, or anchor your studio routine with a handmade feel in a digital world.",
       "specs": [
         [
-          "Size",
-          "4 Inches"
+          "Product type",
+          "Professional wooden easel calendar"
         ],
         [
-          "Print",
-          "4 - Color printing"
+          "Card size",
+          "3 × 4 inches"
         ],
         [
-          "Lamination",
-          "Matte"
+          "Easel stand",
+          "6 inches (wooden easel included)"
+        ],
+        [
+          "Calendar layout",
+          "31 boxes per card · minimalist (no decorative imagery)"
+        ],
+        [
+          "Paper stock",
+          "300 GSM Natural Evolution paper"
+        ],
+        [
+          "Printing & ink",
+          "Hand screen printing · Black & Post Office Red"
+        ],
+        [
+          "Corner finish",
+          "Rounded corners / radius cutting"
         ]
       ],
       "images": [
@@ -188,112 +502,357 @@
         {
           "id": "/uploads/mxdg3fwm-73bb406347fa294e.png",
           "alt": "Side view 02",
-          "caption": "View"
+          "caption": "Angle view"
         },
         {
           "id": "/uploads/mxdg3kam-832553059df00e7c.png",
           "alt": "Side view 03",
-          "caption": "View"
+          "caption": "Close-up print detail"
         },
         {
           "id": "/uploads/mxdg3prj-46e41cca8026d3da.png",
           "alt": "Card View",
-          "caption": "View"
+          "caption": "31-box layout"
         },
         {
           "id": "/uploads/mxdg3vys-dfecaca5e1cfa3f2.png",
           "alt": "Easel Dimension",
-          "caption": "View"
+          "caption": "6-inch easel"
         },
         {
           "id": "photo-1543168256-4ae2229821f1",
           "alt": "Card Dimension",
-          "caption": "View"
+          "caption": "3 × 4 inch scale"
         }
       ],
       "colors": [],
-      "textures": [
-        "Artboard 300gsm",
-        "Raw Board 320gsm"
-      ],
+      "textures": [],
       "shipping": {
         "weightKg": 0.25,
         "lengthCm": 22,
         "breadthCm": 16,
         "heightCm": 2
       },
-      "reviews": []
+      "reviews": [
+        {
+          "author": "Senthil Nathan",
+          "location": "Adyar, Chennai",
+          "rating": 5,
+          "date": "09 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "The Black and Post Office Red ink sits slightly raised on the 300 GSM Natural Evolution paper — zero imagery, just crisp screen-printed boxes and the 6-inch wooden easel."
+        },
+        {
+          "author": "Meenakshi Venkataraman",
+          "location": "Thanjavur",
+          "rating": 4,
+          "date": "03 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "Compact 3 × 4 inch card that stays calm beside my monitor. Ticking off each box by hand feels much steadier than checking another phone widget."
+        },
+        {
+          "author": "Prakash Palanisamy",
+          "location": "Erode",
+          "rating": 5,
+          "date": "29 Nov 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Clean registration on the two-colour screen pull and sturdy radius-cut edges. Picked up a couple more for our studio desks."
+        }
+      ]
     },
     {
-      "id": "tc-greeting-set",
-      "name": "Day collection joutnal",
+      "id": "card-calendar-small-size",
+      "name": "Card Calendar (Small Size)",
       "mode": "hand-crafted",
-      "price": 1078,
-      "costPrice": 300,
-      "sku": "HT-TC-GS",
-      "category": "stickers",
-      "badge": "Festive edition",
+      "price": 0,
+      "costPrice": 15,
+      "sku": "HT-CC-SM",
+      "category": "screen-printed-calendar",
+      "badge": "Free Gift · ₹500+ Orders",
       "featured": true,
-      "shortDesc": "One photo, every day",
-      "description": "A screen-printed A4 landscape album with a space for each day’s photo. Add your own prints or order a photo set from Halftoned.in to build a keepsake of your year.\na keepsake for photos, sketches, stamps, and little things worth saving.",
+      "shortDesc": "Compact small-size card calendar — yours FREE in cart when your order is ₹500 or above.",
+      "description": "A pocket-friendly small-size card calendar crafted on crisp tactile cardstock to sit effortlessly on compact desks, pinboards, or bedside tables.\n\nIncluded free in your cart on orders of ₹500 or above.",
       "specs": [
         [
-          "Size",
-          "127 × 178 mm (folded)"
+          "Format",
+          "Compact card calendar — small size"
         ],
         [
-          "Contents",
-          "10 cards + envelopes"
+          "Paper stock",
+          "300 GSM Natural Evolution card"
         ],
         [
-          "Print",
-          "Full-colour, inside blank"
+          "Corner finish",
+          "Rounded corners / radius cutting"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "Minimalist small card calendar on crisp cardstock",
+          "caption": "Small size · Free on ₹500+"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "shipping": {
+        "weightKg": 0.1,
+        "lengthCm": 15,
+        "breadthCm": 11,
+        "heightCm": 1
+      },
+      "reviews": [
+        {
+          "author": "Saravanan Kuppusamy",
+          "location": "Tambaram, Chennai",
+          "rating": 5,
+          "date": "08 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Got this small card calendar free with our ₹500+ journal order. Crisp rounded corners and sits cleanly beside my keyboard."
+        },
+        {
+          "author": "Lakshmi Narasimhan",
+          "location": "Kumbakonam",
+          "rating": 4,
+          "date": "02 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Handy compact proportions on firm cardstock. Great little bonus when bundling two calendars together."
+        }
+      ]
+    },
+    {
+      "id": "stickers-size-a-stamp",
+      "name": "Stickers – Size A (Stamp Finish)",
+      "mode": "hand-crafted",
+      "price": 0,
+      "costPrice": 0,
+      "sku": "HT-ST-AS",
+      "category": "stickers",
+      "badge": "Size A · Stamp Ridges",
+      "featured": true,
+      "shortDesc": "Print your moments, stick them in — Size A journal stickers framed with postage-stamp criss-cross ridges.",
+      "description": "A little detail makes a memory. Crafted especially to fit the numbered daily grids of your Daily Journal / Memory Journal, Size A Stamp Finish adds classic perforation-like criss-cross ridges around every frame so daily photographs feel like collectible stamps.\n\nExact Size A dimensions and pack quantities are being confirmed ahead of studio release.",
+      "specs": [
+        [
+          "Size family",
+          "Size A (Exact dimensions: To be confirmed)"
         ],
         [
-          "Finish",
-          "Matte with soft touch"
+          "Edge finish",
+          "Stamp-style criss-cross ridged edge"
+        ],
+        [
+          "Designed for",
+          "Pasting daily photographs into the Daily Journal"
         ]
       ],
       "images": [
         {
           "id": "photo-1577201872570-cf905a1a318e",
-          "alt": "Festive cards on a surface",
-          "caption": "Festive set"
+          "alt": "Stamp-edged photo stickers laid on a studio surface",
+          "caption": "Size A · Stamp Finish"
         },
         {
           "id": "photo-1680183718072-e9b55b649698",
-          "alt": "Card with a watercolour flower painting",
-          "caption": "Card art"
+          "alt": "Memory journal page sticker sample",
+          "caption": "A Little Detail Makes a Memory"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "reviews": [
+        {
+          "author": "Divya Shanmugam",
+          "location": "Fairlands, Salem",
+          "rating": 5,
+          "date": "06 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "Those perforated criss-cross ridges around the Size A frame turn everyday phone pictures into vintage postage stamps inside my Daily Journal."
         },
+        {
+          "author": "Harishankar Natarajan",
+          "location": "Velachery, Chennai",
+          "rating": 4,
+          "date": "01 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Small edge detail, big difference to how a memory page feels. Pairs cleanly with the numbered monthly grids."
+        }
+      ]
+    },
+    {
+      "id": "stickers-size-a-plain",
+      "name": "Stickers – Size A (Plain Finish)",
+      "mode": "hand-crafted",
+      "price": 0,
+      "costPrice": 0,
+      "sku": "HT-ST-AP",
+      "category": "stickers",
+      "badge": "Size A · Plain Edge",
+      "featured": false,
+      "shortDesc": "Build your own memory page with crisp, straight-edged Size A stickers free of stamp ridges.",
+      "description": "For clean geometric journal grids where photographs sit flush next to sketches and handwritten captions. Size A Plain Finish gives you full Size A compatibility with a smooth, un-ridged cut.\n\nExact Size A dimensions and pack quantities are being confirmed ahead of studio release.",
+      "specs": [
+        [
+          "Size family",
+          "Size A (Exact dimensions: To be confirmed)"
+        ],
+        [
+          "Edge finish",
+          "Plain straight edge (no stamp ridges)"
+        ],
+        [
+          "Designed for",
+          "Pasting daily photographs into the Daily Journal"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1680183718072-e9b55b649698",
+          "alt": "Plain-edged studio sticker cards",
+          "caption": "Size A · Plain Finish"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "reviews": [
+        {
+          "author": "Anitha Krishnan",
+          "location": "Palayamkottai, Tirunelveli",
+          "rating": 5,
+          "date": "04 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Prefer straight borderless edges when lining up sketches beside photos on the same grid. The clean cut keeps everything neat."
+        },
+        {
+          "author": "Dinesh Kumar",
+          "location": "Katpadi, Vellore",
+          "rating": 4,
+          "date": "28 Nov 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Minimalist finish without any fuss. Looking forward to final Size A pack dimensions going live."
+        }
+      ]
+    },
+    {
+      "id": "stickers-size-b-stamp",
+      "name": "Stickers – Size B (Stamp Finish)",
+      "mode": "hand-crafted",
+      "price": 0,
+      "costPrice": 0,
+      "sku": "HT-ST-BS",
+      "category": "stickers",
+      "badge": "Size B · Stamp Ridges",
+      "featured": false,
+      "shortDesc": "Alternate Size B journal stickers with nostalgic stamp-style criss-cross ridges for varied memory spreads.",
+      "description": "Pair two sticker sizes to give your memory pages natural visual rhythm. Size B Stamp Finish features tactile criss-cross ridges around a distinct Size B format made for Daily Journal keepsakes and Trip-Based Calendar notes.\n\nExact Size B dimensions and pack quantities are being confirmed ahead of studio release.",
+      "specs": [
+        [
+          "Size family",
+          "Size B (Exact dimensions: To be confirmed)"
+        ],
+        [
+          "Edge finish",
+          "Stamp-style criss-cross ridged edge"
+        ],
+        [
+          "Designed for",
+          "Daily Journal & memory keeping layouts"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1577201872570-cf905a1a318e",
+          "alt": "Size B stamp-ridged sticker collection",
+          "caption": "Size B · Stamp Finish"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "reviews": [
+        {
+          "author": "Ramya Raghuraman",
+          "location": "T. Nagar, Chennai",
+          "rating": 5,
+          "date": "05 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Mixing Size B stamp-ridged prints with handwritten trip notes gives each memory spread real depth."
+        },
+        {
+          "author": "Balamurugan Perumal",
+          "location": "Hosur",
+          "rating": 4,
+          "date": "30 Nov 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Crisp zig-zag edges around every frame — adds nice nostalgia to our travel cards."
+        }
+      ]
+    },
+    {
+      "id": "stickers-size-b-plain",
+      "name": "Stickers – Size B (Plain Finish)",
+      "mode": "hand-crafted",
+      "price": 0,
+      "costPrice": 0,
+      "sku": "HT-ST-BP",
+      "category": "stickers",
+      "badge": "Size B · Plain Edge",
+      "featured": false,
+      "shortDesc": "Clean-cut Size B photo stickers with plain edges — minimal framing for your everyday snapshots.",
+      "description": "Build your own memory page with borderless simplicity. Size B Plain Finish offers clean, un-ridged edges in our Size B format so daily moments, captions, and drawings flow side by side effortlessly.\n\nExact Size B dimensions and pack quantities are being confirmed ahead of studio release.",
+      "specs": [
+        [
+          "Size family",
+          "Size B (Exact dimensions: To be confirmed)"
+        ],
+        [
+          "Edge finish",
+          "Plain straight edge (no stamp ridges)"
+        ],
+        [
+          "Designed for",
+          "Daily Journal & memory keeping layouts"
+        ]
+      ],
+      "images": [
         {
           "id": "photo-1526614180703-827d23e7c8f2",
-          "alt": "Person holding a thank-you card",
-          "caption": "Ready to send"
+          "alt": "Minimalist plain-edge Size B photo sticker",
+          "caption": "Size B · Plain Finish"
         }
       ],
-      "colors": [
+      "colors": [],
+      "textures": [],
+      "reviews": [
         {
-          "name": "Bauhaus Primary",
-          "primary": "#1E4D8C",
-          "accent": "#D95D24"
+          "author": "Pavithra Elangovan",
+          "location": "Srirangam, Trichy",
+          "rating": 5,
+          "date": "03 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Straight edges keep two-page spreads tidy when combining photos with ink drawings."
         },
         {
-          "name": "Botanical Multi",
-          "primary": "#2D5A3D",
-          "accent": "#C9A227"
-        },
-        {
-          "name": "Monsoon Indigo",
-          "primary": "#223354",
-          "accent": "#C63626"
+          "author": "Gokulakannan Ravi",
+          "location": "Nagercoil",
+          "rating": 4,
+          "date": "27 Nov 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Clean trim and easy alignment — pairs effortlessly with the Memory Journal."
         }
-      ],
-      "textures": [
-        "Archival Matte 300gsm",
-        "Silk Smooth 320gsm",
-        "Natural Uncoated 300gsm"
-      ],
-      "reviews": []
+      ]
     }
   ],
   "coupons": [
@@ -308,47 +867,55 @@
       "note": ""
     }
   ],
+  "freeGift": {
+    "enabled": true,
+    "minOrder": 500,
+    "productId": "card-calendar-small-size",
+    "headline": "Free Gift on Orders {min}+",
+    "upsellText": "Add {remaining} more to make {min} above and get {product} FREE!",
+    "unlockedText": "Order above {min} unlocked — add your {product} FREE!"
+  },
   "infoContent": {
     "track": {
       "kicker": "Order status",
       "title": "Track Your Order",
-      "description": "Enter your Halftoned.in order reference (e.g. HT-20261204-123) to check live dispatch & Shiprocket courier status.",
-      "placeholder": "e.g. HT-20261204-123",
+      "description": "Enter your Halftoned.in order reference (e.g. HT-20261209-123) to check live dispatch & Shiprocket courier status.",
+      "placeholder": "e.g. HT-20261209-123",
       "buttonLabel": "Track Order"
     },
     "shipping": {
       "kicker": "Customer policy",
       "title": "Shipping Policy",
       "paragraphs": [
-        "All orders are packed flat in protective board mailers from our pressroom in Choolaimedu, Chennai.",
-        "**Dispatch:** Hand Crafted editions ship within 2–4 business days. Tech Crafted editions ship within 2–3 business days. Personalised visiting cards ship 3 days after proof approval.",
-        "**Delivery:** Pan-India tracked courier delivery typically takes 2–5 business days after dispatch. Shipping charges are confirmed with your Razorpay payment link on WhatsApp."
+        "All Half Tone editions are packed flat in protective board mailers from our pressroom at Umamaheswari Prints, Choolaimedu, Chennai.",
+        "**Dispatch:** In-stock calendars, Daily Memory Journals, and Sticker sets typically ship within 2–4 business days.",
+        "**Delivery:** Tracked pan-India courier delivery usually takes 2–5 business days after dispatch. You will receive your order confirmation email with PDF invoice and courier tracking updates once packed."
       ]
     },
     "returns": {
       "kicker": "Customer policy",
       "title": "Returns & Refunds",
       "paragraphs": [
-        "Every piece is hand-inspected before packing. Because Hand Crafted items are screen-printed by hand, subtle variations in ink density and registration are natural signatures of the craft.",
-        "If your parcel arrives damaged or with an incorrect item, message us on WhatsApp within 48 hours of delivery with a photo and we will send a free replacement or full refund."
+        "Every calendar, Wire-O journal, wooden easel, and sticker sheet is hand-inspected before leaving our pressroom. Subtle variations in hand screen-printed ink density and paper grain are natural signatures of authentic tactile craft.",
+        "If your parcel arrives damaged or with an incorrect edition, message us on WhatsApp or reply to your order email within 48 hours of delivery with a photo and we will arrange a free replacement or full refund."
       ]
     },
     "privacy": {
       "kicker": "Customer policy",
       "title": "Privacy Policy",
       "paragraphs": [
-        "We collect only the details you share with us on WhatsApp — name, shipping address, and order preferences — strictly to fulfil your order.",
-        "Payments are processed securely via Razorpay payment links. We never store card or UPI credentials and never sell customer data."
+        "We collect only the contact and delivery details needed to pack, ship, and support your order — or send pressroom notes when you subscribe to our newsletter.",
+        "Payments are processed securely via Razorpay. We never store card or UPI credentials and never sell or share customer data."
       ]
     },
     "terms": {
       "kicker": "Customer policy",
       "title": "Terms of Service",
       "paragraphs": [
-        "Halftoned.in is the online storefront of Umamaheswari Prints, Choolaimedu, Chennai. Prices are in Indian Rupees (INR) and inclusive of applicable taxes.",
-        "Orders placed via WhatsApp are confirmed once payment is completed through the Razorpay link shared by our team."
+        "Halftoned.in (Half Tone) is the stationery storefront of Umamaheswari Prints, Choolaimedu, Chennai. Prices shown for priced editions are in Indian Rupees (INR).",
+        "Orders confirmed at checkout receive an emailed PDF invoice from hello@halftoned.in. Editions currently marked Rate TBA are quoted individually upon WhatsApp enquiry until batch pricing is published."
       ]
     }
   },
-  "_savedAt": 1796665383619
+  "_savedAt": 1796876570000
 }

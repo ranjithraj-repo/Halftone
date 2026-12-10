@@ -167,7 +167,7 @@ export function appendOrderCsv(order) {
     }
     const c = order.customer || {};
     const items = (order.items || [])
-      .map((i) => `${i.name || ''} (${i.modeLabel || ''} / ${i.color || ''} / ${i.texture || ''}) x${Number(i.quantity) || 1} = INR ${i.lineTotal ?? 0}`)
+      .map((i) => `${i.name || ''} (${[i.modeLabel, i.variant, i.color, i.texture].filter(Boolean).join(' / ')}) x${Number(i.quantity) || 1} = INR ${i.lineTotal ?? 0}`)
       .join(' | ');
     const row = [
       order.receipt, order.paid_at, order.razorpay_order_id, order.razorpay_payment_id, c.name, c.phone, c.email,

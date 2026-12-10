@@ -3,22 +3,23 @@ import { getStoreData, toEmbeddedJson } from '../services/storeData.js';
 const PAGES = {
   home: {
     view: 'pages/home',
-    title: (s) => s.homeTitle || 'Halftoned.in — Print, With a Human Touch',
+    title: (s) => s.homeTitle || 'Halftoned.in | Leave Your Mark — Paper Stationery & Memory Keepsakes',
     description: (s) =>
       s.homeMetaDesc ||
-      'Hand screen-printed and full-colour calendars, planners, books and stationery by Umamaheswari Prints, Choolaimedu, Chennai.',
+      'Half Tone (Halftoned.in) crafts tactile calendars, daily memory journals, and photo stickers designed for Half-Toned People to write, sketch, explore, and leave their mark.',
   },
   shop: {
     view: 'pages/shop',
     title: (s) => `Shop — ${s.brandName || 'Halftoned.in'}`,
     description: (s) =>
-      s.shopMetaDesc || 'Shop hand screen-printed and full-colour calendars, planners, books and stationery from Halftoned.in.',
+      s.shopMetaDesc ||
+      'Shop Half Tone weekly calendars, trip-based calendars, daily memory journals, hand screen-printed desk calendars, and photo stickers.',
   },
   about: {
     view: 'pages/about',
-    title: () => 'About Us — Halftoned.in · Umamaheswari Prints (Est. 1995)',
+    title: () => 'About Us — Half Tone (Halftoned.in) · Umamaheswari Prints (Est. 1995)',
     description: () =>
-      'The story of Halftoned.in and Umamaheswari Prints, Choolaimedu, Chennai — three decades of screen printing, offset work, in-house bookbinding, and print with a human touch.',
+      'The story of Half Tone (Halftoned.in) and Umamaheswari Prints, Choolaimedu, Chennai — paper stationery built to help Half-Toned People ink their moments and leave their mark.',
   },
   editor: {
     view: 'pages/editor',

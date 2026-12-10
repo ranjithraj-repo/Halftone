@@ -10,6 +10,7 @@ const manualItemSchema = z.object({
   modeLabel: z.string().trim().max(80).optional().default(''),
   color: z.string().trim().max(120).optional().default('Standard'),
   texture: z.string().trim().max(120).optional().default('Standard Stock'),
+  variant: z.string().trim().max(120).optional().default(''),
   quantity: z.coerce.number().int().min(1).max(999),
   price: z.coerce.number().min(0).max(10_000_000),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),

@@ -1895,6 +1895,159 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   font-weight: 600;
 }
 
+.cart-gift-card {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border: 1.5px dashed var(--black);
+  background: var(--paper-light);
+}
+
+.cart-gift-card.is-unlocked {
+  border-style: solid;
+  border-color: #1D6B43;
+  background: #F4FAF6;
+}
+
+.cart-gift-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.cart-gift-thumb {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border: 1px solid var(--black);
+  overflow: hidden;
+  background: var(--off-white);
+}
+
+.cart-gift-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cart-gift-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cart-gift-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--black);
+  background: var(--black);
+  color: var(--off-white);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cart-gift-card.is-unlocked .cart-gift-badge {
+  border-color: #1D6B43;
+  background: #1D6B43;
+}
+
+.cart-gift-title {
+  margin: 0 0 3px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.cart-gift-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.cart-gift-meter {
+  margin-top: 10px;
+  height: 6px;
+  background: rgba(17, 17, 17, 0.12);
+  overflow: hidden;
+}
+
+.cart-gift-meter-fill {
+  height: 100%;
+  background: var(--black);
+  transition: width 240ms ease;
+}
+
+.cart-gift-card.is-unlocked .cart-gift-meter-fill {
+  background: #1D6B43;
+}
+
+.cart-gift-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cart-gift-upsell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+}
+
+.cart-quick-add-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--black);
+  background: var(--off-white);
+  color: var(--black);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cart-quick-add-btn:hover {
+  background: var(--black);
+  color: var(--off-white);
+}
+
+.cart-gift-shop-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-left: auto;
+}
+
+.cart-gift-pill {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 5px;
+  padding: 1px 6px;
+  background: #1D6B43;
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cart-gift-qty {
+  font-size: 12px;
+  color: #1D6B43;
+  font-weight: 600;
+}
+
+.cart-item-subtotal.is-free {
+  color: #1D6B43;
+}
+
 .cart-checkout-note {
   margin: 10px 0 0;
   font-size: 12.5px;

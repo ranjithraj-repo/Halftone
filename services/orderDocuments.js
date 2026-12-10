@@ -130,7 +130,7 @@ function buildA4InvoiceSection(order, storeData) {
             const qty = Number(item.quantity) || 1;
             const rate = Number(item.price) || 0;
             const lineTotal = item.lineTotal ?? rate * qty;
-            const specs = [item.modeLabel, item.color, item.texture, item.sku].filter(Boolean).join(' · ');
+            const specs = [item.modeLabel, item.variant, item.color, item.texture, item.sku].filter(Boolean).join(' · ');
             return `
               <tr>
                 <td>${idx + 1}</td>
@@ -178,7 +178,7 @@ function buildA6StickerSection(order, storeData) {
   const { street, cityState, pin } = formatAddrLines(c);
   const items = Array.isArray(order.items) ? order.items : [];
   const totalQty = items.reduce((sum, i) => sum + (Number(i.quantity) || 1), 0);
-  const itemsBrief = items.map((i) => `${i.name || 'Item'} ×${Number(i.quantity) || 1}`).join(', ');
+  const itemsBrief = items.map((i) => `${i.name || 'Item'}${i.variant ? ` (${i.variant})` : ''} ×${Number(i.quantity) || 1}`).join(', ');
   const logoSvg = getLogoSvg();
   const paymentTag = getPaymentBadge(order);
 
@@ -506,7 +506,7 @@ export function createInvoicePdf(order, storeData) {
       const qty = Number(item.quantity) || 1;
       const rate = Number(item.price) || 0;
       const lineTotal = item.lineTotal ?? rate * qty;
-      const specs = [item.modeLabel, item.color, item.texture, item.sku].filter(Boolean).join(' · ');
+      const specs = [item.modeLabel, item.variant, item.color, item.texture, item.sku].filter(Boolean).join(' · ');
       const titleText = String(item.name || 'Item');
       const titleH = doc.font('Helvetica-Bold').fontSize(9.5).heightOfString(titleText, { width: 280 });
       const specsH = specs ? doc.font('Helvetica').fontSize(8).heightOfString(specs, { width: 280 }) + 2 : 0;

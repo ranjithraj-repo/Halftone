@@ -13,6 +13,8 @@ const itemSchema = z.object(
     quantity: z.coerce.number(MSG_BAD_ITEM).int(MSG_BAD_ITEM).min(1, MSG_BAD_ITEM).max(99, MSG_BAD_ITEM),
     color: z.string().trim().max(120).optional().default('Standard'),
     texture: z.string().trim().max(120).optional().default('Standard Stock'),
+    variant: z.string().trim().max(120).optional().default(''),
+    isFreeGift: z.boolean().optional().default(false),
   },
   MSG_BAD_ITEM,
 );

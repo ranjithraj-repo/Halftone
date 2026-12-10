@@ -79,6 +79,46 @@ body {
   background: #1E4D8C;
 }
 
+/* Spec Rate Variants editor row */
+.ed-variant-row {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1.5fr) 92px 92px 105px auto;
+  gap: 8px;
+  align-items: end;
+  padding: 10px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  background: #FFFFFF;
+}
+
+.ed-variant-default {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ed-variant-default input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ink, #111111);
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .ed-variant-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ed-variant-default {
+    grid-column: 1 / -1;
+    padding-bottom: 2px;
+  }
+}
+
 /* OMS & CRM KPI Cards, Badges, Tables, Modals */
 .adm-kpi-grid {
   display: grid;

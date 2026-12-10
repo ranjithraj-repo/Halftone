@@ -19,13 +19,45 @@ export async function validateCoupon(req, res) {
   return res.json({ ok: true, coupon: result.coupon, discount: result.discount });
 }
 
-function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
+function resolveProductVariant(prod, requestedVariant) {
+  const variants = Array.isArray(prod?.variants)
+    ? prod.variants.filter((v) => v && String(v.label || '').trim())
+    : [];
+  if (!variants.length) return { ok: true, variant: null };
+
+  const reqLabel = String(requestedVariant || '').trim().toLowerCase();
+  if (reqLabel) {
+    const match = variants.find((v) => String(v.label || '').trim().toLowerCase() === reqLabel);
+    if (!match) {
+      return { ok: false, error: `Selected option "${requestedVariant}" is no longer available for ${prod.name || prod.id}.` };
+    }
+    return { ok: true, variant: match };
+  }
+  const fallback = variants.find((v) => v.isDefault) || variants[0];
+  return { ok: true, variant: fallback };
+}
+
+function resolveShipDims(prod, defaults) {
+  const ship = prod?.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
+  return {
+    w: Math.max(0.05, Number(ship.weightKg ?? defaults.weightKg) || defaults.weightKg),
+    l: Math.max(1, Number(ship.lengthCm ?? defaults.lengthCm) || defaults.lengthCm),
+    b: Math.max(1, Number(ship.breadthCm ?? defaults.breadthCm) || defaults.breadthCm),
+    h: Math.max(0.5, Number(ship.heightCm ?? defaults.heightCm) || defaults.heightCm),
+  };
+}
+
+export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
   if (!Array.isArray(storeData?.products) || !storeData.products.length) {
     return { ok: false, status: 500, error: 'Store catalog could not be loaded on the server.' };
   }
 
   const catalog = new Map(storeData.products.filter((p) => p?.id).map((p) => [String(p.id), p]));
   const d = config.shiprocket.defaults;
+  const fg = storeData.freeGift || {};
+  const fgEnabled = fg.enabled === true;
+  const fgProdId = String(fg.productId || '').trim();
+  const fgMinOrder = Math.max(0, Math.round(Number(fg.minOrder) || 0));
 
   const items = [];
   let subtotal = 0;
@@ -34,38 +66,80 @@ function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
   let maxLength = 0;
   let maxBreadth = 0;
   let totalHeight = 0;
+  let giftCount = 0;
 
   for (const item of rawItems) {
     const prod = catalog.get(item.productId);
     if (!prod) {
       return { ok: false, status: 400, error: 'Invalid product or quantity in cart. Please refresh and try again.' };
     }
-    const unitPrice = Math.round(Number(prod.price) || 0);
+
+    const { w, l, b, h } = resolveShipDims(prod, d);
+    const modeKey = String(prod.mode || '');
+    const modeLabel = String(storeData.modes?.[modeKey]?.label || modeKey);
+
+    if (item.isFreeGift) {
+      if (!fgEnabled || !fgProdId || String(prod.id) !== fgProdId) {
+        return { ok: false, status: 400, error: 'This promotional free gift is not currently active.' };
+      }
+      if (giftCount > 0 || item.quantity !== 1) {
+        return { ok: false, status: 400, error: 'Only one free promotional gift may be included per order.' };
+      }
+      giftCount += 1;
+      const unitCost = Math.max(0, Math.round(Number(prod.costPrice) || 0));
+      totalCost += unitCost;
+      totalWeight += w;
+      maxLength = Math.max(maxLength, l);
+      maxBreadth = Math.max(maxBreadth, b);
+      totalHeight += h;
+      items.push({
+        productId: String(prod.id),
+        sku: String(prod.sku || ''),
+        name: String(prod.name || ''),
+        modeLabel,
+        variantLabel: 'Free Gift',
+        variant: fgMinOrder > 0 ? `Free with ₹${fgMinOrder.toLocaleString('en-IN')}+ order` : 'Promotional Free Gift',
+        color: 'Standard',
+        texture: 'Standard Stock',
+        quantity: 1,
+        price: 0,
+        costPrice: unitCost,
+        lineTotal: 0,
+        isFreeGift: true,
+        weightKg: round(w, 3),
+      });
+      continue;
+    }
+
+    const variantRes = resolveProductVariant(prod, item.variant);
+    if (!variantRes.ok) {
+      return { ok: false, status: 400, error: variantRes.error };
+    }
+    const selectedVar = variantRes.variant;
+    const unitPrice = Math.round(Number(selectedVar ? selectedVar.price : prod.price) || 0);
     if (unitPrice <= 0) {
       return { ok: false, status: 400, error: `Invalid price for ${prod.name || prod.id}` };
     }
     const qty = item.quantity;
     const lineTotal = unitPrice * qty;
-    const unitCost = Math.max(0, Math.round(Number(prod.costPrice) || 0));
+    const rawCost = selectedVar && selectedVar.costPrice !== undefined ? selectedVar.costPrice : prod.costPrice;
+    const unitCost = Math.max(0, Math.round(Number(rawCost) || 0));
     subtotal += lineTotal;
     totalCost += unitCost * qty;
 
-    const ship = prod.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
-    const w = Math.max(0.05, Number(ship.weightKg ?? d.weightKg) || d.weightKg);
-    const l = Math.max(1, Number(ship.lengthCm ?? d.lengthCm) || d.lengthCm);
-    const b = Math.max(1, Number(ship.breadthCm ?? d.breadthCm) || d.breadthCm);
-    const h = Math.max(0.5, Number(ship.heightCm ?? d.heightCm) || d.heightCm);
     totalWeight += w * qty;
     maxLength = Math.max(maxLength, l);
     maxBreadth = Math.max(maxBreadth, b);
     totalHeight += h * qty;
 
-    const modeKey = String(prod.mode || '');
+    const variantText = selectedVar ? String(selectedVar.label).trim() : '';
     items.push({
       productId: String(prod.id),
-      sku: String(prod.sku || ''),
+      sku: String((selectedVar && selectedVar.sku) || prod.sku || ''),
       name: String(prod.name || ''),
-      modeLabel: String(storeData.modes?.[modeKey]?.label || modeKey),
+      modeLabel,
+      variantLabel: variantText ? String(prod.variantLabel || 'Option').trim() : '',
+      variant: variantText,
       color: item.color || 'Standard',
       texture: item.texture || 'Standard Stock',
       quantity: qty,
@@ -74,6 +148,14 @@ function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
       lineTotal,
       weightKg: round(w, 3),
     });
+  }
+
+  if (giftCount > 0 && subtotal < fgMinOrder) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Free gift requires a minimum merchandise order of ₹${fgMinOrder.toLocaleString('en-IN')}.`,
+    };
   }
 
   const pkg = {

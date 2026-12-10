@@ -54,6 +54,7 @@
     checkoutBusy: false,
     checkoutError: '',
     activeProduct: null,
+    selectedVariantIdx: 0,
     selectedColorIdx: 0,
     selectedTextureIdx: 0,
     quantity: 1,
@@ -68,6 +69,15 @@
      ------------------------------------------------------------------------ */
   const categoryHref = (key) => `/shop?category=${encodeURIComponent(key)}`;
   const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+  const formatRate = (amount) => (Number(amount || 0) > 0 ? formatINR(amount) : 'Rate TBA');
+  function formatProductRate(amount, product = null) {
+    if (Number(amount || 0) > 0) return formatINR(amount);
+    const fg = getFreeGiftConfig();
+    if (fg.enabled && product && String(fg.productId) === String(product.id)) {
+      return `Free on ${formatINR(fg.minOrder)}+`;
+    }
+    return 'Rate TBA';
+  }
   const pad2 = (n) => String(n).padStart(2, '0');
   const getWhatsappNumber = () => String(DATA.settings.whatsappNumber || '').replace(/[^\d]/g, '') || '919840019950';
   const whatsappUrl = (text) => `https://wa.me/${getWhatsappNumber()}?text=${encodeURIComponent(text)}`;
@@ -207,7 +217,7 @@
       <div class="header-search" id="header-search" hidden>
         <form class="header-search-form" id="header-search-form" role="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
-          <input type="search" class="header-search-input" id="header-search-input" placeholder="Search calendars, planners, books…" aria-label="Search products" autocomplete="off" />
+          <input type="search" class="header-search-input" id="header-search-input" placeholder="Search calendars, journals, stickers…" aria-label="Search products" autocomplete="off" />
           <button type="button" class="header-search-close" id="header-search-close" aria-label="Close search">✕</button>
         </form>
         <div class="header-search-results" id="header-search-results" aria-live="polite"></div>
@@ -430,19 +440,23 @@
                 <h2 class="modal-product-title" id="modal-product-title"></h2>
                 <div class="modal-price-row"><span class="modal-price" id="modal-product-price"></span><span class="modal-tax-note">Incl. of all taxes</span></div>
               </section>
-              <section class="detail-section">
+              <section class="detail-section" id="modal-about-section">
                 <h3 class="detail-label">About this piece</h3>
                 <p class="modal-description" id="modal-product-desc"></p>
               </section>
-              <section class="detail-section">
+              <section class="detail-section" id="modal-specs-section">
                 <h3 class="detail-label">Specifications</h3>
                 <dl class="spec-table" id="modal-specs-list"></dl>
               </section>
-              <section class="detail-section">
+              <section class="detail-section" id="modal-variant-section" hidden>
+                <div class="detail-label-row"><h3 class="detail-label" id="modal-variant-heading">Option</h3><span class="detail-selected" id="selected-variant-label"></span></div>
+                <div class="option-row" id="variant-options" role="radiogroup" aria-label="Select option"></div>
+              </section>
+              <section class="detail-section" id="modal-color-section">
                 <div class="detail-label-row"><h3 class="detail-label">Colour</h3><span class="detail-selected" id="selected-color-label"></span></div>
                 <div class="option-row" id="color-options" role="radiogroup" aria-label="Select colour"></div>
               </section>
-              <section class="detail-section">
+              <section class="detail-section" id="modal-texture-section">
                 <div class="detail-label-row"><h3 class="detail-label">Texture / Paper</h3><span class="detail-selected" id="selected-texture-label"></span></div>
                 <div class="option-row" id="texture-options" role="radiogroup" aria-label="Select paper texture"></div>
               </section>
@@ -600,7 +614,14 @@
     carouselTrack: $('carousel-track'),
     carouselDots: $('carousel-dots'),
     carouselCounter: $('carousel-counter'),
+    aboutSection: $('modal-about-section'),
+    specsSection: $('modal-specs-section'),
+    variantSection: $('modal-variant-section'),
+    variantHeading: $('modal-variant-heading'),
+    variantOptions: $('variant-options'),
+    colorSection: $('modal-color-section'),
     colorOptions: $('color-options'),
+    textureSection: $('modal-texture-section'),
     textureOptions: $('texture-options'),
     qtyValue: $('qty-value'),
     modalAddPrice: $('modal-add-price'),
@@ -628,6 +649,7 @@
      Product cards & stacking
      ------------------------------------------------------------------------ */
   function productCardHTML(product, index, animate) {
+    const displayPrice = getDefaultProductPrice(product);
     const colors = Array.isArray(product.colors) ? product.colors : [];
     const swatches = colors
       .map((c) => `<span class="card-swatch-dot" style="background: linear-gradient(135deg, ${esc(c.primary)} 50%, ${esc(c.accent)} 50%);" title="${esc(c.name)}"></span>`)
@@ -635,10 +657,11 @@
     const cat = DATA.categories[product.category];
     const catLabel = cat ? cat.label : product.category;
     const leadImg = (product.images && product.images[0]) || { id: '', alt: product.name };
+    const rateLabel = formatProductRate(displayPrice, product);
 
     return `
       <div class="stack-item" style="--i:${index}">
-        <article class="product-card${animate ? ' is-entering' : ''}" style="--card-index:${index}" tabindex="0" role="button" data-product-id="${esc(product.id)}" aria-label="View ${esc(product.name)}, ${formatINR(product.price)}">
+        <article class="product-card${animate ? ' is-entering' : ''}" style="--card-index:${index}" tabindex="0" role="button" data-product-id="${esc(product.id)}" aria-label="View ${esc(product.name)}, ${esc(rateLabel)}">
           <div class="product-card-media">
             ${mediaImg(leadImg, { eager: index < 2 })}
             <span class="product-card-tag">${esc(catLabel)}</span>
@@ -647,7 +670,7 @@
           <div class="product-card-body">
             <div class="product-card-top">
               <h3 class="product-card-name">${esc(product.name)}</h3>
-              <span class="product-card-price">${formatINR(product.price)}</span>
+              <span class="product-card-price">${esc(rateLabel)}</span>
             </div>
             <p class="product-card-desc">${esc(product.shortDesc)}</p>
             <div class="product-card-footer">
@@ -1014,7 +1037,7 @@
     document.title = `${cat ? cat.label : 'All Products'} — ${brandName}`;
     $('shop-kicker').textContent = `${DATA.modes[state.mode].label} edition`;
     $('shop-title').textContent = cat ? cat.label : 'All Products';
-    $('shop-desc').textContent = cat ? cat.desc : 'Every calendar, planner, book and stationery piece in this edition.';
+    $('shop-desc').textContent = cat ? cat.desc : 'Every calendar, daily journal, and sticker edition crafted to help you leave your mark.';
     $('shop-count').textContent = `${pad2(products.length)} ${products.length === 1 ? 'object' : 'objects'}`;
     $('breadcrumb-sep').hidden = !cat;
     $('breadcrumb-current').textContent = cat ? cat.label : '';
@@ -1067,11 +1090,47 @@
     if (state.activeProduct) syncModalBodyHeight();
   });
 
+  function getProductVariants(product) {
+    return (Array.isArray(product?.variants) ? product.variants : [])
+      .filter((v) => v && String(v.label || '').trim());
+  }
+
+  function getDefaultVariantIdx(variants) {
+    if (!variants.length) return 0;
+    const idx = variants.findIndex((v) => v.isDefault === true);
+    return idx === -1 ? 0 : idx;
+  }
+
+  function getDefaultProductPrice(product) {
+    const variants = getProductVariants(product);
+    if (variants.length) return Number(variants[getDefaultVariantIdx(variants)].price || 0);
+    return Number(product?.price || 0);
+  }
+
+  function getActiveProductVariant(product = state.activeProduct) {
+    const variants = getProductVariants(product);
+    if (!variants.length) return null;
+    return variants[state.selectedVariantIdx] || variants[getDefaultVariantIdx(variants)] || variants[0];
+  }
+
+  function getActiveUnitPrice(product = state.activeProduct) {
+    const v = getActiveProductVariant(product);
+    return Number(v ? v.price : product?.price || 0);
+  }
+
   function openProductModal(productId) {
     const product = DATA.products.find((p) => p.id === productId);
     if (!product) return;
 
-    Object.assign(state, { activeProduct: product, selectedColorIdx: 0, selectedTextureIdx: 0, quantity: 1, carouselIdx: 0 });
+    const variants = getProductVariants(product);
+    Object.assign(state, {
+      activeProduct: product,
+      selectedVariantIdx: getDefaultVariantIdx(variants),
+      selectedColorIdx: 0,
+      selectedTextureIdx: 0,
+      quantity: 1,
+      carouselIdx: 0,
+    });
 
     const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
     const catLabel = (DATA.categories[product.category] && DATA.categories[product.category].label) || product.category;
@@ -1079,9 +1138,16 @@
     $('modal-mode-label').textContent = `${modeLabel} · ${catLabel}`;
     $('modal-sku-label').textContent = product.sku || '';
     $('modal-product-title').textContent = product.name;
-    $('modal-product-price').textContent = formatINR(product.price);
-    $('modal-product-desc').textContent = product.description || product.shortDesc || '';
-    $('modal-specs-list').innerHTML = (product.specs || [])
+    $('modal-product-price').textContent = formatProductRate(getActiveUnitPrice(product), product);
+
+    const aboutText = String(product.description || product.shortDesc || '').trim();
+    if (els.aboutSection) els.aboutSection.hidden = !aboutText;
+    $('modal-product-desc').textContent = aboutText;
+
+    const validSpecs = (Array.isArray(product.specs) ? product.specs : [])
+      .filter((pair) => Array.isArray(pair) && (String(pair[0] || '').trim() || String(pair[1] || '').trim()));
+    if (els.specsSection) els.specsSection.hidden = !validSpecs.length;
+    $('modal-specs-list').innerHTML = validSpecs
       .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
       .join('');
 
@@ -1131,30 +1197,61 @@
 
   function renderModalVariants() {
     const product = state.activeProduct;
-    const colors = Array.isArray(product.colors) && product.colors.length
-      ? product.colors
-      : [{ name: 'Standard', primary: '#111111', accent: '#F5F3EE' }];
-    const textures = Array.isArray(product.textures) && product.textures.length
-      ? product.textures
-      : ['Standard Stock'];
+    if (!product) return;
+    const variants = getProductVariants(product);
+    const colors = (Array.isArray(product.colors) ? product.colors : [])
+      .filter((c) => c && String(c.name || '').trim());
+    const textures = (Array.isArray(product.textures) ? product.textures : [])
+      .filter((t) => String(t || '').trim());
 
+    if (state.selectedVariantIdx >= variants.length) state.selectedVariantIdx = getDefaultVariantIdx(variants);
     if (state.selectedColorIdx >= colors.length) state.selectedColorIdx = 0;
     if (state.selectedTextureIdx >= textures.length) state.selectedTextureIdx = 0;
 
-    els.colorOptions.innerHTML = colors
-      .map((c, idx) => `
-        <button type="button" class="option-btn${idx === state.selectedColorIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedColorIdx}" data-color-idx="${idx}">
-          <span class="swatch-pair" aria-hidden="true"><span style="background:${esc(c.primary)}"></span><span style="background:${esc(c.accent)}"></span></span>
-          <span>${esc(c.name)}</span>
-        </button>`)
-      .join('');
+    if (els.variantSection) els.variantSection.hidden = !variants.length;
+    if (variants.length && els.variantOptions) {
+      const vHeading = String(product.variantLabel || '').trim() || 'Option';
+      if (els.variantHeading) els.variantHeading.textContent = vHeading;
+      els.variantOptions.innerHTML = variants
+        .map((v, idx) => `
+          <button type="button" class="option-btn${idx === state.selectedVariantIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedVariantIdx}" data-variant-idx="${idx}">
+            <span>${esc(v.label)} · ${formatRate(v.price)}</span>
+          </button>`)
+        .join('');
+      const selVar = variants[state.selectedVariantIdx];
+      if ($('selected-variant-label')) $('selected-variant-label').textContent = selVar ? selVar.label : '';
+    } else if (els.variantOptions) {
+      els.variantOptions.innerHTML = '';
+      if ($('selected-variant-label')) $('selected-variant-label').textContent = '';
+    }
 
-    els.textureOptions.innerHTML = textures
-      .map((t, idx) => `<button type="button" class="option-btn${idx === state.selectedTextureIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedTextureIdx}" data-texture-idx="${idx}">${esc(t)}</button>`)
-      .join('');
+    if (els.colorSection) els.colorSection.hidden = !colors.length;
+    if (colors.length) {
+      els.colorOptions.innerHTML = colors
+        .map((c, idx) => `
+          <button type="button" class="option-btn${idx === state.selectedColorIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedColorIdx}" data-color-idx="${idx}">
+            <span class="swatch-pair" aria-hidden="true"><span style="background:${esc(c.primary)}"></span><span style="background:${esc(c.accent)}"></span></span>
+            <span>${esc(c.name)}</span>
+          </button>`)
+        .join('');
+      $('selected-color-label').textContent = colors[state.selectedColorIdx].name;
+    } else {
+      els.colorOptions.innerHTML = '';
+      $('selected-color-label').textContent = '';
+    }
 
-    $('selected-color-label').textContent = colors[state.selectedColorIdx].name;
-    $('selected-texture-label').textContent = textures[state.selectedTextureIdx];
+    if (els.textureSection) els.textureSection.hidden = !textures.length;
+    if (textures.length) {
+      els.textureOptions.innerHTML = textures
+        .map((t, idx) => `<button type="button" class="option-btn${idx === state.selectedTextureIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedTextureIdx}" data-texture-idx="${idx}">${esc(t)}</button>`)
+        .join('');
+      $('selected-texture-label').textContent = textures[state.selectedTextureIdx];
+    } else {
+      els.textureOptions.innerHTML = '';
+      $('selected-texture-label').textContent = '';
+    }
+
+    updateModalPurchaseUI();
   }
 
   function renderCarousel() {
@@ -1201,8 +1298,40 @@
   }
 
   function updateModalPurchaseUI() {
+    if (!state.activeProduct) return;
+    const activeVar = getActiveProductVariant(state.activeProduct);
+    const unitPrice = getActiveUnitPrice(state.activeProduct);
+    const fg = getFreeGiftConfig();
+    const isFreeGiftProd = fg.enabled && fg.productId === state.activeProduct.id;
+    const paidSubtotal = getPaidCartSubtotal();
+    const hasGift = state.cart.some((i) => i.isFreeGift && i.productId === fg.productId);
     els.qtyValue.textContent = String(state.quantity);
-    els.modalAddPrice.textContent = formatINR(state.activeProduct.price * state.quantity);
+    if ($('modal-product-price')) $('modal-product-price').textContent = formatProductRate(unitPrice, state.activeProduct);
+    if ($('modal-sku-label')) $('modal-sku-label').textContent = (activeVar && activeVar.sku) || state.activeProduct.sku || '';
+    const taxNote = document.querySelector('#product-modal .modal-tax-note');
+    if (taxNote) taxNote.hidden = unitPrice <= 0;
+    const addBtn = $('modal-add-to-cart');
+    if (addBtn) {
+      const labelSpan = addBtn.querySelector('span:first-child');
+      if (unitPrice <= 0 && isFreeGiftProd) {
+        if (hasGift) {
+          if (labelSpan) labelSpan.textContent = 'Free Gift in Cart ✓';
+          els.modalAddPrice.textContent = 'View Cart';
+        } else if (paidSubtotal >= fg.minOrder) {
+          if (labelSpan) labelSpan.textContent = 'Claim Free Gift';
+          els.modalAddPrice.textContent = '₹0';
+        } else {
+          if (labelSpan) labelSpan.textContent = `Shop ${formatINR(fg.minOrder)}+ for Free`;
+          els.modalAddPrice.textContent = '→';
+        }
+      } else if (unitPrice <= 0) {
+        if (labelSpan) labelSpan.textContent = 'Enquire on WhatsApp';
+        els.modalAddPrice.textContent = '↗';
+      } else {
+        if (labelSpan) labelSpan.textContent = 'Add to Cart';
+        els.modalAddPrice.textContent = formatINR(unitPrice * state.quantity);
+      }
+    }
   }
 
   let dragStartX = 0;
@@ -1250,24 +1379,73 @@
     const product = state.activeProduct;
     if (!product) return;
 
-    const colors = Array.isArray(product.colors) && product.colors.length ? product.colors : [{ name: 'Standard' }];
-    const textures = Array.isArray(product.textures) && product.textures.length ? product.textures : ['Standard Stock'];
-    const color = colors[state.selectedColorIdx] ? colors[state.selectedColorIdx].name : colors[0].name;
-    const texture = textures[state.selectedTextureIdx] || textures[0];
+    const selectedVariant = getActiveProductVariant(product);
+    const variant = selectedVariant ? String(selectedVariant.label).trim() : '';
+    const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
+    const unitPrice = getActiveUnitPrice(product);
+    if (unitPrice <= 0) {
+      const fg = getFreeGiftConfig();
+      if (fg.enabled && fg.productId === product.id) {
+        const paidSubtotal = getPaidCartSubtotal();
+        if (state.cart.some((i) => i.isFreeGift && i.productId === fg.productId)) {
+          closeProductModal();
+          openCart();
+          return;
+        }
+        if (paidSubtotal >= fg.minOrder) {
+          claimFreeGiftToCart();
+          closeProductModal();
+          openCart();
+          return;
+        }
+        closeProductModal();
+        if (PAGE !== 'shop') {
+          window.location.href = '/shop';
+        } else {
+          showToast(`Add items worth ${formatINR(fg.minOrder - paidSubtotal)} more to get ${product.name} FREE!`);
+        }
+        return;
+      }
+      const brandName = DATA.settings.brandName || 'Halftoned.in';
+      const qtyLine = `${product.name}${variant ? ` (${variant})` : ''} × ${state.quantity}`;
+      window.open(
+        whatsappUrl(`Hi ${brandName}, I'd like to know the rate / order:\n${qtyLine}`),
+        '_blank',
+        'noopener,noreferrer',
+      );
+      return;
+    }
+    const sku = (selectedVariant && selectedVariant.sku) || product.sku || '';
+    const colors = (Array.isArray(product.colors) ? product.colors : []).filter((c) => c && String(c.name || '').trim());
+    const textures = (Array.isArray(product.textures) ? product.textures : []).filter((t) => String(t || '').trim());
+    const color = colors[state.selectedColorIdx] ? colors[state.selectedColorIdx].name : 'Standard';
+    const texture = textures[state.selectedTextureIdx] || 'Standard Stock';
     const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
 
-    const key = `${product.id}__${color}__${texture}`;
+    const key = `${product.id}__${color}__${texture}__${variant}`;
     const existing = state.cart.find((item) => item.key === key);
 
     if (existing) {
       existing.quantity += state.quantity;
     } else {
-      state.cart.push({ key, productId: product.id, sku: product.sku, modeLabel, name: product.name, price: product.price, color, texture, quantity: state.quantity });
+      state.cart.push({
+        key,
+        productId: product.id,
+        sku,
+        modeLabel,
+        name: product.name,
+        variantLabel,
+        variant,
+        price: unitPrice,
+        color,
+        texture,
+        quantity: state.quantity,
+      });
     }
 
     saveCart();
     updateCartBadge(true);
-    showToast(`Added ${product.name} to cart`);
+    showToast(`Added ${product.name}${variant ? ` (${variant})` : ''} to cart`);
   }
 
   function updateCartBadge(bump = false) {
@@ -1293,6 +1471,173 @@
 
   function getShippingFee() {
     return Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
+  }
+
+  function getFreeGiftConfig() {
+    const fg = DATA.freeGift || {};
+    const productId = String(fg.productId || '').trim();
+    const product = productId ? DATA.products.find((p) => p.id === productId) : null;
+    const minOrder = Math.max(1, Math.round(Number(fg.minOrder) || 500));
+    const enabled = fg.enabled === true && Boolean(product);
+    return {
+      enabled,
+      minOrder,
+      productId,
+      product,
+      headline: String(fg.headline || 'Free Gift on Orders {min}+'),
+      upsellText: String(fg.upsellText || 'Add {remaining} more to make {min} above and get {product} FREE!'),
+      unlockedText: String(fg.unlockedText || 'Order above {min} unlocked — add your {product} FREE!'),
+    };
+  }
+
+  function formatGiftTemplate(tpl, { productName = '', minOrder = 500, remaining = 0 } = {}) {
+    return String(tpl || '')
+      .replace(/\{product\}/gi, productName)
+      .replace(/\{min\}/gi, formatINR(minOrder))
+      .replace(/\{remaining\}/gi, formatINR(Math.max(0, remaining)));
+  }
+
+  function getPaidCartSubtotal() {
+    return state.cart
+      .filter((i) => !i.isFreeGift)
+      .reduce((s, i) => s + Number(i.price || 0) * Number(i.quantity || 1), 0);
+  }
+
+  function syncFreeGiftInCart() {
+    const cfg = getFreeGiftConfig();
+    const paidSubtotal = getPaidCartSubtotal();
+    let changed = false;
+    for (let i = state.cart.length - 1; i >= 0; i -= 1) {
+      const item = state.cart[i];
+      if (!item.isFreeGift) continue;
+      const invalid = !cfg.enabled || item.productId !== cfg.productId || paidSubtotal < cfg.minOrder;
+      if (invalid) {
+        state.cart.splice(i, 1);
+        changed = true;
+      } else if (item.quantity !== 1 || Number(item.price) !== 0) {
+        item.quantity = 1;
+        item.price = 0;
+        changed = true;
+      }
+    }
+    if (changed) saveCart();
+    return { cfg, paidSubtotal, giftItem: state.cart.find((i) => i.isFreeGift) || null };
+  }
+
+  function claimFreeGiftToCart() {
+    const cfg = getFreeGiftConfig();
+    if (!cfg.enabled || !cfg.product) return false;
+    if (getPaidCartSubtotal() < cfg.minOrder) return false;
+    if (state.cart.some((i) => i.isFreeGift && i.productId === cfg.product.id)) return true;
+
+    const p = cfg.product;
+    const modeLabel = (DATA.modes[p.mode] && DATA.modes[p.mode].label) || p.mode;
+    state.cart.push({
+      key: `__free_gift__${p.id}`,
+      productId: p.id,
+      sku: p.sku || '',
+      modeLabel,
+      name: p.name,
+      variantLabel: 'Free Gift',
+      variant: `Free with ${formatINR(cfg.minOrder)}+ order`,
+      price: 0,
+      color: 'Standard',
+      texture: 'Standard Stock',
+      quantity: 1,
+      isFreeGift: true,
+    });
+    saveCart();
+    updateCartBadge(true);
+    showToast(`Added FREE ${p.name} to cart!`);
+    return true;
+  }
+
+  function quickAddProductToCart(productId) {
+    const product = DATA.products.find((p) => p.id === productId);
+    if (!product) return;
+    const variants = getProductVariants(product);
+    const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+    const variant = defVar ? String(defVar.label).trim() : '';
+    const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
+    const unitPrice = Number(defVar ? defVar.price : product.price || 0);
+    if (unitPrice <= 0) return;
+
+    const sku = (defVar && defVar.sku) || product.sku || '';
+    const colors = (Array.isArray(product.colors) ? product.colors : []).filter((c) => c && String(c.name || '').trim());
+    const textures = (Array.isArray(product.textures) ? product.textures : []).filter((t) => String(t || '').trim());
+    const color = colors[0] ? colors[0].name : 'Standard';
+    const texture = textures[0] || 'Standard Stock';
+    const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
+    const key = `${product.id}__${color}__${texture}__${variant}`;
+    const existing = state.cart.find((item) => item.key === key && !item.isFreeGift);
+
+    if (existing) existing.quantity += 1;
+    else {
+      state.cart.push({
+        key,
+        productId: product.id,
+        sku,
+        modeLabel,
+        name: product.name,
+        variantLabel,
+        variant,
+        price: unitPrice,
+        color,
+        texture,
+        quantity: 1,
+      });
+    }
+    saveCart();
+    updateCartBadge(true);
+    showToast(`Added ${product.name} to cart`);
+    renderCart();
+  }
+
+  function renderFreeGiftCartCard(cfg, paidSubtotal, giftItem) {
+    if (!cfg.enabled || !cfg.product) return '';
+    const p = cfg.product;
+    const remaining = Math.max(0, cfg.minOrder - paidSubtotal);
+    const pct = cfg.minOrder > 0 ? Math.min(100, Math.round((paidSubtotal / cfg.minOrder) * 100)) : 100;
+    const thumbSrc = p.images && p.images[0] ? resolveImage(p.images[0], 160) : '';
+    const thumbHtml = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
+    const badgeText = formatGiftTemplate(cfg.headline, { productName: p.name, minOrder: cfg.minOrder, remaining });
+
+    let statusText = '';
+    let actionHtml = '';
+    if (giftItem) {
+      statusText = `Unlocked & added! Your ${p.name} is included FREE (₹0).`;
+    } else if (remaining === 0) {
+      statusText = formatGiftTemplate(cfg.unlockedText, { productName: p.name, minOrder: cfg.minOrder, remaining: 0 });
+      actionHtml = `<button type="button" class="btn btn-primary btn-sm" id="cart-claim-free-gift">+ Add Free (₹0)</button>`;
+    } else {
+      statusText = formatGiftTemplate(cfg.upsellText, { productName: p.name, minOrder: cfg.minOrder, remaining });
+      const allowed = new Set(getAllowedModes());
+      const picks = DATA.products
+        .filter((cand) => cand.id !== p.id && allowed.has(cand.mode) && getDefaultProductPrice(cand) > 0)
+        .sort((a, b) => getDefaultProductPrice(a) - getDefaultProductPrice(b))
+        .slice(0, 2);
+      actionHtml = `
+        <div class="cart-gift-upsell-actions">
+          ${picks.map((pick) => `<button type="button" class="cart-quick-add-btn" data-cart-quick-add="${esc(pick.id)}">+ ${esc(pick.name)} (${formatINR(getDefaultProductPrice(pick))})</button>`).join('')}
+          <a href="/shop" class="cart-gift-shop-link">Browse Shop →</a>
+        </div>`;
+    }
+
+    return `
+      <aside class="cart-gift-card${remaining === 0 ? ' is-unlocked' : ''}" aria-label="Free gift offer">
+        <div class="cart-gift-top">
+          ${thumbHtml ? `<div class="cart-gift-thumb">${thumbHtml}</div>` : ''}
+          <div class="cart-gift-copy">
+            <span class="cart-gift-badge">${esc(badgeText)}</span>
+            <h4 class="cart-gift-title">${esc(p.name)}</h4>
+            <p class="cart-gift-desc">${esc(statusText)}</p>
+          </div>
+        </div>
+        <div class="cart-gift-meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress toward free gift">
+          <div class="cart-gift-meter-fill" style="width:${pct}%"></div>
+        </div>
+        ${actionHtml ? `<div class="cart-gift-actions">${actionHtml}</div>` : ''}
+      </aside>`;
   }
 
   function computeCouponDiscount(rawCode, subtotal) {
@@ -1329,6 +1674,7 @@
   }
 
   function renderCart() {
+    const giftSync = syncFreeGiftInCart();
     updateCartBadge();
 
     if (state.lastPaidOrder && !state.cart.length) {
@@ -1373,12 +1719,13 @@
       state.cartStep = 1;
       if (els.cartStepper) els.cartStepper.hidden = true;
       if (els.cartStepKicker) els.cartStepKicker.textContent = 'Your order';
+      const giftEmptyHtml = renderFreeGiftCartCard(giftSync.cfg, 0, null);
       els.cartBody.innerHTML = `
         <div class="cart-empty">
           <h3 class="cart-empty-title">Your cart is empty.</h3>
-          <p>Explore calendars, planners, books and stationery.</p>
+          <p>Explore calendars, daily journals, and stationery.</p>
           <a href="/shop" class="btn btn-primary">Browse all products</a>
-        </div>`;
+        </div>${giftEmptyHtml}`;
       els.cartFooter.hidden = true;
       return;
     }
@@ -1408,37 +1755,41 @@
     let subtotal = 0;
     const itemsHtml = state.cart
       .map((item, idx) => {
-        const lineSubtotal = item.price * item.quantity;
+        const lineSubtotal = item.isFreeGift ? 0 : item.price * item.quantity;
         subtotal += lineSubtotal;
         const product = DATA.products.find((p) => p.id === item.productId);
         const thumbSrc = product && product.images && product.images[0] ? resolveImage(product.images[0], 200) : '';
         const thumb = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
 
         return `
-          <div class="cart-item">
+          <div class="cart-item${item.isFreeGift ? ' is-free-gift' : ''}">
             <div class="cart-item-thumb">${thumb}</div>
             <div class="cart-item-info">
               <div class="cart-item-top">
-                <h3 class="cart-item-name">${esc(item.name)}</h3>
+                <h3 class="cart-item-name">${esc(item.name)}${item.isFreeGift ? ' <span class="cart-gift-pill">FREE</span>' : ''}</h3>
                 <button type="button" class="cart-remove-btn" data-cart-remove="${idx}" aria-label="Remove ${esc(item.name)}">Remove</button>
               </div>
               <div class="cart-item-variants">
-                <div>${esc(item.modeLabel)} · ${esc(item.sku)}</div>
-                <div>Colour: ${esc(item.color)}</div>
-                <div>Texture: ${esc(item.texture)}</div>
+                <div>${esc(item.modeLabel)}${item.sku ? ` · ${esc(item.sku)}` : ''}</div>
+                ${item.variant ? `<div>${esc(item.variantLabel || 'Option')}: <strong>${esc(item.variant)}</strong></div>` : ''}
+                ${item.color && item.color !== 'Standard' ? `<div>Colour: ${esc(item.color)}</div>` : ''}
+                ${item.texture && item.texture !== 'Standard Stock' ? `<div>Texture: ${esc(item.texture)}</div>` : ''}
               </div>
               <div class="cart-item-bottom">
-                <div class="cart-mini-qty" aria-label="Adjust quantity for ${esc(item.name)}">
-                  <button type="button" data-cart-dec="${idx}" aria-label="Decrease quantity">−</button>
-                  <span>${item.quantity}</span>
-                  <button type="button" data-cart-inc="${idx}" aria-label="Increase quantity">+</button>
-                </div>
-                <span class="cart-item-subtotal">${formatINR(lineSubtotal)}</span>
+                ${item.isFreeGift
+                  ? `<span class="cart-gift-qty">Unlocked gift · Qty 1</span>`
+                  : `<div class="cart-mini-qty" aria-label="Adjust quantity for ${esc(item.name)}">
+                      <button type="button" data-cart-dec="${idx}" aria-label="Decrease quantity">−</button>
+                      <span>${item.quantity}</span>
+                      <button type="button" data-cart-inc="${idx}" aria-label="Increase quantity">+</button>
+                    </div>`}
+                <span class="cart-item-subtotal${item.isFreeGift ? ' is-free' : ''}">${item.isFreeGift ? 'FREE' : formatINR(lineSubtotal)}</span>
               </div>
             </div>
           </div>`;
       })
       .join('');
+    const giftCardHtml = renderFreeGiftCartCard(giftSync.cfg, giftSync.paidSubtotal, giftSync.giftItem);
 
     const rzpEnabled = isRazorpayEnabled();
     const qaEnabled = isQaMode();
@@ -1520,10 +1871,10 @@
           ${state.cart.map((item) => `
             <div class="cart-bill-line">
               <div>
-                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}</div>
-                <div class="cart-bill-item-meta">${esc(item.color)} · ${esc(item.texture)}</div>
+                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${item.isFreeGift ? ' <span class="cart-gift-pill">FREE</span>' : ''}</div>
+                <div class="cart-bill-item-meta">${esc([item.variant, item.color !== 'Standard' ? item.color : '', item.texture !== 'Standard Stock' ? item.texture : ''].filter(Boolean).join(' · ') || item.modeLabel)}</div>
               </div>
-              <span>${formatINR(item.price * item.quantity)}</span>
+              <span>${item.isFreeGift ? 'FREE' : formatINR(item.price * item.quantity)}</span>
             </div>
           `).join('')}
         </div>
@@ -1548,7 +1899,7 @@
       </section>`;
 
     if (step === 1) {
-      els.cartBody.innerHTML = itemsHtml;
+      els.cartBody.innerHTML = itemsHtml + giftCardHtml;
     } else if (step === 2) {
       els.cartBody.innerHTML = formHtml;
     } else {
@@ -1666,6 +2017,8 @@
         quantity: i.quantity,
         color: i.color,
         texture: i.texture,
+        variant: i.variant || '',
+        isFreeGift: Boolean(i.isFreeGift),
       })),
       customer,
       couponCode: state.couponCode || '',
@@ -1859,12 +2212,13 @@
     let grandTotal = 0;
 
     state.cart.forEach((item, index) => {
-      const subtotal = item.price * item.quantity;
+      const subtotal = item.isFreeGift ? 0 : item.price * item.quantity;
       grandTotal += subtotal;
-      lines.push(`${index + 1}. ${item.name} (${item.modeLabel})`);
-      lines.push(`   • Colour: ${item.color}`);
-      lines.push(`   • Texture: ${item.texture}`);
-      lines.push(`   • Quantity: ${item.quantity} × ${formatINR(item.price)} = ${formatINR(subtotal)}`);
+      lines.push(`${index + 1}. ${item.name} (${item.modeLabel})${item.isFreeGift ? ' [FREE GIFT]' : ''}`);
+      if (item.variant) lines.push(`   • ${item.variantLabel || 'Option'}: ${item.variant}`);
+      if (item.color && item.color !== 'Standard') lines.push(`   • Colour: ${item.color}`);
+      if (item.texture && item.texture !== 'Standard Stock') lines.push(`   • Texture: ${item.texture}`);
+      lines.push(`   • Quantity: ${item.quantity} × ${item.isFreeGift ? 'FREE (₹0)' : formatINR(item.price)} = ${item.isFreeGift ? 'FREE (₹0)' : formatINR(subtotal)}`);
       lines.push('');
     });
 
@@ -2123,6 +2477,15 @@
     if (dot) goToSlide(Number(dot.dataset.slideIdx));
   });
 
+  if (els.variantOptions) {
+    els.variantOptions.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-variant-idx]');
+      if (!btn) return;
+      state.selectedVariantIdx = Number(btn.dataset.variantIdx);
+      renderModalVariants();
+    });
+  }
+
   els.colorOptions.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-color-idx]');
     if (!btn) return;
@@ -2174,6 +2537,17 @@
     if (e.target.closest('#cart-confirmed-done')) {
       state.lastPaidOrder = null;
       closeCart();
+      return;
+    }
+
+    if (e.target.closest('#cart-claim-free-gift')) {
+      if (claimFreeGiftToCart()) renderCart();
+      return;
+    }
+
+    const quickAdd = e.target.closest('[data-cart-quick-add]');
+    if (quickAdd) {
+      quickAddProductToCart(quickAdd.dataset.cartQuickAdd);
       return;
     }
 

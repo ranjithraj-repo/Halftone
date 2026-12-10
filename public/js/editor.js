@@ -282,6 +282,31 @@
     return p || null;
   }
 
+  function getProductDisplayPrice(p) {
+    const vars = Array.isArray(p?.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
+    if (!vars.length) return Number(p?.price || 0);
+    const def = vars.find((v) => v.isDefault) || vars[0];
+    return Number(def.price || 0);
+  }
+
+  function syncProductPriceFromVariants(p) {
+    const vars = Array.isArray(p?.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
+    if (!vars.length) return;
+    let def = vars.find((v) => v.isDefault);
+    if (!def) {
+      def = vars[0];
+      def.isDefault = true;
+    }
+    p.price = Math.max(0, Number(def.price) || 0);
+    if (def.costPrice !== undefined) p.costPrice = Math.max(0, Number(def.costPrice) || 0);
+    const priceInput = $('prod-price');
+    const costInput = $('prod-cost-price');
+    if (priceInput && getSelectedProduct() === p) priceInput.value = String(p.price);
+    if (costInput && def.costPrice !== undefined && getSelectedProduct() === p) costInput.value = String(p.costPrice);
+    const listPriceEl = els.main.querySelector(`[data-select-product="${CSS.escape(p.id)}"] .ed-product-item-price`);
+    if (listPriceEl) listPriceEl.textContent = `₹${Number(p.price || 0).toLocaleString('en-IN')}`;
+  }
+
   function makeUniqueProductId(base) {
     const clean = slugify(base);
     if (!data.products.some((p) => p.id === clean)) return clean;
@@ -388,8 +413,8 @@
             <div style="min-width:0">
               <div class="ed-product-item-name">${esc(p.name)}</div>
               <div class="ed-product-item-meta">
-                <span>${esc(catLabel)} · ${p.mode === 'tech-crafted' ? 'Tech' : 'Hand'}</span>
-                <span>₹${Number(p.price || 0).toLocaleString('en-IN')}</span>
+                <span>${esc(catLabel)} · ${p.mode === 'tech-crafted' ? 'Tech' : 'Hand'}${(p.variants || []).length ? ` · ${(p.variants || []).length} rates` : ''}</span>
+                <span class="ed-product-item-price">₹${Number(getProductDisplayPrice(p)).toLocaleString('en-IN')}</span>
               </div>
             </div>
           </button>`;
@@ -406,6 +431,14 @@
         });
       });
 
+      const activeFreeGift = data.freeGift && data.freeGift.enabled === true && String(data.freeGift.productId || '') === selected.id;
+      const freeGiftBanner = activeFreeGift
+        ? `<div class="ed-info-note" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <span><strong>Cart Free-Gift Offer:</strong> Unlocked free on orders of ₹${Number(data.freeGift.minOrder || 500).toLocaleString('en-IN')}+.</span>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-goto-coupons">Edit Offer Settings →</button>
+          </div>`
+        : '';
+
       detailHtml = `
         <div class="ed-card">
           <div class="ed-card-header">
@@ -420,6 +453,7 @@
               <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" id="btn-del-product">Delete</button>
             </div>
           </div>
+          ${freeGiftBanner}
 
           <div class="ed-form-grid">
             <div class="ed-field is-full">
@@ -512,6 +546,54 @@
                 </div>
               </div>
             `).join('') || '<div class="ed-empty">No images yet. Click + Add Image.</div>'}
+          </div>
+        </div>
+
+        <!-- Spec Rate Variants -->
+        <div class="ed-card">
+          <div class="ed-card-header">
+            <div>
+              <h3 class="ed-card-title">Spec Rate Variants (${(selected.variants || []).length})</h3>
+              <p class="ed-help" style="margin:2px 0 0">Add switchable spec options (e.g. 12 Months vs 6 Months) with separate rates &amp; default selection. Leave empty for a single fixed price.</p>
+            </div>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-variant">+ Add Option</button>
+          </div>
+          <div class="ed-form-grid" style="margin-bottom:${(selected.variants || []).length ? '12px' : '0'}">
+            <div class="ed-field is-full">
+              <label for="prod-variant-label">Option Title (shown above choices on Product page)</label>
+              <input class="ed-input" id="prod-variant-label" data-prod-field="variantLabel" value="${esc(selected.variantLabel || '')}" placeholder="e.g. Duration, Edition, Pack Size (defaults to Option)" />
+            </div>
+          </div>
+          <div class="ed-repeat-list">
+            ${(selected.variants || []).map((v, i) => `
+              <div class="ed-variant-row" data-variant-idx="${i}">
+                <label class="ed-variant-default" title="Selected automatically when opening product page">
+                  <input type="radio" name="prod-default-var" data-variant-default ${v.isDefault ? 'checked' : ''} />
+                  <span>Default</span>
+                </label>
+                <div class="ed-field">
+                  <label>Option Name</label>
+                  <input class="ed-input" data-variant-field="label" value="${esc(v.label || '')}" placeholder="e.g. 12 Months" />
+                </div>
+                <div class="ed-field">
+                  <label>Rate (₹)</label>
+                  <input class="ed-input" type="number" min="0" step="1" data-variant-field="price" value="${Number(v.price || 0)}" />
+                </div>
+                <div class="ed-field">
+                  <label>Cost (₹)</label>
+                  <input class="ed-input" type="number" min="0" step="1" data-variant-field="costPrice" value="${v.costPrice !== undefined ? Number(v.costPrice) : ''}" placeholder="0" />
+                </div>
+                <div class="ed-field">
+                  <label>SKU (opt)</label>
+                  <input class="ed-input" data-variant-field="sku" value="${esc(v.sku || '')}" placeholder="Optional" />
+                </div>
+                <div style="display:flex;gap:4px;padding-bottom:4px">
+                  <button type="button" class="ed-btn-mini" data-variant-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                  <button type="button" class="ed-btn-mini" data-variant-move="1" ${i === selected.variants.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-variant-del>✕</button>
+                </div>
+              </div>
+            `).join('') || '<div class="ed-empty">No pricing variants added — using base Price above (the option section will be hidden on the product page).</div>'}
           </div>
         </div>
 
@@ -1502,18 +1584,75 @@
     `;
   }
 
-  /* ---------------- 7. Coupons Tab ---------------- */
+  /* ---------------- 7. Coupons & Offers Tab ---------------- */
+  function ensureFreeGiftObj() {
+    if (!data.freeGift || typeof data.freeGift !== 'object') {
+      data.freeGift = {
+        enabled: false,
+        minOrder: 500,
+        productId: (data.products[0] && data.products[0].id) || '',
+        headline: 'Free Gift on Orders {min}+',
+        upsellText: 'Add {remaining} more to make {min} above and get {product} FREE!',
+        unlockedText: 'Order above {min} unlocked — add your {product} FREE!',
+      };
+    }
+    return data.freeGift;
+  }
+
   function renderCouponsTab() {
     data.coupons = Array.isArray(data.coupons) ? data.coupons : [];
     const coupons = data.coupons;
+    const fg = ensureFreeGiftObj();
+    const minOrder = Math.max(0, Math.round(Number(fg.minOrder) || 0));
+    const giftProd = data.products.find((p) => p.id === fg.productId) || null;
     els.main.innerHTML = `
       <div class="ed-section-head">
         <div>
-          <p class="ed-kicker">Promotions &amp; Discounts</p>
-          <h1 class="ed-title">Coupon Codes</h1>
-          <p class="ed-subtitle">Create discount codes customers can apply in the shopping cart (verified server-side at checkout).</p>
+          <p class="ed-kicker">Promotions, Free Gifts &amp; Discounts</p>
+          <h1 class="ed-title">Coupons &amp; Cart Offers</h1>
+          <p class="ed-subtitle">Configure the cart free-gift suggestion threshold and create promo codes verified server-side at checkout.</p>
         </div>
         <button type="button" class="ed-btn ed-btn-primary" id="btn-add-coupon">+ Add Coupon Code</button>
+      </div>
+
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <p class="ed-kicker">Cart Threshold Reward</p>
+            <h2 class="ed-card-title">Free Gift on Orders Above ₹${minOrder.toLocaleString('en-IN')}</h2>
+            <p class="ed-help" style="margin:2px 0 0">Suggests the reward product in the cart drawer with a live remaining-amount progress bar and lets customers claim it for ₹0 once unlocked.</p>
+          </div>
+          <label class="ed-checkbox-row" style="font-size:0.85rem">
+            <input type="checkbox" data-freegift-field="enabled" ${fg.enabled ? 'checked' : ''} />
+            <span>Enable Offer</span>
+          </label>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>Free Gift Product</label>
+            <select class="ed-select" data-freegift-field="productId">
+              <option value="">Select a product…</option>
+              ${data.products.map((p) => `<option value="${esc(p.id)}"${p.id === fg.productId ? ' selected' : ''}>${esc(p.name)}${Number(p.price) > 0 ? ` (₹${Number(p.price)})` : ''}</option>`).join('')}
+            </select>
+            ${giftProd ? `<div style="margin-top:6px"><button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-jump-gift-product">Edit "${esc(giftProd.name)}" Details →</button></div>` : ''}
+          </div>
+          <div class="ed-field">
+            <label>Minimum Order Value to Unlock Free (INR ₹)</label>
+            <input class="ed-input" type="number" min="1" step="1" data-freegift-field="minOrder" value="${minOrder}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Offer Badge / Title</label>
+            <input class="ed-input" data-freegift-field="headline" value="${esc(fg.headline || '')}" placeholder="Free Gift on Orders {min}+" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Suggestion Prompt Before Threshold (supports <code>{remaining}</code>, <code>{min}</code>, <code>{product}</code>)</label>
+            <input class="ed-input" data-freegift-field="upsellText" value="${esc(fg.upsellText || '')}" placeholder="Add {remaining} more to make {min} above and get {product} FREE!" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Unlocked Message At / Above Threshold</label>
+            <input class="ed-input" data-freegift-field="unlockedText" value="${esc(fg.unlockedText || '')}" placeholder="Order above {min} unlocked — add your {product} FREE!" />
+          </div>
+        </div>
       </div>
 
       ${coupons.length ? coupons.map((c, idx) => `
@@ -1693,8 +1832,12 @@
       } else if (field === 'id') {
         const nextId = target.value.trim();
         if (nextId && !data.products.some((other) => other !== p && other.id === nextId)) {
+          const prevId = p.id;
           p.id = nextId;
           selectedProductId = nextId;
+          if (data.freeGift && data.freeGift.productId === prevId) {
+            data.freeGift.productId = nextId;
+          }
         }
       } else {
         p[field] = target.value;
@@ -1735,6 +1878,25 @@
         const nextSrc = resolveImage(imgObj, 240);
         if (prev && prev.tagName === 'IMG') prev.src = nextSrc;
       }
+      markDirty();
+      return;
+    }
+
+    // Product spec rate variants
+    if (target.dataset.variantField) {
+      const p = getSelectedProduct();
+      const row = target.closest('[data-variant-idx]');
+      if (!p || !row || !Array.isArray(p.variants)) return;
+      const v = p.variants[Number(row.dataset.variantIdx)];
+      if (!v) return;
+      const field = target.dataset.variantField;
+      if (field === 'price' || field === 'costPrice') {
+        if (field === 'costPrice' && target.value.trim() === '') delete v.costPrice;
+        else v[field] = Math.max(0, Number(target.value || 0));
+      } else {
+        v[field] = target.value;
+      }
+      syncProductPriceFromVariants(p);
       markDirty();
       return;
     }
@@ -1915,6 +2077,22 @@
         data.settings[field] = target.value;
       }
       markDirty();
+      return;
+    }
+
+    // Free Gift Threshold Offer
+    if (target.dataset.freegiftField) {
+      const fg = ensureFreeGiftObj();
+      const field = target.dataset.freegiftField;
+      if (field === 'enabled') {
+        fg.enabled = target.checked;
+      } else if (field === 'minOrder') {
+        fg.minOrder = Math.max(0, Math.round(Number(target.value || 0)));
+      } else {
+        fg[field] = target.value;
+      }
+      markDirty();
+      if (field === 'enabled' || field === 'productId') renderCouponsTab();
       return;
     }
 
@@ -2150,6 +2328,58 @@
         const next = idx + Number(moveBtn.dataset.imgMove);
         if (next >= 0 && next < p.images.length) {
           [p.images[idx], p.images[next]] = [p.images[next], p.images[idx]];
+          markDirty();
+          renderProductsTab();
+        }
+        return;
+      }
+    }
+
+    // Product Spec Rate Variants actions
+    if (target.id === 'btn-add-variant') {
+      const p = getSelectedProduct();
+      if (!p) return;
+      p.variants = Array.isArray(p.variants) ? p.variants : [];
+      const hasDefault = p.variants.some((v) => v.isDefault);
+      p.variants.push({
+        label: p.variants.length === 0 ? '12 Months' : '6 Months',
+        price: Number(p.price || 0),
+        costPrice: Number(p.costPrice || 0),
+        sku: '',
+        isDefault: !hasDefault,
+      });
+      syncProductPriceFromVariants(p);
+      markDirty();
+      renderProductsTab();
+      return;
+    }
+
+    const varRow = target.closest('[data-variant-idx]');
+    if (varRow) {
+      const p = getSelectedProduct();
+      const idx = Number(varRow.dataset.variantIdx);
+      if (target.matches('[data-variant-default]')) {
+        p.variants.forEach((v, i) => { v.isDefault = i === idx; });
+        syncProductPriceFromVariants(p);
+        markDirty();
+        renderProductsTab();
+        return;
+      }
+      if (target.closest('[data-variant-del]')) {
+        const wasDefault = Boolean(p.variants[idx]?.isDefault);
+        p.variants.splice(idx, 1);
+        if (wasDefault && p.variants.length) p.variants[0].isDefault = true;
+        syncProductPriceFromVariants(p);
+        markDirty();
+        renderProductsTab();
+        return;
+      }
+      const moveBtn = target.closest('[data-variant-move]');
+      if (moveBtn) {
+        const next = idx + Number(moveBtn.dataset.variantMove);
+        if (next >= 0 && next < p.variants.length) {
+          [p.variants[idx], p.variants[next]] = [p.variants[next], p.variants[idx]];
+          syncProductPriceFromVariants(p);
           markDirty();
           renderProductsTab();
         }
@@ -2492,6 +2722,20 @@
       data.homeSections.storyTags.splice(Number(storyTagRow.dataset.storyTagIdx), 1);
       markDirty();
       renderHomeTab();
+      return;
+    }
+
+    if (target.id === 'btn-goto-coupons') {
+      activeTab = 'coupons';
+      renderActiveTab();
+      return;
+    }
+
+    if (target.id === 'btn-jump-gift-product') {
+      const fg = ensureFreeGiftObj();
+      if (fg.productId) selectedProductId = fg.productId;
+      activeTab = 'products';
+      renderActiveTab();
       return;
     }
 

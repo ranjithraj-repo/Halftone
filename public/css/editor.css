@@ -1053,7 +1053,8 @@ textarea {
   .ed-image-row,
   .ed-image-fields,
   .ed-color-row,
-  .ed-inline-row {
+  .ed-inline-row,
+  .ed-variant-row {
     grid-template-columns: 1fr;
   }
 }

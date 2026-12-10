@@ -58,8 +58,9 @@ function buildTextLines(order, brand, { isOwner = false } = {}) {
   (order.items || []).forEach((item, idx) => {
     const qty = Number(item.quantity) || 1;
     const lineTotal = item.lineTotal ?? Number(item.price || 0) * qty;
+    const specs = [item.modeLabel, item.variant, item.color, item.texture].filter(Boolean).join(' | ');
     lines.push(
-      `${idx + 1}. ${item.name || ''}${item.modeLabel ? ` (${item.modeLabel})` : ''} — Colour: ${item.color || 'Standard'} | Texture: ${item.texture || 'Standard'} | Qty: ${qty} x Rs.${inr(item.price)} = Rs.${inr(lineTotal)}`,
+      `${idx + 1}. ${item.name || ''}${specs ? ` (${specs})` : ''} | Qty: ${qty} x Rs.${inr(item.price)} = Rs.${inr(lineTotal)}`,
     );
   });
 
@@ -93,7 +94,7 @@ function buildHtmlEmail(order, brand, { isOwner = false, contactEmail = '' } = {
         <tr>
           <td style="padding:10px 8px;border-bottom:1px solid #ece9e2">
             <strong>${escHtml(item.name || '')}</strong><br />
-            <span style="color:#6b6860;font-size:12px">${escHtml([item.modeLabel, item.color, item.texture].filter(Boolean).join(' · '))}</span>
+            <span style="color:#6b6860;font-size:12px">${escHtml([item.modeLabel, item.variant, item.color, item.texture].filter(Boolean).join(' · '))}</span>
           </td>
           <td style="padding:10px 8px;border-bottom:1px solid #ece9e2;text-align:center">${qty}</td>
           <td style="padding:10px 8px;border-bottom:1px solid #ece9e2;text-align:right;white-space:nowrap">₹${escHtml(inr(lineTotal))}</td>
