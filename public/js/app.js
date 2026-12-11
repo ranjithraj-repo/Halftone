@@ -445,6 +445,7 @@
               <section class="detail-section" id="modal-about-section">
                 <h3 class="detail-label">About this piece</h3>
                 <p class="modal-description" id="modal-product-desc"></p>
+                <div class="modal-bulk-callout" id="modal-bulk-callout" hidden></div>
               </section>
               <section class="detail-section" id="modal-specs-section">
                 <h3 class="detail-label">Specifications</h3>
@@ -471,6 +472,10 @@
                     <button type="button" class="qty-btn" id="qty-increase" aria-label="Increase quantity">+</button>
                   </div>
                   <button type="button" class="btn btn-primary add-to-cart-btn" id="modal-add-to-cart"><span>Add to Cart</span><span id="modal-add-price"></span></button>
+                </div>
+                <div class="modal-bulk-bar" id="modal-bulk-bar" hidden>
+                  <span id="modal-bulk-hint" style="font-size:12px;color:var(--ink-muted)"></span>
+                  <button type="button" class="modal-bulk-btn" id="modal-bulk-btn"></button>
                 </div>
               </section>
             </div>
@@ -658,9 +663,11 @@
       .join('');
     const cat = DATA.categories[product.category];
     const catLabel = cat ? cat.label : product.category;
-    const leadImg = (product.images && product.images[0]) || { id: '', alt: product.name };
     const variants = getProductVariants(product);
     const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+    const leadImg = (defVar && defVar.image && resolveImage(defVar.image, 1000))
+      ? defVar.image
+      : ((product.images && product.images[0]) || { id: '', alt: product.name });
     const rateLabel = formatRate(displayPrice);
     const priceHtml = renderPriceDisplayHtml(displayPrice, product, defVar);
     const offerTagText = product.showOfferTag === true ? String(product.offerTag || '').trim() : '';
@@ -936,22 +943,31 @@
     if ($('categories-kicker')) $('categories-kicker').textContent = hs.categoriesKicker || 'Shop by category';
     if ($('categories-heading')) $('categories-heading').textContent = hs.categoriesHeading || 'Categories';
 
-    $('category-grid').innerHTML = Object.entries(DATA.categories)
-      .map(([key, c], index) => {
-        const count = productsFor(state.mode, key).length;
-        return `
-          <a class="category-tile${animate ? ' is-entering' : ''}" style="--card-index:${index}" href="${categoryHref(key)}">
-            <div class="category-tile-media">${mediaImg(c.image || {}, { width: 700 })}</div>
-            <div class="category-tile-body">
-              <div>
-                <h3 class="category-tile-name">${esc(c.label)}</h3>
-                <span class="category-tile-count">${pad2(count)} ${count === 1 ? 'piece' : 'pieces'}</span>
+    const catEntries = Object.entries(DATA.categories);
+    const catGrid = $('category-grid');
+    if (catGrid) {
+      const catCols = catEntries.length === 6
+        ? 3
+        : Math.max(1, Math.min(5, catEntries.length));
+      catGrid.style.setProperty('--cat-cols', String(catCols));
+      catGrid.dataset.catCount = String(catEntries.length);
+      catGrid.innerHTML = catEntries
+        .map(([key, c], index) => {
+          const count = productsFor(state.mode, key).length;
+          return `
+            <a class="category-tile${animate ? ' is-entering' : ''}" style="--card-index:${index}" href="${categoryHref(key)}">
+              <div class="category-tile-media">${mediaImg(c.image || {}, { width: 700 })}</div>
+              <div class="category-tile-body">
+                <div>
+                  <h3 class="category-tile-name">${esc(c.label)}</h3>
+                  <span class="category-tile-count">${pad2(count)} ${count === 1 ? 'piece' : 'pieces'}</span>
+                </div>
+                <span class="category-tile-arrow" aria-hidden="true">→</span>
               </div>
-              <span class="category-tile-arrow" aria-hidden="true">→</span>
-            </div>
-          </a>`;
-      })
-      .join('');
+            </a>`;
+        })
+        .join('');
+    }
 
     // Explainer floating button visibility
     const explainerFab = $('explainer-fab-wrap');
@@ -1162,7 +1178,8 @@
     }
 
     const aboutText = String(product.description || product.shortDesc || '').trim();
-    if (els.aboutSection) els.aboutSection.hidden = !aboutText;
+    const bdPreview = getBulkDiscountInfo(product, getActiveUnitPrice(product), 1);
+    if (els.aboutSection) els.aboutSection.hidden = !aboutText && !bdPreview.enabled;
     $('modal-product-desc').textContent = aboutText;
 
     const validSpecs = (Array.isArray(product.specs) ? product.specs : [])
@@ -1184,15 +1201,27 @@
       : 'No customer reviews yet';
     $('reviews-list').innerHTML = reviews.length
       ? reviews
-        .map((r) => `
+        .map((r) => {
+          const revPhotos = (Array.isArray(r.images) ? r.images : []).filter((im) => resolveImage(im, 400));
+          const photosHtml = revPhotos.length
+            ? `<div class="review-photos">${revPhotos.map((im, iIdx) => {
+                const fullSrc = resolveImage(im, 1200);
+                const thumbSrc = resolveImage(im, 320);
+                const cap = `${r.author || 'Customer'} · ${product.name}`;
+                return `<button type="button" class="review-photo-thumb" data-review-photo="${esc(fullSrc)}" data-review-caption="${esc(cap)}" aria-label="View review photo ${iIdx + 1} by ${esc(r.author || 'Customer')}"><img src="${esc(thumbSrc)}" alt="${esc((im && im.alt) || cap)}" loading="lazy" decoding="async" /></button>`;
+              }).join('')}</div>`
+            : '';
+          return `
           <article class="review-card">
             <div class="review-card-head">
               <div><div class="review-author">${esc(r.author)}</div><div class="review-meta">${esc(r.location)} · ${esc(r.date)}</div></div>
               <div class="review-stars" aria-label="${esc(r.rating)} out of 5 stars">${renderStars(r.rating)}</div>
             </div>
             <p class="review-text">${esc(r.text)}</p>
+            ${photosHtml}
             ${r.variant ? `<div class="review-variant-tag">${esc(r.variant)}</div>` : ''}
-          </article>`)
+          </article>`;
+        })
         .join('')
       : '<p class="modal-description">Be the first to share your impression of this piece.</p>';
 
@@ -1275,9 +1304,27 @@
     updateModalPurchaseUI();
   }
 
+  function getModalCarouselImages() {
+    if (!state.activeProduct) return [{ id: '', alt: '', caption: 'Preview' }];
+    const product = state.activeProduct;
+    const rawImages = Array.isArray(product.images) ? product.images : [];
+    const activeVar = getActiveProductVariant(product);
+    const varImg = activeVar && activeVar.image && resolveImage(activeVar.image, 1200) ? activeVar.image : null;
+    if (varImg) {
+      const varSrc = resolveImage(varImg, 1200);
+      const varSlide = {
+        id: varImg.id,
+        alt: varImg.alt || `${product.name} — ${activeVar.label}`,
+        caption: varImg.caption || activeVar.label,
+      };
+      const rest = rawImages.filter((im) => resolveImage(im, 1200) !== varSrc);
+      return [varSlide, ...rest];
+    }
+    return rawImages.length ? rawImages : [{ id: '', alt: product.name, caption: 'Preview' }];
+  }
+
   function renderCarousel() {
-    const rawImages = Array.isArray(state.activeProduct.images) ? state.activeProduct.images : [];
-    const images = rawImages.length ? rawImages : [{ id: '', alt: state.activeProduct.name, caption: 'Preview' }];
+    const images = getModalCarouselImages();
 
     els.carouselTrack.innerHTML = images
       .map((image, idx) => {
@@ -1301,8 +1348,7 @@
   }
 
   const slideCount = () => {
-    if (!state.activeProduct || !Array.isArray(state.activeProduct.images) || !state.activeProduct.images.length) return 1;
-    return state.activeProduct.images.length;
+    return getModalCarouselImages().length;
   };
 
   function goToSlide(index) {
@@ -1318,27 +1364,91 @@
     });
   }
 
+  function getBulkDiscountInfo(product, baseUnitPrice, quantity = 1) {
+    const bd = product && product.bulkDiscount && typeof product.bulkDiscount === 'object'
+      ? product.bulkDiscount
+      : null;
+    if (!bd || bd.enabled !== true) {
+      return { enabled: false, minQty: 10, discountPercent: 0, applied: false, unitPrice: baseUnitPrice, regularUnit: baseUnitPrice, label: '' };
+    }
+    const minQty = Math.max(2, Math.round(Number(bd.minQty) || 10));
+    const discountPercent = Math.min(99, Math.max(0, Number(bd.discountPercent) || 0));
+    if (discountPercent <= 0) {
+      return { enabled: false, minQty, discountPercent: 0, applied: false, unitPrice: baseUnitPrice, regularUnit: baseUnitPrice, label: '' };
+    }
+    const discountedUnit = baseUnitPrice > 0
+      ? Math.max(1, Math.round((baseUnitPrice * (100 - discountPercent)) / 100))
+      : 0;
+    const applied = quantity >= minQty;
+    return {
+      enabled: true,
+      minQty,
+      discountPercent,
+      applied,
+      discountedUnit,
+      unitPrice: applied ? discountedUnit : baseUnitPrice,
+      regularUnit: baseUnitPrice,
+      label: String(bd.label || '').trim(),
+    };
+  }
+
   function updateModalPurchaseUI() {
     if (!state.activeProduct) return;
     const activeVar = getActiveProductVariant(state.activeProduct);
-    const unitPrice = getActiveUnitPrice(state.activeProduct);
+    const baseUnit = getActiveUnitPrice(state.activeProduct);
+    const bulk = getBulkDiscountInfo(state.activeProduct, baseUnit, state.quantity);
     els.qtyValue.textContent = String(state.quantity);
+
     const modalPriceEl = $('modal-product-price');
     if (modalPriceEl) {
-      modalPriceEl.innerHTML = renderPriceDisplayHtml(unitPrice, state.activeProduct, activeVar);
+      if (bulk.applied && baseUnit > 0) {
+        modalPriceEl.innerHTML = `<s class="price-strike">${esc(formatINR(baseUnit))}</s><span>${esc(formatINR(bulk.unitPrice))}</span><span class="bulk-discount-pill">${esc(bulk.discountPercent)}% Bulk Off</span>`;
+      } else {
+        modalPriceEl.innerHTML = renderPriceDisplayHtml(baseUnit, state.activeProduct, activeVar);
+      }
     }
+
+    const bulkCallout = $('modal-bulk-callout');
+    if (bulkCallout) {
+      bulkCallout.hidden = !bulk.enabled;
+      if (bulk.enabled) {
+        const autoNote = baseUnit > 0
+          ? `Bulk Order Offer: Order ${bulk.minQty}+ units & get ${bulk.discountPercent}% off (${formatINR(bulk.discountedUnit)}/unit instead of ${formatINR(baseUnit)}).`
+          : `Bulk Order Offer: Order ${bulk.minQty}+ units & get ${bulk.discountPercent}% off — enquire below for bulk pricing.`;
+        bulkCallout.textContent = bulk.label || autoNote;
+      }
+    }
+
+    const bulkBar = $('modal-bulk-bar');
+    const bulkHint = $('modal-bulk-hint');
+    const bulkBtn = $('modal-bulk-btn');
+    if (bulkBar && bulkBtn) {
+      bulkBar.hidden = !bulk.enabled;
+      if (bulk.enabled) {
+        bulkBtn.classList.toggle('is-active', bulk.applied);
+        bulkBtn.textContent = bulk.applied
+          ? `✓ ${bulk.discountPercent}% Off Applied (${bulk.minQty}+)`
+          : `Order ${bulk.minQty}+ · Get ${bulk.discountPercent}% Off`;
+        if (bulkHint) {
+          bulkHint.textContent = bulk.applied
+            ? (baseUnit > 0 ? `Saving ${formatINR((baseUnit - bulk.unitPrice) * state.quantity)} on this bulk order` : `Bulk ${bulk.discountPercent}% discount selected`)
+            : `Switch qty to ${bulk.minQty}+ for ${bulk.discountPercent}% bulk discount`;
+        }
+      }
+    }
+
     if ($('modal-sku-label')) $('modal-sku-label').textContent = (activeVar && activeVar.sku) || state.activeProduct.sku || '';
     const taxNote = document.querySelector('#product-modal .modal-tax-note');
-    if (taxNote) taxNote.hidden = unitPrice <= 0;
+    if (taxNote) taxNote.hidden = baseUnit <= 0;
     const addBtn = $('modal-add-to-cart');
     if (addBtn) {
       const labelSpan = addBtn.querySelector('span:first-child');
-      if (unitPrice <= 0) {
+      if (baseUnit <= 0) {
         if (labelSpan) labelSpan.textContent = 'Enquire on WhatsApp';
-        els.modalAddPrice.textContent = '↗';
+        els.modalAddPrice.textContent = bulk.applied ? `${bulk.discountPercent}% Bulk ↗` : '↗';
       } else {
-        if (labelSpan) labelSpan.textContent = 'Add to Cart';
-        els.modalAddPrice.textContent = formatINR(unitPrice * state.quantity);
+        if (labelSpan) labelSpan.textContent = bulk.applied ? `Add Bulk (${bulk.discountPercent}% Off)` : 'Add to Cart';
+        els.modalAddPrice.textContent = formatINR(bulk.unitPrice * state.quantity);
       }
     }
   }
@@ -1393,8 +1503,9 @@
     const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
     const unitPrice = getActiveUnitPrice(product);
     if (unitPrice <= 0) {
+      const bulk = getBulkDiscountInfo(product, 0, state.quantity);
       const brandName = DATA.settings.brandName || 'Halftoned.in';
-      const qtyLine = `${product.name}${variant ? ` (${variant})` : ''} × ${state.quantity}`;
+      const qtyLine = `${product.name}${variant ? ` (${variant})` : ''} × ${state.quantity}${bulk.applied ? ` [Bulk ${bulk.discountPercent}% Off]` : ''}`;
       window.open(
         whatsappUrl(`Hi ${brandName}, I'd like to know the rate / order:\n${qtyLine}`),
         '_blank',
@@ -1456,8 +1567,49 @@
     return DATA.settings.qaMode === true;
   }
 
-  function getShippingFee() {
-    return Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
+  function getShippingInfo(subtotal = 0) {
+    const baseFee = Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
+    const freeAbove = Math.max(0, Math.round(Number(DATA.settings.freeShippingThreshold ?? 500)));
+    const unlocked = freeAbove > 0 && subtotal >= freeAbove;
+    const fee = unlocked ? 0 : baseFee;
+    const remaining = unlocked || freeAbove <= 0 ? 0 : Math.max(0, freeAbove - subtotal);
+    return { baseFee, freeAbove, unlocked, fee, remaining };
+  }
+
+  function resolveCartLinePricing(item) {
+    const qty = Math.max(1, Number(item.quantity || 1));
+    if (isOfferCartItem(item)) {
+      const offerUnit = Math.max(0, Number(item.price || 0));
+      return {
+        baseUnit: offerUnit,
+        unitPrice: offerUnit,
+        lineTotal: offerUnit * qty,
+        regularTotal: Number(item.regularPrice || offerUnit) * qty,
+        bulkApplied: false,
+        discountPercent: 0,
+        minQty: 0,
+      };
+    }
+    const product = DATA.products.find((p) => p.id === item.productId);
+    let baseUnit = Number(item.price || 0);
+    if (product) {
+      const variants = getProductVariants(product);
+      const matchedVar = item.variant
+        ? variants.find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase())
+        : (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
+      const catalogUnit = Number(matchedVar ? matchedVar.price : product.price || 0);
+      if (catalogUnit > 0) baseUnit = catalogUnit;
+    }
+    const bulk = getBulkDiscountInfo(product, baseUnit, qty);
+    return {
+      baseUnit,
+      unitPrice: bulk.unitPrice,
+      lineTotal: bulk.unitPrice * qty,
+      regularTotal: baseUnit * qty,
+      bulkApplied: bulk.applied,
+      discountPercent: bulk.discountPercent,
+      minQty: bulk.minQty,
+    };
   }
 
   function getCartSuggestionRules() {
@@ -1500,7 +1652,7 @@
   function getPaidCartSubtotal() {
     return state.cart
       .filter((i) => !isOfferCartItem(i))
-      .reduce((s, i) => s + Number(i.price || 0) * Number(i.quantity || 1), 0);
+      .reduce((s, i) => s + resolveCartLinePricing(i).lineTotal, 0);
   }
 
   function getPaidCartProductIds() {
@@ -1856,16 +2008,26 @@
       .map((item, idx) => {
         const isOffer = isOfferCartItem(item);
         const isFree = isOffer && Number(item.price || 0) <= 0;
-        const lineSubtotal = Number(item.price || 0) * item.quantity;
+        const pricing = resolveCartLinePricing(item);
+        const lineSubtotal = pricing.lineTotal;
         subtotal += lineSubtotal;
         const product = DATA.products.find((p) => p.id === item.productId);
-        const thumbSrc = product && product.images && product.images[0] ? resolveImage(product.images[0], 200) : '';
+        const matchedVar = product && item.variant
+          ? getProductVariants(product).find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase())
+          : null;
+        const thumbImg = (matchedVar && matchedVar.image && resolveImage(matchedVar.image, 200))
+          ? matchedVar.image
+          : (product && product.images && product.images[0]);
+        const thumbSrc = thumbImg ? resolveImage(thumbImg, 200) : '';
         const thumb = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
         const offerPill = isFree
           ? '<span class="cart-gift-pill">FREE</span>'
-          : (isOffer ? '<span class="cart-gift-pill">OFFER</span>' : '');
-        const strikePriceHtml = isOffer && Number(item.regularPrice || 0) > lineSubtotal
-          ? `<s class="price-strike" style="margin-right:6px">${esc(formatINR(item.regularPrice))}</s>`
+          : (isOffer
+            ? '<span class="cart-gift-pill">OFFER</span>'
+            : (pricing.bulkApplied ? `<span class="bulk-discount-pill">${esc(pricing.discountPercent)}% BULK OFF</span>` : ''));
+        const strikeAmt = isOffer ? pricing.regularTotal : (pricing.bulkApplied ? pricing.regularTotal : 0);
+        const strikePriceHtml = strikeAmt > lineSubtotal
+          ? `<s class="price-strike" style="margin-right:6px">${esc(formatINR(strikeAmt))}</s>`
           : '';
 
         return `
@@ -1903,10 +2065,16 @@
     const requiresCheckoutForm = qaEnabled || rzpEnabled;
     const couponEval = state.couponCode ? computeCouponDiscount(state.couponCode, subtotal) : { ok: false, discount: 0, code: '', error: '' };
     const discount = couponEval.ok ? couponEval.discount : 0;
-    const shipping = requiresCheckoutForm ? getShippingFee() : 0;
+    const shipInfo = getShippingInfo(subtotal);
+    const shipping = requiresCheckoutForm ? shipInfo.fee : 0;
     const grandTotal = Math.max(0, subtotal - discount) + shipping;
     const c = state.customer || {};
     const reqMark = requiresCheckoutForm ? ' *' : '';
+    const checkoutShippingBanner = requiresCheckoutForm && shipInfo.freeAbove > 0
+      ? `<p class="cart-shipping-note${shipInfo.unlocked ? ' is-free' : ''}">${shipInfo.unlocked
+        ? `Free delivery unlocked (order above ${formatINR(shipInfo.freeAbove)})!`
+        : `Free delivery on orders above ${formatINR(shipInfo.freeAbove)} — add ${formatINR(shipInfo.remaining)} more to waive ${formatINR(shipInfo.baseFee)} delivery charge.`}</p>`
+      : '';
 
     const formHtml = `
       <section class="cart-checkout-section" aria-label="Delivery details">
@@ -1948,6 +2116,7 @@
             <input class="cart-input" id="chk-notes" data-cust-field="notes" value="${esc(c.notes || '')}" placeholder="Custom text / delivery note" />
           </div>
         </div>
+        ${checkoutShippingBanner}
       </section>`;
 
     const hasAnyCust = Boolean(c.name || c.phone || c.email || c.address);
@@ -1978,23 +2147,25 @@
           ${state.cart.map((item) => {
             const isOffer = isOfferCartItem(item);
             const isFree = isOffer && Number(item.price || 0) <= 0;
-            const amt = Number(item.price || 0) * item.quantity;
+            const pricing = resolveCartLinePricing(item);
+            const amt = pricing.lineTotal;
             return `
             <div class="cart-bill-line">
               <div>
-                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${isFree ? ' <span class="cart-gift-pill">FREE</span>' : (isOffer ? ' <span class="cart-gift-pill">OFFER</span>' : '')}</div>
+                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${isFree ? ' <span class="cart-gift-pill">FREE</span>' : (isOffer ? ' <span class="cart-gift-pill">OFFER</span>' : (pricing.bulkApplied ? ` <span class="bulk-discount-pill">${esc(pricing.discountPercent)}% BULK OFF</span>` : ''))}</div>
                 <div class="cart-bill-item-meta">${esc([item.variant, item.color !== 'Standard' ? item.color : '', item.texture !== 'Standard Stock' ? item.texture : ''].filter(Boolean).join(' · ') || item.modeLabel)}</div>
               </div>
-              <span>${isFree ? 'FREE' : formatINR(amt)}</span>
+              <span>${pricing.bulkApplied && pricing.regularTotal > amt ? `<s class="price-strike" style="margin-right:6px">${esc(formatINR(pricing.regularTotal))}</s>` : ''}${isFree ? 'FREE' : formatINR(amt)}</span>
             </div>`;
           }).join('')}
         </div>
         <div class="cart-bill-totals">
           <div class="cart-summary-row"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
           ${discount > 0 ? `<div class="cart-summary-row cart-summary-discount"><span>Coupon (${esc(couponEval.code)})</span><span>−${formatINR(discount)}</span></div>` : ''}
-          <div class="cart-summary-row cart-summary-muted"><span>Shipping</span><span>${requiresCheckoutForm ? (shipping > 0 ? formatINR(shipping) : 'Free') : 'Calculated on WhatsApp'}</span></div>
+          <div class="cart-summary-row cart-summary-muted"><span>Shipping${requiresCheckoutForm && shipInfo.freeAbove > 0 && shipInfo.unlocked ? ' <span class="cart-gift-pill">FREE ₹' + esc(shipInfo.freeAbove) + '+</span>' : ''}</span><span>${requiresCheckoutForm ? (shipping > 0 ? formatINR(shipping) : 'Free') : 'Calculated on WhatsApp'}</span></div>
           <div class="cart-summary-row cart-summary-total"><span>Total Payable</span><span>${formatINR(grandTotal)}</span></div>
         </div>
+        ${checkoutShippingBanner}
       </section>`;
 
     const couponMsgText = state.couponError || (couponEval.ok ? `Coupon ${couponEval.code} applied (−${formatINR(discount)}).` : couponEval.error);
@@ -2325,13 +2496,16 @@
     let grandTotal = 0;
 
     state.cart.forEach((item, index) => {
-      const subtotal = item.isFreeGift ? 0 : item.price * item.quantity;
+      const pricing = resolveCartLinePricing(item);
+      const isOffer = isOfferCartItem(item);
+      const isFree = isOffer && Number(item.price || 0) <= 0;
+      const subtotal = pricing.lineTotal;
       grandTotal += subtotal;
-      lines.push(`${index + 1}. ${item.name} (${item.modeLabel})${item.isFreeGift ? ' [FREE GIFT]' : ''}`);
+      lines.push(`${index + 1}. ${item.name} (${item.modeLabel})${isFree ? ' [FREE GIFT]' : (pricing.bulkApplied ? ` [BULK ${pricing.discountPercent}% OFF]` : '')}`);
       if (item.variant) lines.push(`   • ${item.variantLabel || 'Option'}: ${item.variant}`);
       if (item.color && item.color !== 'Standard') lines.push(`   • Colour: ${item.color}`);
       if (item.texture && item.texture !== 'Standard Stock') lines.push(`   • Texture: ${item.texture}`);
-      lines.push(`   • Quantity: ${item.quantity} × ${item.isFreeGift ? 'FREE (₹0)' : formatINR(item.price)} = ${item.isFreeGift ? 'FREE (₹0)' : formatINR(subtotal)}`);
+      lines.push(`   • Quantity: ${item.quantity} × ${isFree ? 'FREE (₹0)' : formatINR(pricing.unitPrice)} = ${isFree ? 'FREE (₹0)' : formatINR(subtotal)}`);
       lines.push('');
     });
 
@@ -2493,6 +2667,18 @@
       return;
     }
 
+    const revPhotoBtn = e.target.closest('[data-review-photo]');
+    if (revPhotoBtn) {
+      $('info-modal-kicker').textContent = 'Customer review photo';
+      $('info-modal-title').textContent = revPhotoBtn.dataset.reviewCaption || 'Customer impression';
+      els.infoModalContent.innerHTML = `<img class="review-lightbox-img" src="${esc(revPhotoBtn.dataset.reviewPhoto)}" alt="${esc(revPhotoBtn.dataset.reviewCaption || 'Review photo')}" />`;
+      els.infoModal.classList.add('is-open');
+      els.infoModal.setAttribute('aria-hidden', 'false');
+      els.body.classList.add('no-scroll');
+      els.infoModalClose.focus({ preventScroll: true });
+      return;
+    }
+
     const infoBtn = e.target.closest('[data-info-modal]');
     if (infoBtn) {
       openInfoModal(infoBtn.dataset.infoModal);
@@ -2511,7 +2697,7 @@
 
     if (e.target.closest('#cart-coupon-apply')) {
       const code = ($('cart-coupon-input')?.value || '').trim().toUpperCase();
-      const subtotal = state.cart.reduce((s, item) => s + item.price * item.quantity, 0);
+      const subtotal = state.cart.reduce((s, item) => s + resolveCartLinePricing(item).lineTotal, 0);
       if (!code) {
         state.couponError = 'Enter a coupon code.';
         renderCart();
@@ -2655,6 +2841,7 @@
       if (!btn) return;
       state.selectedVariantIdx = Number(btn.dataset.variantIdx);
       renderModalVariants();
+      renderCarousel();
     });
   }
 
@@ -2685,6 +2872,16 @@
       updateModalPurchaseUI();
     }
   });
+
+  if ($('modal-bulk-btn')) {
+    $('modal-bulk-btn').addEventListener('click', () => {
+      if (!state.activeProduct) return;
+      const bulk = getBulkDiscountInfo(state.activeProduct, getActiveUnitPrice(state.activeProduct), state.quantity);
+      if (!bulk.enabled) return;
+      state.quantity = state.quantity >= bulk.minQty ? 1 : bulk.minQty;
+      updateModalPurchaseUI();
+    });
+  }
 
   $('modal-add-to-cart').addEventListener('click', addCurrentProductToCart);
 

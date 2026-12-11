@@ -5,7 +5,8 @@
     "orderNotifyEmail": "hello@halftoned.in",
     "maintenanceMode": false,
     "qaMode": false,
-    "shippingFee": 0,
+    "shippingFee": 80,
+    "freeShippingThreshold": 500,
     "visibleModes": "hand-crafted",
     "homeTitle": "Halftoned.in | Leave Your Mark — Paper Stationery & Memory Keepsakes",
     "homeMetaDesc": "Half Tone (Halftoned.in) crafts tactile calendars, daily memory journals, and photo stickers designed for Half-Toned People to write, sketch, explore, and leave their mark.",
@@ -40,7 +41,7 @@
   "homeSections": {
     "suggestedHeading": "Made for the Half-Toned",
     "suggestedLinkLabel": "Explore full range →",
-    "categoriesKicker": "Six signature formats",
+    "categoriesKicker": "Three signature collections",
     "categoriesHeading": "Leave Your Mark",
     "showHomeReviews": true,
     "homeReviewsKicker": "Half-Toned People",
@@ -114,7 +115,7 @@
           "title": "Less, but better. A handmade feel in a digital world.",
           "desc": "Two-colour hand screen printing in Black and Post Office Red on 300 GSM Natural Evolution paper with a clean 31-box layout and 6-inch wooden easel.",
           "primaryCtaLabel": "View Desk Calendar",
-          "primaryCtaHref": "/shop?category=screen-printed-calendar",
+          "primaryCtaHref": "/shop?category=calendars",
           "secondaryCtaLabel": "Our Pressroom",
           "secondaryCtaHref": "/about",
           "hero": {
@@ -156,20 +157,12 @@
     }
   },
   "categories": {
-    "weekly-calendar": {
-      "label": "Weekly Calendar",
-      "desc": "A week, clearly seen. 52 weekly sheets running Sunday through Saturday to match how your workweek actually moves.",
+    "calendars": {
+      "label": "Calendars",
+      "desc": "Weekly, Trip-Based, Hand Screen-Printed Easel, Card Small-Size, and Tearable A5 calendars crafted in Chennai.",
       "image": {
-        "id": "photo-1456735190827-d1262f71b8a3",
-        "alt": "Weekly desk calendar and workspace stationery"
-      }
-    },
-    "trip-calendar": {
-      "label": "Trip-Based Calendar",
-      "desc": "12 months. 12 places to discover. Easel travel cards with curated destinations up front and photo memory space on the back.",
-      "image": {
-        "id": "photo-1526614180703-827d23e7c8f2",
-        "alt": "Travel memory card held by hand"
+        "id": "/uploads/mxdg3b3n-fff548577967dc3a.png",
+        "alt": "Halftoned.in 2027 printed calendar collection"
       }
     },
     "daily-journal": {
@@ -180,25 +173,9 @@
         "alt": "Open A4 landscape daily journal"
       }
     },
-    "screen-printed-calendar": {
-      "label": "Screen-Printed Calendar",
-      "desc": "Less, but better. Restrained 31-box desk calendar hand screen-printed in Black & Post Office Red on a 6-inch easel.",
-      "image": {
-        "id": "/uploads/mxdg3b3n-fff548577967dc3a.png",
-        "alt": "Professional two-colour hand screen-printed desk easel calendar"
-      }
-    },
-    "tearable-calendar": {
-      "label": "Tearable Calendar",
-      "desc": "Clean tear-off A5 calendars printed on 150 GSM Natural Evolution board stock with rounded corner cutting.",
-      "image": {
-        "id": "photo-1513077202514-c511b41bd4c7",
-        "alt": "A5 tearable desk calendar sheets"
-      }
-    },
     "stickers": {
       "label": "Stickers",
-      "desc": "Print your moments. Stick them in. Size A and Size B photo stickers in stamp-ridged or clean plain edges.",
+      "desc": "Print your moments. Stick them in. Size A and Size B photo stickers — choose stamp-ridged or clean plain edges.",
       "image": {
         "id": "photo-1577201872570-cf905a1a318e",
         "alt": "Curated square journal photo stickers on desk"
@@ -213,12 +190,18 @@
       "price": 0,
       "compareAtPrice": 0,
       "showCompareAtPrice": false,
-      "costPrice": 0,
-      "sku": "HT-WC-2027",
-      "category": "weekly-calendar",
-      "badge": "2027 · 52 Weeks",
       "offerTag": "2027 Edition",
       "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
+      "costPrice": 0,
+      "sku": "HT-WC-2027",
+      "category": "calendars",
+      "badge": "2027 · 52 Weeks",
       "featured": true,
       "shortDesc": "A week, clearly seen — 52 weekly sheets following Sunday through Saturday for calm weekly focus.",
       "description": "A week-at-a-glance calendar with one sheet for each week of 2027, helping you follow the flow of your working days and weekly activities.\n\nUnlike a conventional month-per-sheet calendar, each sheet shows Sunday through Saturday — designed around the Monday-to-Friday weekday rhythm so office-goers and creators can mark milestones, make every week count, and look back on 52 weeks of progress.",
@@ -293,8 +276,14 @@
       "mode": "hand-crafted",
       "price": 0,
       "costPrice": 0,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
       "sku": "HT-TB-01",
-      "category": "trip-calendar",
+      "category": "calendars",
       "badge": "12 Places to Discover",
       "featured": true,
       "shortDesc": "Not just a calendar — your next adventure. 12 destination cards with reverse space for your trip photos & notes.",
@@ -369,15 +358,17 @@
       "name": "Daily Journal / Memory Journal",
       "mode": "hand-crafted",
       "price": 1078,
-      "costPrice": 300,
-      "sku": "HT-DJ-12M",
-      "category": "daily-journal",
-      "badge": "Flagship · 365 Little Memories",
-      "offerTag": "Flagship",
-      "showOfferTag": true,
       "compareAtPrice": 1299,
       "showCompareAtPrice": true,
-      "featured": true,
+      "offerTag": "Flagship",
+      "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
+      "costPrice": 300,
       "variantLabel": "Duration",
       "variants": [
         {
@@ -386,16 +377,30 @@
           "compareAtPrice": 1299,
           "costPrice": 300,
           "sku": "HT-DJ-12M",
-          "isDefault": true
+          "isDefault": true,
+          "image": {
+            "id": "photo-1483546416237-76fd26bbcdd1",
+            "alt": "Open A4 landscape 12-month memory journal",
+            "caption": "12 Months Edition"
+          }
         },
         {
           "label": "6 Months",
           "price": 0,
           "costPrice": 0,
           "sku": "HT-DJ-06M",
-          "isDefault": false
+          "isDefault": false,
+          "image": {
+            "id": "photo-1503694978374-8a2fa686963a",
+            "alt": "Bound 6-month daily memory journal",
+            "caption": "6 Months Edition"
+          }
         }
       ],
+      "sku": "HT-DJ-12M",
+      "category": "daily-journal",
+      "badge": "Flagship · 365 Little Memories",
+      "featured": true,
       "shortDesc": "Your life deserves more than a camera roll — an A4 landscape Wire-O journal with numbered daily grids.",
       "description": "365 Days. 365 Little Memories. An A4 landscape, Wire-O bound memory journal designed for collectors, hobbyists, and creators who want one small creation every day.\n\nEach monthly spread holds numbered day grids (28, 29, 30, or 31 spaces) where you can stick a printed daily photo using Half Tone stickers, sketch a letterform, jot down a note, and watch ordinary days turn into a lasting tactile album.",
       "specs": [
@@ -481,12 +486,18 @@
       "price": 84,
       "compareAtPrice": 120,
       "showCompareAtPrice": true,
-      "costPrice": 20,
-      "sku": "HT-HC-01",
-      "category": "screen-printed-calendar",
-      "badge": "Hand Screen-Printed",
       "offerTag": "Hand Pulled",
       "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
+      "costPrice": 20,
+      "sku": "HT-HC-01",
+      "category": "calendars",
+      "badge": "Hand Screen-Printed",
       "featured": true,
       "shortDesc": "Less, but better — 3 × 4 inch two-colour hand screen-printed desk calendar with 31-box grid & 6-inch wooden easel.",
       "description": "31 Days. Your Mark. Deliberately free of photographs and decorative clutter, this minimalist easel calendar pairs Black and Post Office Red hand screen printing with tactile 300 GSM Natural Evolution paper.\n\nCrafted as a quiet daily ritual — tick off days, trace habits, or anchor your studio routine with a handmade feel in a digital world.",
@@ -597,12 +608,18 @@
       "price": 69,
       "compareAtPrice": 99,
       "showCompareAtPrice": true,
-      "costPrice": 15,
-      "sku": "HT-CC-SM",
-      "category": "screen-printed-calendar",
-      "badge": "Compact Desk Card",
       "offerTag": "Best Value",
       "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
+      "costPrice": 15,
+      "sku": "HT-CC-SM",
+      "category": "calendars",
+      "badge": "Compact Desk Card",
       "featured": true,
       "shortDesc": "Compact small-size card calendar on crisp 300 GSM cardstock — great solo or as a ₹500+ cart reward.",
       "description": "A pocket-friendly small-size card calendar crafted on crisp tactile cardstock to sit effortlessly on compact desks, pinboards, or bedside tables.\n\nAvailable standalone in the shop or offered free / at special reduced cart pricing on qualifying orders.",
@@ -663,12 +680,18 @@
       "price": 0,
       "compareAtPrice": 0,
       "showCompareAtPrice": false,
-      "costPrice": 0,
-      "sku": "HT-TC-A5",
-      "category": "tearable-calendar",
-      "badge": "A5 · 150 GSM",
       "offerTag": "New Launch",
       "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
+      "costPrice": 0,
+      "sku": "HT-TC-A5",
+      "category": "calendars",
+      "badge": "A5 · 150 GSM",
       "featured": true,
       "shortDesc": "Tear-away A5 calendar crafted with Natural Evolution board stock, 150 GSM leaves, and clean corner cutting.",
       "description": "Designed for tactile desk routines — tear cleanly through each period with ease. Printed on Natural Evolution board-type stock at 150 GSM and finished with rounded corner cutting.",
@@ -727,25 +750,62 @@
       ]
     },
     {
-      "id": "stickers-size-a-stamp",
-      "name": "Stickers – Size A (Stamp Finish)",
+      "id": "stickers-size-a",
+      "name": "Stickers – Size A",
       "mode": "hand-crafted",
       "price": 0,
+      "compareAtPrice": 0,
+      "showCompareAtPrice": false,
+      "offerTag": "Journal Fit",
+      "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
       "costPrice": 0,
-      "sku": "HT-ST-AS",
+      "sku": "HT-ST-A",
       "category": "stickers",
-      "badge": "Size A · Stamp Ridges",
+      "badge": "Size A · Stamp / Plain",
       "featured": true,
-      "shortDesc": "Print your moments, stick them in — Size A journal stickers framed with postage-stamp criss-cross ridges.",
-      "description": "A little detail makes a memory. Crafted especially to fit the numbered daily grids of your Daily Journal / Memory Journal, Size A Stamp Finish adds classic perforation-like criss-cross ridges around every frame so daily photographs feel like collectible stamps.\n\nExact Size A dimensions and pack quantities are being confirmed ahead of studio release.",
+      "variantLabel": "Edge Finish",
+      "variants": [
+        {
+          "label": "Stamp Finish (Criss-Cross Ridges)",
+          "price": 0,
+          "costPrice": 0,
+          "sku": "HT-ST-AS",
+          "isDefault": true,
+          "image": {
+            "id": "photo-1577201872570-cf905a1a318e",
+            "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
+            "caption": "Stamp Finish"
+          }
+        },
+        {
+          "label": "Plain Finish (Straight Edge)",
+          "price": 0,
+          "costPrice": 0,
+          "sku": "HT-ST-AP",
+          "isDefault": false,
+          "image": {
+            "id": "photo-1680183718072-e9b55b649698",
+            "alt": "Plain straight-edge framed Size A memory stickers",
+            "caption": "Plain Finish"
+          }
+        }
+      ],
+      "shortDesc": "Print your moments, stick them in — Size A journal stickers in two choosable edge finishes: Stamp Ridges or Plain Clean Edge.",
+      "description": "A little detail makes a memory. Crafted especially to fit the numbered daily grids of your Daily Journal / Memory Journal in Size A.\n\nChoose between Stamp Finish (with perforation-like criss-cross ridges like vintage postage stamps) or Plain Finish (clean straight-cut edges without ridges). Exact Size A dimensions and pack quantities are being confirmed ahead of studio release.",
       "specs": [
         [
           "Size family",
           "Size A (Exact dimensions: To be confirmed)"
         ],
         [
-          "Edge finish",
-          "Stamp-style criss-cross ridged edge"
+          "Edge finishes",
+          "Stamp-style criss-cross ridges OR Plain straight edge"
         ],
         [
           "Designed for",
@@ -760,8 +820,8 @@
         },
         {
           "id": "photo-1680183718072-e9b55b649698",
-          "alt": "Memory journal page sticker sample",
-          "caption": "A Little Detail Makes a Memory"
+          "alt": "Clean plain-edge studio sticker cards",
+          "caption": "Size A · Plain Finish"
         }
       ],
       "colors": [],
@@ -772,97 +832,93 @@
           "location": "Fairlands, Salem",
           "rating": 5,
           "date": "06 Dec 2026",
-          "variant": "",
+          "variant": "Stamp Finish (Criss-Cross Ridges)",
           "featuredOnHome": true,
-          "text": "Those perforated criss-cross ridges around the Size A frame turn everyday phone pictures into vintage postage stamps inside my Daily Journal."
+          "text": "Those perforated criss-cross ridges around the Size A frame turn everyday phone pictures into vintage postage stamps inside my Daily Journal.",
+          "images": [
+            {
+              "id": "photo-1577201872570-cf905a1a318e",
+              "alt": "Customer photo showing stamp-edged Size A stickers"
+            }
+          ]
         },
         {
           "author": "Harishankar Natarajan",
           "location": "Velachery, Chennai",
           "rating": 4,
           "date": "01 Dec 2026",
-          "variant": "",
+          "variant": "Stamp Finish (Criss-Cross Ridges)",
           "featuredOnHome": false,
           "text": "Small edge detail, big difference to how a memory page feels. Pairs cleanly with the numbered monthly grids."
-        }
-      ]
-    },
-    {
-      "id": "stickers-size-a-plain",
-      "name": "Stickers – Size A (Plain Finish)",
-      "mode": "hand-crafted",
-      "price": 0,
-      "costPrice": 0,
-      "sku": "HT-ST-AP",
-      "category": "stickers",
-      "badge": "Size A · Plain Edge",
-      "featured": false,
-      "shortDesc": "Build your own memory page with crisp, straight-edged Size A stickers free of stamp ridges.",
-      "description": "For clean geometric journal grids where photographs sit flush next to sketches and handwritten captions. Size A Plain Finish gives you full Size A compatibility with a smooth, un-ridged cut.\n\nExact Size A dimensions and pack quantities are being confirmed ahead of studio release.",
-      "specs": [
-        [
-          "Size family",
-          "Size A (Exact dimensions: To be confirmed)"
-        ],
-        [
-          "Edge finish",
-          "Plain straight edge (no stamp ridges)"
-        ],
-        [
-          "Designed for",
-          "Pasting daily photographs into the Daily Journal"
-        ]
-      ],
-      "images": [
-        {
-          "id": "photo-1680183718072-e9b55b649698",
-          "alt": "Plain-edged studio sticker cards",
-          "caption": "Size A · Plain Finish"
-        }
-      ],
-      "colors": [],
-      "textures": [],
-      "reviews": [
+        },
         {
           "author": "Anitha Krishnan",
           "location": "Palayamkottai, Tirunelveli",
           "rating": 5,
           "date": "04 Dec 2026",
-          "variant": "",
+          "variant": "Plain Finish (Straight Edge)",
           "featuredOnHome": false,
           "text": "Prefer straight borderless edges when lining up sketches beside photos on the same grid. The clean cut keeps everything neat."
-        },
-        {
-          "author": "Dinesh Kumar",
-          "location": "Katpadi, Vellore",
-          "rating": 4,
-          "date": "28 Nov 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Minimalist finish without any fuss. Looking forward to final Size A pack dimensions going live."
         }
       ]
     },
     {
-      "id": "stickers-size-b-stamp",
-      "name": "Stickers – Size B (Stamp Finish)",
+      "id": "stickers-size-b",
+      "name": "Stickers – Size B",
       "mode": "hand-crafted",
       "price": 0,
+      "compareAtPrice": 0,
+      "showCompareAtPrice": false,
+      "offerTag": "",
+      "showOfferTag": false,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
       "costPrice": 0,
-      "sku": "HT-ST-BS",
+      "sku": "HT-ST-B",
       "category": "stickers",
-      "badge": "Size B · Stamp Ridges",
+      "badge": "Size B · Stamp / Plain",
       "featured": false,
-      "shortDesc": "Alternate Size B journal stickers with nostalgic stamp-style criss-cross ridges for varied memory spreads.",
-      "description": "Pair two sticker sizes to give your memory pages natural visual rhythm. Size B Stamp Finish features tactile criss-cross ridges around a distinct Size B format made for Daily Journal keepsakes and Trip-Based Calendar notes.\n\nExact Size B dimensions and pack quantities are being confirmed ahead of studio release.",
+      "variantLabel": "Edge Finish",
+      "variants": [
+        {
+          "label": "Stamp Finish (Criss-Cross Ridges)",
+          "price": 0,
+          "costPrice": 0,
+          "sku": "HT-ST-BS",
+          "isDefault": true,
+          "image": {
+            "id": "photo-1577201872570-cf905a1a318e",
+            "alt": "Size B archival stickers in stamp finish",
+            "caption": "Stamp Finish"
+          }
+        },
+        {
+          "label": "Plain Finish (Straight Edge)",
+          "price": 0,
+          "costPrice": 0,
+          "sku": "HT-ST-BP",
+          "isDefault": false,
+          "image": {
+            "id": "photo-1526614180703-827d23e7c8f2",
+            "alt": "Size B archival stickers with clean plain straight edge",
+            "caption": "Plain Finish"
+          }
+        }
+      ],
+      "shortDesc": "Size B journal photo stickers in two edge styles: nostalgic stamp criss-cross ridges or clean plain edges.",
+      "description": "Pair alternate Size B framing across your Daily Journal or Trip-Based Calendar memory spreads.\n\nChoose between Stamp Finish (with criss-cross ridges) or Plain Finish (borderless straight edge). Exact Size B dimensions and pack quantities are being confirmed ahead of studio release.",
       "specs": [
         [
           "Size family",
           "Size B (Exact dimensions: To be confirmed)"
         ],
         [
-          "Edge finish",
-          "Stamp-style criss-cross ridged edge"
+          "Edge finishes",
+          "Stamp-style criss-cross ridges OR Plain straight edge"
         ],
         [
           "Designed for",
@@ -874,58 +930,7 @@
           "id": "photo-1577201872570-cf905a1a318e",
           "alt": "Size B stamp-ridged sticker collection",
           "caption": "Size B · Stamp Finish"
-        }
-      ],
-      "colors": [],
-      "textures": [],
-      "reviews": [
-        {
-          "author": "Ramya Raghuraman",
-          "location": "T. Nagar, Chennai",
-          "rating": 5,
-          "date": "05 Dec 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Mixing Size B stamp-ridged prints with handwritten trip notes gives each memory spread real depth."
         },
-        {
-          "author": "Balamurugan Perumal",
-          "location": "Hosur",
-          "rating": 4,
-          "date": "30 Nov 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Crisp zig-zag edges around every frame — adds nice nostalgia to our travel cards."
-        }
-      ]
-    },
-    {
-      "id": "stickers-size-b-plain",
-      "name": "Stickers – Size B (Plain Finish)",
-      "mode": "hand-crafted",
-      "price": 0,
-      "costPrice": 0,
-      "sku": "HT-ST-BP",
-      "category": "stickers",
-      "badge": "Size B · Plain Edge",
-      "featured": false,
-      "shortDesc": "Clean-cut Size B photo stickers with plain edges — minimal framing for your everyday snapshots.",
-      "description": "Build your own memory page with borderless simplicity. Size B Plain Finish offers clean, un-ridged edges in our Size B format so daily moments, captions, and drawings flow side by side effortlessly.\n\nExact Size B dimensions and pack quantities are being confirmed ahead of studio release.",
-      "specs": [
-        [
-          "Size family",
-          "Size B (Exact dimensions: To be confirmed)"
-        ],
-        [
-          "Edge finish",
-          "Plain straight edge (no stamp ridges)"
-        ],
-        [
-          "Designed for",
-          "Daily Journal & memory keeping layouts"
-        ]
-      ],
-      "images": [
         {
           "id": "photo-1526614180703-827d23e7c8f2",
           "alt": "Minimalist plain-edge Size B photo sticker",
@@ -936,22 +941,31 @@
       "textures": [],
       "reviews": [
         {
+          "author": "Ramya Raghuraman",
+          "location": "T. Nagar, Chennai",
+          "rating": 5,
+          "date": "05 Dec 2026",
+          "variant": "Stamp Finish (Criss-Cross Ridges)",
+          "featuredOnHome": false,
+          "text": "Mixing Size B stamp-ridged prints with handwritten trip notes gives each memory spread real depth."
+        },
+        {
+          "author": "Balamurugan Perumal",
+          "location": "Hosur",
+          "rating": 4,
+          "date": "30 Nov 2026",
+          "variant": "Stamp Finish (Criss-Cross Ridges)",
+          "featuredOnHome": false,
+          "text": "Crisp zig-zag edges around every frame — adds nice nostalgia to our travel cards."
+        },
+        {
           "author": "Pavithra Elangovan",
           "location": "Srirangam, Trichy",
           "rating": 5,
           "date": "03 Dec 2026",
-          "variant": "",
+          "variant": "Plain Finish (Straight Edge)",
           "featuredOnHome": false,
           "text": "Straight edges keep two-page spreads tidy when combining photos with ink drawings."
-        },
-        {
-          "author": "Gokulakannan Ravi",
-          "location": "Nagercoil",
-          "rating": 4,
-          "date": "27 Nov 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Clean trim and easy alignment — pairs effortlessly with the Memory Journal."
         }
       ]
     }
@@ -982,8 +996,23 @@
       "headline": "Cart Offer · Orders {min}+",
       "upsellText": "Add {remaining} more to make {min} above and get {product} FREE!",
       "unlockedText": "Cart reached {min}+ — get {product} FREE!"
+    },
+    {
+      "id": "sg-rule-2",
+      "active": true,
+      "productId": "trip-based-calendar",
+      "variant": "",
+      "matchMode": "all",
+      "triggerProductIds": [],
+      "minOrder": 800,
+      "rewardType": "discounted",
+      "offerPrice": 200,
+      "headline": "Cart Offer · Orders {min}+",
+      "upsellText": "Add {remaining} more to make {min} above and get {product} at {offerPrice}!",
+      "unlockedText": "Cart reached {min}+ — get {product} for {offerPrice}!"
     }
   ],
+  "freeGift": {},
   "infoContent": {
     "track": {
       "kicker": "Order status",
@@ -1026,5 +1055,5 @@
       ]
     }
   },
-  "_savedAt": 1796899860000
+  "_savedAt": 1796966100000
 }

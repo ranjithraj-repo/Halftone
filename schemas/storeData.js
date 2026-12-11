@@ -6,7 +6,21 @@ const variantSchema = z.looseObject({
   compareAtPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   sku: z.string().trim().max(80).optional(),
+  image: z
+    .looseObject({
+      id: z.string().trim().max(500).optional(),
+      alt: z.string().trim().max(200).optional(),
+      caption: z.string().trim().max(200).optional(),
+    })
+    .optional(),
   isDefault: z.boolean().optional(),
+});
+
+const bulkDiscountSchema = z.looseObject({
+  enabled: z.boolean().optional(),
+  minQty: z.coerce.number().int().min(2).max(10_000).optional(),
+  discountPercent: z.coerce.number().min(0).max(99).optional(),
+  label: z.string().trim().max(200).optional(),
 });
 
 const productSchema = z.looseObject({
@@ -18,6 +32,7 @@ const productSchema = z.looseObject({
   showCompareAtPrice: z.boolean().optional(),
   offerTag: z.string().trim().max(80).optional(),
   showOfferTag: z.boolean().optional(),
+  bulkDiscount: bulkDiscountSchema.optional(),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   variantLabel: z.string().max(120).optional(),
   variants: z.array(variantSchema).max(50).optional(),
@@ -67,6 +82,7 @@ export const storeDataSchema = z
       maintenanceMode: z.boolean().optional(),
       qaMode: z.boolean().optional(),
       shippingFee: z.coerce.number().min(0).max(100_000).optional(),
+      freeShippingThreshold: z.coerce.number().min(0).max(10_000_000).optional(),
       visibleModes: z.enum(['both', 'hand-crafted', 'tech-crafted']).optional(),
     }),
     announcement: z.looseObject({}).optional(),

@@ -54,7 +54,7 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
 
   const catalog = new Map(storeData.products.filter((p) => p?.id).map((p) => [String(p.id), p]));
   const d = config.shiprocket.defaults;
-  const rules = Array.isArray(storeData.cartSuggestions) && storeData.cartSuggestions.length
+ile  const rules = Array.isArray(storeData.cartSuggestions) && storeData.cartSuggestions.length
     ? storeData.cartSuggestions
     : (storeData.freeGift?.enabled && storeData.freeGift?.productId
       ? [{
@@ -93,11 +93,18 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
       return { ok: false, status: 400, error: variantRes.error };
     }
     const selectedVar = variantRes.variant;
-    const unitPrice = Math.round(Number(selectedVar ? selectedVar.price : prod.price) || 0);
-    if (unitPrice <= 0) {
+    const baseUnitPrice = Math.round(Number(selectedVar ? selectedVar.price : prod.price) || 0);
+    if (baseUnitPrice <= 0) {
       return { ok: false, status: 400, error: `Invalid price for ${prod.name || prod.id}` };
     }
     const qty = item.quantity;
+    const bd = prod.bulkDiscount && typeof prod.bulkDiscount === 'object' ? prod.bulkDiscount : null;
+    const bulkMin = Math.max(2, Math.round(Number(bd?.minQty) || 10));
+    const bulkPct = Math.min(99, Math.max(0, Number(bd?.discountPercent) || 0));
+    const bulkApplied = Boolean(bd && bd.enabled === true && bulkPct > 0 && qty >= bulkMin);
+    const unitPrice = bulkApplied
+      ? Math.max(1, Math.round((baseUnitPrice * (100 - bulkPct)) / 100))
+      : baseUnitPrice;
     const lineTotal = unitPrice * qty;
     const rawCost = selectedVar && selectedVar.costPrice !== undefined ? selectedVar.costPrice : prod.costPrice;
     const unitCost = Math.max(0, Math.round(Number(rawCost) || 0));
@@ -114,13 +121,16 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
 
     const modeKey = String(prod.mode || '');
     const modeLabel = String(storeData.modes?.[modeKey]?.label || modeKey);
-    const variantText = selectedVar ? String(selectedVar.label).trim() : '';
+    const baseVariantText = selectedVar ? String(selectedVar.label).trim() : '';
+    const variantText = bulkApplied
+      ? `${baseVariantText ? `${baseVariantText} · ` : ''}Bulk ${bulkPct}% off (${bulkMin}+)`
+      : baseVariantText;
     items.push({
       productId: String(prod.id),
       sku: String((selectedVar && selectedVar.sku) || prod.sku || ''),
       name: String(prod.name || ''),
       modeLabel,
-      variantLabel: variantText ? String(prod.variantLabel || 'Option').trim() : '',
+      variantLabel: variantText ? (baseVariantText ? String(prod.variantLabel || 'Option').trim() : 'Bulk Tier') : '',
       variant: variantText,
       color: item.color || 'Standard',
       texture: item.texture || 'Standard Stock',
@@ -228,7 +238,9 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     couponCode = couponCheck.coupon.code;
   }
 
-  const shipping = Math.max(0, Math.round(Number(storeData.settings?.shippingFee) || 0));
+  const baseShipping = Math.max(0, Math.round(Number(storeData.settings?.shippingFee) || 0));
+  const freeAbove = Math.max(0, Math.round(Number(storeData.settings?.freeShippingThreshold) || 0));
+  const shipping = freeAbove > 0 && subtotal >= freeAbove ? 0 : baseShipping;
   const total = Math.max(0, subtotal - discount) + shipping;
 
   return { ok: true, items, pkg, subtotal, discount, couponCode, shipping, total, totalCost };
@@ -353,25 +365,25 @@ export async function createQaOrder(req, res) {
     storeData,
   );
 
-function formatPublicOrder(order) {
-  return {
-    receipt: order.receipt,
-    razorpay_order_id: order.razorpay_order_id,
-    razorpay_payment_id: order.razorpay_payment_id,
-    status: order.status,
-    fulfillment_status: order.fulfillment_status,
-    source: order.source,
-    qa_mode: Boolean(order.qa_mode),
-    subtotal: order.subtotal,
-    discount: order.discount,
-    coupon_code: order.coupon_code,
-    shipping: order.shipping,
-    total: order.total,
-    customer: order.customer,
-    items: order.items,
-    email_status: order.email_notifications?.customer?.status || 'not_configured',
-  };
-}
+  function formatPublicOrder(order) {
+    return {
+      receipt: order.receipt,
+      razorpay_order_id: order.razorpay_order_id,
+      razorpay_payment_id: order.razorpay_payment_id,
+      status: order.status,
+      fulfillment_status: order.fulfillment_status,
+      source: order.source,
+      qa_mode: Boolean(order.qa_mode),
+      subtotal: order.subtotal,
+      discount: order.discount,
+      coupon_code: order.coupon_code,
+      shipping: order.shipping,
+      total: order.total,
+      customer: order.customer,
+      items: order.items,
+      email_status: order.email_notifications?.customer?.status || 'not_configured',
+    };
+  }
 
   return res.status(201).json({
     ok: true,

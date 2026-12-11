@@ -43,6 +43,7 @@
   let selectedProductId = data.products[0] ? data.products[0].id : null;
   let productFilter = { search: '', mode: 'all', category: 'all' };
   let reviewFilter = { productId: 'all', rating: 'all', search: '' };
+  let pendingQuickReviewImages = [];
   let previewOpen = false;
   let previewSrc = '/';
 
@@ -333,6 +334,11 @@
       category,
       name: 'New Stationery Piece',
       price: 450,
+      compareAtPrice: 0,
+      showCompareAtPrice: false,
+      offerTag: '',
+      showOfferTag: false,
+      bulkDiscount: { enabled: true, minQty: 10, discountPercent: 50, label: '' },
       costPrice: 0,
       badge: mode === 'tech-crafted' ? 'Full-colour print' : 'Hand screen-printed',
       featured: false,
@@ -599,39 +605,84 @@
             </div>
           </div>
           <div class="ed-repeat-list">
-            ${(selected.variants || []).map((v, i) => `
-              <div class="ed-variant-row" data-variant-idx="${i}">
-                <label class="ed-variant-default" title="Selected automatically when opening product page">
-                  <input type="radio" name="prod-default-var" data-variant-default ${v.isDefault ? 'checked' : ''} />
-                  <span>Default</span>
-                </label>
-                <div class="ed-field">
-                  <label>Option Name</label>
-                  <input class="ed-input" data-variant-field="label" value="${esc(v.label || '')}" placeholder="e.g. 12 Months" />
+            ${(selected.variants || []).map((v, i) => {
+              const vImg = (v && v.image) || {};
+              const vImgSrc = resolveImage(vImg, 160);
+              return `
+              <div class="ed-variant-item" data-variant-idx="${i}">
+                <div class="ed-variant-row">
+                  <label class="ed-variant-default" title="Selected automatically when opening product page">
+                    <input type="radio" name="prod-default-var" data-variant-default ${v.isDefault ? 'checked' : ''} />
+                    <span>Default</span>
+                  </label>
+                  <div class="ed-field">
+                    <label>Option Name</label>
+                    <input class="ed-input" data-variant-field="label" value="${esc(v.label || '')}" placeholder="e.g. 12 Months" />
+                  </div>
+                  <div class="ed-field">
+                    <label>Rate (₹)</label>
+                    <input class="ed-input" type="number" min="0" step="1" data-variant-field="price" value="${Number(v.price || 0)}" />
+                  </div>
+                  <div class="ed-field">
+                    <label>Strike (₹)</label>
+                    <input class="ed-input" type="number" min="0" step="1" data-variant-field="compareAtPrice" value="${v.compareAtPrice !== undefined ? Number(v.compareAtPrice) : ''}" placeholder="0" />
+                  </div>
+                  <div class="ed-field">
+                    <label>Cost (₹)</label>
+                    <input class="ed-input" type="number" min="0" step="1" data-variant-field="costPrice" value="${v.costPrice !== undefined ? Number(v.costPrice) : ''}" placeholder="0" />
+                  </div>
+                  <div class="ed-field">
+                    <label>SKU (opt)</label>
+                    <input class="ed-input" data-variant-field="sku" value="${esc(v.sku || '')}" placeholder="Optional" />
+                  </div>
+                  <div style="display:flex;gap:4px;padding-bottom:4px">
+                    <button type="button" class="ed-btn-mini" data-variant-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="ed-btn-mini" data-variant-move="1" ${i === selected.variants.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-variant-del>✕</button>
+                  </div>
                 </div>
-                <div class="ed-field">
-                  <label>Rate (₹)</label>
-                  <input class="ed-input" type="number" min="0" step="1" data-variant-field="price" value="${Number(v.price || 0)}" />
+                <div class="ed-variant-img-bar">
+                  ${vImgSrc ? `<img class="ed-variant-thumb" src="${esc(vImgSrc)}" alt="" />` : '<div class="ed-variant-thumb"></div>'}
+                  <input class="ed-input" data-variant-img="id" value="${esc(vImg.id || '')}" placeholder="Variant photo URL / Unsplash ID / Upload..." />
+                  <label class="ed-upload-label">
+                    Upload
+                    <input type="file" accept="image/*" data-variant-img-upload="${i}" hidden />
+                  </label>
+                  ${vImg.id ? '<button type="button" class="ed-btn-mini" data-variant-img-clear title="Clear variant image">✕</button>' : '<span></span>'}
                 </div>
-                <div class="ed-field">
-                  <label>Strike (₹)</label>
-                  <input class="ed-input" type="number" min="0" step="1" data-variant-field="compareAtPrice" value="${v.compareAtPrice !== undefined ? Number(v.compareAtPrice) : ''}" placeholder="0" />
-                </div>
-                <div class="ed-field">
-                  <label>Cost (₹)</label>
-                  <input class="ed-input" type="number" min="0" step="1" data-variant-field="costPrice" value="${v.costPrice !== undefined ? Number(v.costPrice) : ''}" placeholder="0" />
-                </div>
-                <div class="ed-field">
-                  <label>SKU (opt)</label>
-                  <input class="ed-input" data-variant-field="sku" value="${esc(v.sku || '')}" placeholder="Optional" />
-                </div>
-                <div style="display:flex;gap:4px;padding-bottom:4px">
-                  <button type="button" class="ed-btn-mini" data-variant-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                  <button type="button" class="ed-btn-mini" data-variant-move="1" ${i === selected.variants.length - 1 ? 'disabled' : ''}>↓</button>
-                  <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-variant-del>✕</button>
-                </div>
-              </div>
-            `).join('') || '<div class="ed-empty">No pricing variants added — using base Price above (the option section will be hidden on the product page).</div>'}
+              </div>`;
+            }).join('') || '<div class="ed-empty">No pricing variants added — using base Price above (the option section will be hidden on the product page).</div>'}
+          </div>
+        </div>
+
+        <!-- Bulk Quantity Discount -->
+        <div class="ed-card">
+          <div class="ed-card-header">
+            <div>
+              <h3 class="ed-card-title">Bulk Order Discount</h3>
+              <p class="ed-help" style="margin:2px 0 0">Shown in Product Description &amp; auto-applied when ordering the minimum quantity or more.</p>
+            </div>
+            <label class="ed-checkbox-row" style="font-size:0.84rem">
+              <input type="checkbox" data-bulk-field="enabled" ${selected.bulkDiscount && selected.bulkDiscount.enabled ? 'checked' : ''} />
+              <span>Enable Bulk Offer</span>
+            </label>
+          </div>
+          <div class="ed-form-grid">
+            <div class="ed-field">
+              <label>Minimum Bulk Quantity</label>
+              <input class="ed-input" type="number" min="2" step="1" data-bulk-field="minQty" value="${Number((selected.bulkDiscount && selected.bulkDiscount.minQty) || 10)}" />
+            </div>
+            <div class="ed-field">
+              <label>Discount (%)</label>
+              <input class="ed-input" type="number" min="0" max="99" step="1" data-bulk-field="discountPercent" value="${Number((selected.bulkDiscount && selected.bulkDiscount.discountPercent) ?? 50)}" />
+            </div>
+            <div class="ed-field is-full">
+              <label>Custom Description Note (optional — leave blank for auto-generated text)</label>
+              <input class="ed-input" data-bulk-field="label" value="${esc((selected.bulkDiscount && selected.bulkDiscount.label) || '')}" placeholder="e.g. Order 10+ units &amp; get 50% off automatically!" />
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:flex-end">
+            <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-apply-bulk-all">Apply This Bulk Rule to All Products</button>
           </div>
         </div>
 
@@ -822,6 +873,23 @@
             <label>Review Text</label>
             <textarea class="ed-textarea" data-rev-field="text" placeholder="Customer feedback...">${esc(r.text || '')}</textarea>
           </div>
+          <div class="ed-field is-full">
+            <label>Review Photos (${(r.images || []).length} · shown inside Product Details only, hidden on Homepage)</label>
+            <div class="ed-rev-photos-bar">
+              ${(r.images || []).map((im, imgIdx) => {
+                const src = resolveImage(im, 200);
+                return `<div class="ed-rev-thumb-wrap">${src ? `<img src="${esc(src)}" alt="" />` : ''}<button type="button" class="ed-rev-thumb-del" data-rev-img-del="${imgIdx}" title="Remove photo">✕</button></div>`;
+              }).join('')}
+              <label class="ed-upload-label">
+                + Upload Photo
+                <input type="file" accept="image/*" data-rev-img-upload hidden />
+              </label>
+              <div class="ed-url-upload-wrap" style="flex:1;min-width:200px">
+                <input class="ed-input" data-rev-img-url placeholder="Or paste image URL / photo ID..." />
+                <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" data-rev-img-add>+ Add</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -901,6 +969,23 @@
           <div class="ed-field is-full">
             <label for="new-rev-text">Review Text</label>
             <textarea class="ed-textarea" id="new-rev-text" placeholder="Write the customer review..."></textarea>
+          </div>
+          <div class="ed-field is-full">
+            <label>Review Photos (${pendingQuickReviewImages.length} · shown in Product Details only, hidden on Homepage)</label>
+            <div class="ed-rev-photos-bar">
+              ${pendingQuickReviewImages.map((im, idx) => {
+                const src = resolveImage(im, 200);
+                return `<div class="ed-rev-thumb-wrap">${src ? `<img src="${esc(src)}" alt="" />` : ''}<button type="button" class="ed-rev-thumb-del" data-new-rev-img-del="${idx}" title="Remove photo">✕</button></div>`;
+              }).join('')}
+              <label class="ed-upload-label">
+                + Upload Photo
+                <input type="file" accept="image/*" id="new-rev-img-upload" hidden />
+              </label>
+              <div class="ed-url-upload-wrap" style="flex:1;min-width:200px">
+                <input class="ed-input" id="new-rev-img-url" placeholder="Or paste image URL / photo ID..." />
+                <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-new-rev-img-add">+ Add</button>
+              </div>
+            </div>
           </div>
           <div class="ed-field is-full">
             <label class="ed-checkbox-row">
@@ -1574,6 +1659,11 @@
             <input class="ed-input" type="number" min="0" step="1" data-setting-field="shippingFee" value="${Number(s.shippingFee ?? 80)}" />
           </div>
           <div class="ed-field">
+            <label>Free Delivery Above Order Value (INR ₹, 0 = off)</label>
+            <input class="ed-input" type="number" min="0" step="1" data-setting-field="freeShippingThreshold" value="${Number(s.freeShippingThreshold ?? 500)}" />
+            <p class="ed-help" style="margin:4px 0 0">Shown inside the Checkout screen only; waives delivery fee when subtotal reaches this amount.</p>
+          </div>
+          <div class="ed-field">
             <label>Razorpay Public Key ID</label>
             <input class="ed-input" data-setting-field="razorpayKeyId" value="${esc(s.razorpayKeyId || '')}" placeholder="rzp_test_... or rzp_live_..." />
           </div>
@@ -2070,6 +2160,26 @@
       return;
     }
 
+    if (target.dataset.variantImg) {
+      const p = getSelectedProduct();
+      const row = target.closest('[data-variant-idx]');
+      if (!p || !row || !Array.isArray(p.variants)) return;
+      const v = p.variants[Number(row.dataset.variantIdx)];
+      if (!v) return;
+      const val = target.value.trim();
+      if (val) {
+        if (!v.image || typeof v.image !== 'object') v.image = { id: '', alt: v.label || p.name, caption: v.label || '' };
+        v.image[target.dataset.variantImg] = val;
+      } else {
+        delete v.image;
+      }
+      const prev = row.querySelector('.ed-variant-thumb');
+      const nextSrc = v.image ? resolveImage(v.image, 160) : '';
+      if (prev && prev.tagName === 'IMG') prev.src = nextSrc || '';
+      markDirty();
+      return;
+    }
+
     // Product specs
     if (target.dataset.specPart !== undefined) {
       const p = getSelectedProduct();
@@ -2240,10 +2350,31 @@
       const field = target.dataset.settingField;
       if (target.type === 'checkbox') {
         data.settings[field] = target.checked;
-      } else if (field === 'shippingFee') {
-        data.settings[field] = Math.max(0, Number(target.value || 0));
+      } else if (field === 'shippingFee' || field === 'freeShippingThreshold') {
+        data.settings[field] = Math.max(0, Math.round(Number(target.value || 0)));
       } else {
         data.settings[field] = target.value;
+      }
+      markDirty();
+      return;
+    }
+
+    // Bulk quantity discount per product
+    if (target.dataset.bulkField) {
+      const p = getSelectedProduct();
+      if (!p) return;
+      if (!p.bulkDiscount || typeof p.bulkDiscount !== 'object') {
+        p.bulkDiscount = { enabled: false, minQty: 10, discountPercent: 50, label: '' };
+      }
+      const field = target.dataset.bulkField;
+      if (field === 'enabled') {
+        p.bulkDiscount.enabled = target.checked;
+      } else if (field === 'minQty') {
+        p.bulkDiscount.minQty = Math.max(2, Math.round(Number(target.value || 10)));
+      } else if (field === 'discountPercent') {
+        p.bulkDiscount.discountPercent = Math.min(99, Math.max(0, Number(target.value || 0)));
+      } else {
+        p.bulkDiscount[field] = target.value;
       }
       markDirty();
       return;
@@ -2373,6 +2504,58 @@
     if (target.id === 'rev-filter-rating') {
       reviewFilter.rating = target.value;
       renderReviewsTab();
+      return;
+    }
+
+    // Variant image upload
+    if (target.dataset.variantImgUpload !== undefined && target.files && target.files[0]) {
+      const p = getSelectedProduct();
+      if (!p || !Array.isArray(p.variants)) return;
+      const v = p.variants[Number(target.dataset.variantImgUpload)];
+      if (!v) return;
+      try {
+        const dataUrl = await uploadImage(target.files[0]);
+        v.image = { id: dataUrl, alt: v.label || p.name, caption: v.label || '' };
+        markDirty();
+        renderProductsTab();
+        showToast(`Uploaded image for ${v.label || 'variant'}!`);
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    // Review photo upload (existing review or quick add)
+    if (target.dataset.revImgUpload !== undefined && target.files && target.files[0]) {
+      const revCard = target.closest('[data-rev-idx]');
+      if (!revCard) return;
+      const prod = revCard.dataset.revProd
+        ? data.products.find((item) => item.id === revCard.dataset.revProd)
+        : getSelectedProduct();
+      const rev = prod && prod.reviews && prod.reviews[Number(revCard.dataset.revIdx)];
+      if (!rev) return;
+      try {
+        const dataUrl = await uploadImage(target.files[0]);
+        rev.images = Array.isArray(rev.images) ? rev.images : [];
+        rev.images.push({ id: dataUrl, alt: `${rev.author || 'Customer'} review photo` });
+        markDirty();
+        renderActiveTab();
+        showToast('Review photo uploaded!');
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    if (target.id === 'new-rev-img-upload' && target.files && target.files[0]) {
+      try {
+        const dataUrl = await uploadImage(target.files[0]);
+        pendingQuickReviewImages.push({ id: dataUrl, alt: 'Customer review photo' });
+        renderReviewsTab();
+        showToast('Photo attached to draft review.');
+      } catch (err) {
+        showToast(err.message);
+      }
       return;
     }
 
@@ -2566,6 +2749,12 @@
     if (varRow) {
       const p = getSelectedProduct();
       const idx = Number(varRow.dataset.variantIdx);
+      if (target.closest('[data-variant-img-clear]')) {
+        if (p.variants[idx]) delete p.variants[idx].image;
+        markDirty();
+        renderProductsTab();
+        return;
+      }
       if (target.matches('[data-variant-default]')) {
         p.variants.forEach((v, i) => { v.isDefault = i === idx; });
         syncProductPriceFromVariants(p);
@@ -2723,6 +2912,23 @@
       return;
     }
 
+    // Quick add review image URL / delete
+    if (target.id === 'btn-new-rev-img-add') {
+      const urlInput = $('new-rev-img-url');
+      const val = (urlInput?.value || '').trim();
+      if (!val) return;
+      pendingQuickReviewImages.push({ id: val, alt: 'Customer review photo' });
+      renderReviewsTab();
+      return;
+    }
+
+    const delQuickRevImg = target.closest('[data-new-rev-img-del]');
+    if (delQuickRevImg) {
+      pendingQuickReviewImages.splice(Number(delQuickRevImg.dataset.newRevImgDel), 1);
+      renderReviewsTab();
+      return;
+    }
+
     // Quick Add Review in Global Reviews Tab
     if (target.id === 'btn-quick-add-review') {
       const prodId = $('new-rev-prod')?.value;
@@ -2742,15 +2948,17 @@
         date: $('new-rev-date').value.trim() || formatTodayDate(),
         variant: $('new-rev-variant').value.trim(),
         featuredOnHome: Boolean($('new-rev-home')?.checked),
+        images: pendingQuickReviewImages.length ? store.clone(pendingQuickReviewImages) : [],
         text,
       });
+      pendingQuickReviewImages = [];
       markDirty();
       renderReviewsTab();
       showToast(`Added review to ${prod.name}`);
       return;
     }
 
-    // Review star rating or delete
+    // Review star rating, photos, or delete
     const revCard = target.closest('[data-rev-idx]');
     if (revCard) {
       const prod = revCard.dataset.revProd
@@ -2758,6 +2966,26 @@
         : getSelectedProduct();
       if (!prod) return;
       const idx = Number(revCard.dataset.revIdx);
+      const rev = prod.reviews[idx];
+
+      if (target.closest('[data-rev-img-add]')) {
+        const input = revCard.querySelector('[data-rev-img-url]');
+        const val = (input?.value || '').trim();
+        if (!val || !rev) return;
+        rev.images = Array.isArray(rev.images) ? rev.images : [];
+        rev.images.push({ id: val, alt: `${rev.author || 'Customer'} review photo` });
+        markDirty();
+        renderActiveTab();
+        return;
+      }
+
+      const delRevImg = target.closest('[data-rev-img-del]');
+      if (delRevImg && rev && Array.isArray(rev.images)) {
+        rev.images.splice(Number(delRevImg.dataset.revImgDel), 1);
+        markDirty();
+        renderActiveTab();
+        return;
+      }
 
       const starBtn = target.closest('[data-rev-star]');
       if (starBtn) {
@@ -2930,6 +3158,20 @@
       data.homeSections.storyTags.splice(Number(storyTagRow.dataset.storyTagIdx), 1);
       markDirty();
       renderHomeTab();
+      return;
+    }
+
+    if (target.id === 'btn-apply-bulk-all') {
+      const p = getSelectedProduct();
+      if (!p) return;
+      const bd = p.bulkDiscount && typeof p.bulkDiscount === 'object'
+        ? p.bulkDiscount
+        : { enabled: true, minQty: 10, discountPercent: 50, label: '' };
+      data.products.forEach((prod) => {
+        prod.bulkDiscount = store.clone(bd);
+      });
+      markDirty();
+      showToast(`Applied bulk rule (${bd.minQty}+ → ${bd.discountPercent}% off) to all ${data.products.length} products.`);
       return;
     }
 

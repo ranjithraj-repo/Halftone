@@ -80,14 +80,74 @@ body {
 }
 
 /* Spec Rate Variants editor row */
+.ed-variant-item {
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  background: #FFFFFF;
+}
+
 .ed-variant-row {
   display: grid;
   grid-template-columns: auto minmax(110px, 1.4fr) 88px 88px 88px 98px auto;
   gap: 8px;
   align-items: end;
   padding: 10px;
+  background: #FFFFFF;
+}
+
+.ed-variant-img-bar {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-top: 1px dashed var(--line, rgba(0, 0, 0, 0.14));
+  background: var(--paper-alt, #FAF8F4);
+}
+
+.ed-variant-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
   border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
   background: #FFFFFF;
+}
+
+.ed-rev-photos-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.ed-rev-thumb-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ink, #111);
+  overflow: hidden;
+  background: #fff;
+}
+
+.ed-rev-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ed-rev-thumb-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  background: rgba(17, 17, 17, 0.85);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .ed-trigger-grid {
