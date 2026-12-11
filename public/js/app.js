@@ -73,8 +73,11 @@
   function renderPriceDisplayHtml(amount, product = null, variant = null) {
     const unitPrice = Number(amount || 0);
     if (unitPrice <= 0) return '<span>Rate TBA</span>';
-    const compareRaw = Number((variant && variant.compareAtPrice) || (product && product.compareAtPrice) || 0);
-    const showStrike = Boolean(product && product.showCompareAtPrice === true && compareRaw > unitPrice);
+    const compareRaw = Number((variant && variant.compareAtPrice !== undefined ? variant.compareAtPrice : (product && product.compareAtPrice)) || 0);
+    const showFlag = variant && variant.showCompareAtPrice !== undefined
+      ? variant.showCompareAtPrice === true
+      : Boolean(product && product.showCompareAtPrice === true);
+    const showStrike = Boolean(showFlag && compareRaw > unitPrice);
     if (showStrike) {
       return `<s class="price-strike">${esc(formatINR(compareRaw))}</s><span>${esc(formatINR(unitPrice))}</span>`;
     }
@@ -490,6 +493,13 @@
             </div>
             <div class="reviews-list" id="reviews-list"></div>
           </section>
+          <section class="modal-suggested-section" id="modal-suggested-section" aria-labelledby="modal-suggested-heading" hidden>
+            <div class="suggested-header">
+              <div><span class="section-kicker">Complete the pairing</span><h3 class="reviews-title" id="modal-suggested-heading">You May Also Like</h3></div>
+              <span class="suggested-count-label" id="modal-suggested-count"></span>
+            </div>
+            <div class="suggested-grid" id="modal-suggested-grid"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -633,6 +643,10 @@
     qtyValue: $('qty-value'),
     modalAddPrice: $('modal-add-price'),
     modalReviewsSection: $('modal-reviews-section'),
+    modalSuggestedSection: $('modal-suggested-section'),
+    modalSuggestedHeading: $('modal-suggested-heading'),
+    modalSuggestedCount: $('modal-suggested-count'),
+    modalSuggestedGrid: $('modal-suggested-grid'),
 
     infoModal: $('info-modal'),
     infoModalClose: $('info-modal-close'),
@@ -655,22 +669,116 @@
   /* ------------------------------------------------------------------------
      Product cards & stacking
      ------------------------------------------------------------------------ */
+  function resolveVariantDetails(product, variant = null) {
+    if (!product) {
+      return {
+        name: '',
+        sku: '',
+        badge: '',
+        price: 0,
+        compareAtPrice: 0,
+        showCompareAtPrice: false,
+        offerTag: '',
+        showOfferTag: false,
+        shortDesc: '',
+        description: '',
+        specs: [],
+        images: [],
+        colors: [],
+        textures: [],
+        bulkDiscount: null,
+      };
+    }
+    const baseImages = Array.isArray(product.images) ? product.images : [];
+    const baseSpecs = Array.isArray(product.specs) ? product.specs : [];
+    const baseColors = Array.isArray(product.colors) ? product.colors : [];
+    const baseTextures = Array.isArray(product.textures) ? product.textures : [];
+
+    if (!variant) {
+      return {
+        name: String(product.name || ''),
+        sku: String(product.sku || ''),
+        badge: String(product.badge || ''),
+        price: Number(product.price || 0),
+        compareAtPrice: Number(product.compareAtPrice || 0),
+        showCompareAtPrice: product.showCompareAtPrice === true,
+        offerTag: String(product.offerTag || '').trim(),
+        showOfferTag: product.showOfferTag === true,
+        shortDesc: String(product.shortDesc || ''),
+        description: String(product.description || product.shortDesc || ''),
+        specs: baseSpecs,
+        images: baseImages,
+        colors: baseColors,
+        textures: baseTextures,
+        bulkDiscount: product.bulkDiscount && typeof product.bulkDiscount === 'object' ? product.bulkDiscount : null,
+      };
+    }
+
+    const varGallery = Array.isArray(variant.images)
+      ? variant.images.filter((im) => im && resolveImage(im, 1200))
+      : [];
+    let resolvedImages;
+    if (varGallery.length) {
+      resolvedImages = varGallery;
+    } else if (variant.image && resolveImage(variant.image, 1200)) {
+      const varSrc = resolveImage(variant.image, 1200);
+      const varSlide = {
+        id: variant.image.id,
+        alt: variant.image.alt || `${variant.name || product.name} — ${variant.label}`,
+        caption: variant.image.caption || variant.label,
+      };
+      resolvedImages = [varSlide, ...baseImages.filter((im) => resolveImage(im, 1200) !== varSrc)];
+    } else {
+      resolvedImages = baseImages;
+    }
+
+    return {
+      name: String(variant.name || '').trim() || String(product.name || ''),
+      sku: String(variant.sku !== undefined && String(variant.sku).trim() ? variant.sku : (product.sku || '')),
+      badge: String(variant.badge !== undefined && String(variant.badge).trim() ? variant.badge : (product.badge || '')),
+      price: Number(variant.price !== undefined ? variant.price : (product.price || 0)),
+      compareAtPrice: Number(variant.compareAtPrice !== undefined ? variant.compareAtPrice : (product.compareAtPrice || 0)),
+      showCompareAtPrice: variant.showCompareAtPrice !== undefined ? variant.showCompareAtPrice === true : product.showCompareAtPrice === true,
+      offerTag: String(variant.offerTag !== undefined ? variant.offerTag : (product.offerTag || '')).trim(),
+      showOfferTag: variant.showOfferTag !== undefined ? variant.showOfferTag === true : product.showOfferTag === true,
+      shortDesc: variant.shortDesc !== undefined && String(variant.shortDesc).trim() !== ''
+        ? String(variant.shortDesc)
+        : String(product.shortDesc || ''),
+      description: variant.description !== undefined && String(variant.description).trim() !== ''
+        ? String(variant.description)
+        : String(product.description || product.shortDesc || ''),
+      specs: Array.isArray(variant.specs) ? variant.specs : baseSpecs,
+      images: resolvedImages,
+      colors: Array.isArray(variant.colors) ? variant.colors : baseColors,
+      textures: Array.isArray(variant.textures) ? variant.textures : baseTextures,
+      bulkDiscount: (variant.bulkDiscount && typeof variant.bulkDiscount === 'object')
+        ? variant.bulkDiscount
+        : (product.bulkDiscount && typeof product.bulkDiscount === 'object' ? product.bulkDiscount : null),
+    };
+  }
+
+  function getProductLeadImage(product, variant = null) {
+    const variants = getProductVariants(product);
+    const chosenVar = variant || (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
+    const imgs = resolveVariantDetails(product, chosenVar).images;
+    return (imgs && imgs[0]) || { id: '', alt: product?.name || '' };
+  }
+
   function productCardHTML(product, index, animate) {
-    const displayPrice = getDefaultProductPrice(product);
-    const colors = Array.isArray(product.colors) ? product.colors : [];
+    const variants = getProductVariants(product);
+    const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+    const details = resolveVariantDetails(product, defVar);
+    const displayPrice = Number(details.price || 0);
+    const colors = Array.isArray(details.colors) ? details.colors : [];
     const swatches = colors
       .map((c) => `<span class="card-swatch-dot" style="background: linear-gradient(135deg, ${esc(c.primary)} 50%, ${esc(c.accent)} 50%);" title="${esc(c.name)}"></span>`)
       .join('');
     const cat = DATA.categories[product.category];
     const catLabel = cat ? cat.label : product.category;
-    const variants = getProductVariants(product);
-    const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
-    const leadImg = (defVar && defVar.image && resolveImage(defVar.image, 1000))
-      ? defVar.image
-      : ((product.images && product.images[0]) || { id: '', alt: product.name });
+    const leadImg = getProductLeadImage(product, defVar);
     const rateLabel = formatRate(displayPrice);
     const priceHtml = renderPriceDisplayHtml(displayPrice, product, defVar);
-    const offerTagText = product.showOfferTag === true ? String(product.offerTag || '').trim() : '';
+    const offerTagText = details.showOfferTag === true ? String(details.offerTag || '').trim() : '';
 
     return `
       <div class="stack-item" style="--i:${index}">
@@ -686,7 +794,7 @@
               <h3 class="product-card-name">${esc(product.name)}</h3>
               <span class="product-card-price">${priceHtml}</span>
             </div>
-            <p class="product-card-desc">${esc(product.shortDesc)}</p>
+            <p class="product-card-desc">${esc(details.shortDesc)}</p>
             <div class="product-card-footer">
               <div class="card-swatches" aria-label="Available colours">${swatches}</div>
               <span class="card-cta-label">View →</span>
@@ -1125,7 +1233,8 @@
   });
 
   function getProductVariants(product) {
-    return (Array.isArray(product?.variants) ? product.variants : [])
+    if (!product || product.productType === 'standalone') return [];
+    return (Array.isArray(product.variants) ? product.variants : [])
       .filter((v) => v && String(v.label || '').trim());
   }
 
@@ -1152,6 +1261,39 @@
     return Number(v ? v.price : product?.price || 0);
   }
 
+  function renderModalVariantContent() {
+    const product = state.activeProduct;
+    if (!product) return;
+    const activeVar = getActiveProductVariant(product);
+    const details = resolveVariantDetails(product, activeVar);
+    const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
+    const catLabel = (DATA.categories[product.category] && DATA.categories[product.category].label) || product.category;
+
+    if ($('modal-mode-label')) {
+      $('modal-mode-label').textContent = `${modeLabel} · ${catLabel}${details.badge ? ` · ${details.badge}` : ''}`;
+    }
+    if ($('modal-sku-label')) $('modal-sku-label').textContent = details.sku;
+    if ($('modal-product-title')) $('modal-product-title').textContent = details.name;
+
+    const aboutText = String(details.description || details.shortDesc || '').trim();
+    const bdPreview = getBulkDiscountInfo(product, details.price, 1, activeVar);
+    if (els.aboutSection) els.aboutSection.hidden = !aboutText && !bdPreview.enabled;
+    if ($('modal-product-desc')) $('modal-product-desc').textContent = aboutText;
+
+    const validSpecs = (Array.isArray(details.specs) ? details.specs : [])
+      .filter((pair) => Array.isArray(pair) && (String(pair[0] || '').trim() || String(pair[1] || '').trim()));
+    if (els.specsSection) els.specsSection.hidden = !validSpecs.length;
+    if ($('modal-specs-list')) {
+      $('modal-specs-list').innerHTML = validSpecs
+        .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
+        .join('');
+    }
+
+    renderModalVariants();
+    renderCarousel();
+    updateModalPurchaseUI();
+  }
+
   function openProductModal(productId) {
     const product = DATA.products.find((p) => p.id === productId);
     if (!product) return;
@@ -1165,29 +1307,6 @@
       quantity: 1,
       carouselIdx: 0,
     });
-
-    const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
-    const catLabel = (DATA.categories[product.category] && DATA.categories[product.category].label) || product.category;
-
-    $('modal-mode-label').textContent = `${modeLabel} · ${catLabel}`;
-    $('modal-sku-label').textContent = product.sku || '';
-    $('modal-product-title').textContent = product.name;
-    const modalPriceEl = $('modal-product-price');
-    if (modalPriceEl) {
-      modalPriceEl.innerHTML = renderPriceDisplayHtml(getActiveUnitPrice(product), product, getActiveProductVariant(product));
-    }
-
-    const aboutText = String(product.description || product.shortDesc || '').trim();
-    const bdPreview = getBulkDiscountInfo(product, getActiveUnitPrice(product), 1);
-    if (els.aboutSection) els.aboutSection.hidden = !aboutText && !bdPreview.enabled;
-    $('modal-product-desc').textContent = aboutText;
-
-    const validSpecs = (Array.isArray(product.specs) ? product.specs : [])
-      .filter((pair) => Array.isArray(pair) && (String(pair[0] || '').trim() || String(pair[1] || '').trim()));
-    if (els.specsSection) els.specsSection.hidden = !validSpecs.length;
-    $('modal-specs-list').innerHTML = validSpecs
-      .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
-      .join('');
 
     const reviews = Array.isArray(product.reviews) ? product.reviews : [];
     const avg = getAverageRating(reviews);
@@ -1225,9 +1344,8 @@
         .join('')
       : '<p class="modal-description">Be the first to share your impression of this piece.</p>';
 
-    renderModalVariants();
-    renderCarousel();
-    updateModalPurchaseUI();
+    renderModalVariantContent();
+    renderModalSuggestedProducts(product);
 
     els.modalScrollBody.scrollTop = 0;
     els.modalBackdrop.classList.add('is-open');
@@ -1236,6 +1354,70 @@
     syncModalBodyHeight();
     requestAnimationFrame(syncModalBodyHeight);
     els.modalCloseBtn.focus({ preventScroll: true });
+  }
+
+  function renderModalSuggestedProducts(product) {
+    if (!els.modalSuggestedSection || !els.modalSuggestedGrid) return;
+    const rawIds = Array.isArray(product?.suggestedProductIds) ? product.suggestedProductIds : [];
+    const allowedModes = getAllowedModes();
+    const byId = new Map(DATA.products.filter((p) => p && p.id).map((p) => [p.id, p]));
+    const seen = new Set();
+    const suggested = [];
+
+    for (const rawId of rawIds) {
+      const id = String(rawId || '').trim();
+      if (!id || id === product.id || seen.has(id)) continue;
+      const sp = byId.get(id);
+      if (!sp || !allowedModes.includes(sp.mode)) continue;
+      seen.add(id);
+      suggested.push(sp);
+    }
+
+    if (!suggested.length) {
+      els.modalSuggestedSection.hidden = true;
+      els.modalSuggestedGrid.innerHTML = '';
+      if (els.modalSuggestedCount) els.modalSuggestedCount.textContent = '';
+      return;
+    }
+
+    const heading = String(product.suggestedHeading || '').trim() || 'You May Also Like';
+    if (els.modalSuggestedHeading) els.modalSuggestedHeading.textContent = heading;
+    if (els.modalSuggestedCount) {
+      els.modalSuggestedCount.textContent = `${suggested.length} ${suggested.length === 1 ? 'suggestion' : 'suggestions'}`;
+    }
+
+    els.modalSuggestedGrid.innerHTML = suggested
+      .map((sp) => {
+        const variants = getProductVariants(sp);
+        const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+        const details = resolveVariantDetails(sp, defVar);
+        const unitPrice = Number(details.price || 0);
+        const priceHtml = renderPriceDisplayHtml(unitPrice, sp, defVar);
+        const leadImg = getProductLeadImage(sp, defVar);
+        const imgSrc = resolveImage(leadImg, 600);
+        const catObj = DATA.categories[sp.category];
+        const catLabel = (catObj && catObj.label) || sp.category;
+        const offerTagText = details.showOfferTag === true ? String(details.offerTag || '').trim() : '';
+
+        return `
+          <button type="button" class="suggested-card" data-modal-suggest-id="${esc(sp.id)}" aria-label="View ${esc(sp.name)}">
+            <div class="suggested-card-media">
+              ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc((leadImg && leadImg.alt) || sp.name)}" loading="lazy" decoding="async" />` : '<div class="media-img media-img-empty" style="width:100%;height:100%"></div>'}
+              ${offerTagText ? `<span class="suggested-card-offer">${esc(offerTagText)}</span>` : ''}
+            </div>
+            <div class="suggested-card-body">
+              <span class="suggested-card-meta">${esc(catLabel)}</span>
+              <h4 class="suggested-card-title">${esc(sp.name)}</h4>
+              <div class="suggested-card-foot">
+                <span class="suggested-card-price">${priceHtml}</span>
+                <span class="suggested-card-cta">View →</span>
+              </div>
+            </div>
+          </button>`;
+      })
+      .join('');
+
+    els.modalSuggestedSection.hidden = false;
   }
 
   function closeProductModal() {
@@ -1249,12 +1431,14 @@
     const product = state.activeProduct;
     if (!product) return;
     const variants = getProductVariants(product);
-    const colors = (Array.isArray(product.colors) ? product.colors : [])
+    if (state.selectedVariantIdx >= variants.length) state.selectedVariantIdx = getDefaultVariantIdx(variants);
+    const activeVar = getActiveProductVariant(product);
+    const details = resolveVariantDetails(product, activeVar);
+    const colors = (Array.isArray(details.colors) ? details.colors : [])
       .filter((c) => c && String(c.name || '').trim());
-    const textures = (Array.isArray(product.textures) ? product.textures : [])
+    const textures = (Array.isArray(details.textures) ? details.textures : [])
       .filter((t) => String(t || '').trim());
 
-    if (state.selectedVariantIdx >= variants.length) state.selectedVariantIdx = getDefaultVariantIdx(variants);
     if (state.selectedColorIdx >= colors.length) state.selectedColorIdx = 0;
     if (state.selectedTextureIdx >= textures.length) state.selectedTextureIdx = 0;
 
@@ -1307,20 +1491,10 @@
   function getModalCarouselImages() {
     if (!state.activeProduct) return [{ id: '', alt: '', caption: 'Preview' }];
     const product = state.activeProduct;
-    const rawImages = Array.isArray(product.images) ? product.images : [];
     const activeVar = getActiveProductVariant(product);
-    const varImg = activeVar && activeVar.image && resolveImage(activeVar.image, 1200) ? activeVar.image : null;
-    if (varImg) {
-      const varSrc = resolveImage(varImg, 1200);
-      const varSlide = {
-        id: varImg.id,
-        alt: varImg.alt || `${product.name} — ${activeVar.label}`,
-        caption: varImg.caption || activeVar.label,
-      };
-      const rest = rawImages.filter((im) => resolveImage(im, 1200) !== varSrc);
-      return [varSlide, ...rest];
-    }
-    return rawImages.length ? rawImages : [{ id: '', alt: product.name, caption: 'Preview' }];
+    const details = resolveVariantDetails(product, activeVar);
+    const imgs = Array.isArray(details.images) ? details.images : [];
+    return imgs.length ? imgs : [{ id: '', alt: details.name || product.name, caption: (activeVar && activeVar.label) || 'Preview' }];
   }
 
   function renderCarousel() {
@@ -1364,10 +1538,8 @@
     });
   }
 
-  function getBulkDiscountInfo(product, baseUnitPrice, quantity = 1) {
-    const bd = product && product.bulkDiscount && typeof product.bulkDiscount === 'object'
-      ? product.bulkDiscount
-      : null;
+  function getBulkDiscountInfo(product, baseUnitPrice, quantity = 1, variant = null) {
+    const bd = resolveVariantDetails(product, variant).bulkDiscount;
     if (!bd || bd.enabled !== true) {
       return { enabled: false, minQty: 10, discountPercent: 0, applied: false, unitPrice: baseUnitPrice, regularUnit: baseUnitPrice, label: '' };
     }
@@ -1395,8 +1567,9 @@
   function updateModalPurchaseUI() {
     if (!state.activeProduct) return;
     const activeVar = getActiveProductVariant(state.activeProduct);
-    const baseUnit = getActiveUnitPrice(state.activeProduct);
-    const bulk = getBulkDiscountInfo(state.activeProduct, baseUnit, state.quantity);
+    const details = resolveVariantDetails(state.activeProduct, activeVar);
+    const baseUnit = Number(details.price || 0);
+    const bulk = getBulkDiscountInfo(state.activeProduct, baseUnit, state.quantity, activeVar);
     els.qtyValue.textContent = String(state.quantity);
 
     const modalPriceEl = $('modal-product-price');
@@ -1437,7 +1610,7 @@
       }
     }
 
-    if ($('modal-sku-label')) $('modal-sku-label').textContent = (activeVar && activeVar.sku) || state.activeProduct.sku || '';
+    if ($('modal-sku-label')) $('modal-sku-label').textContent = details.sku;
     const taxNote = document.querySelector('#product-modal .modal-tax-note');
     if (taxNote) taxNote.hidden = baseUnit <= 0;
     const addBtn = $('modal-add-to-cart');
@@ -1499,13 +1672,14 @@
     if (!product) return;
 
     const selectedVariant = getActiveProductVariant(product);
+    const details = resolveVariantDetails(product, selectedVariant);
     const variant = selectedVariant ? String(selectedVariant.label).trim() : '';
     const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
-    const unitPrice = getActiveUnitPrice(product);
+    const unitPrice = Number(details.price || 0);
     if (unitPrice <= 0) {
-      const bulk = getBulkDiscountInfo(product, 0, state.quantity);
+      const bulk = getBulkDiscountInfo(product, 0, state.quantity, selectedVariant);
       const brandName = DATA.settings.brandName || 'Halftoned.in';
-      const qtyLine = `${product.name}${variant ? ` (${variant})` : ''} × ${state.quantity}${bulk.applied ? ` [Bulk ${bulk.discountPercent}% Off]` : ''}`;
+      const qtyLine = `${details.name}${variant ? ` (${variant})` : ''} × ${state.quantity}${bulk.applied ? ` [Bulk ${bulk.discountPercent}% Off]` : ''}`;
       window.open(
         whatsappUrl(`Hi ${brandName}, I'd like to know the rate / order:\n${qtyLine}`),
         '_blank',
@@ -1513,9 +1687,9 @@
       );
       return;
     }
-    const sku = (selectedVariant && selectedVariant.sku) || product.sku || '';
-    const colors = (Array.isArray(product.colors) ? product.colors : []).filter((c) => c && String(c.name || '').trim());
-    const textures = (Array.isArray(product.textures) ? product.textures : []).filter((t) => String(t || '').trim());
+    const sku = details.sku;
+    const colors = (Array.isArray(details.colors) ? details.colors : []).filter((c) => c && String(c.name || '').trim());
+    const textures = (Array.isArray(details.textures) ? details.textures : []).filter((t) => String(t || '').trim());
     const color = colors[state.selectedColorIdx] ? colors[state.selectedColorIdx].name : 'Standard';
     const texture = textures[state.selectedTextureIdx] || 'Standard Stock';
     const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
@@ -1531,7 +1705,7 @@
         productId: product.id,
         sku,
         modeLabel,
-        name: product.name,
+        name: details.name,
         variantLabel,
         variant,
         price: unitPrice,
@@ -1543,7 +1717,7 @@
 
     saveCart();
     updateCartBadge(true);
-    showToast(`Added ${product.name}${variant ? ` (${variant})` : ''} to cart`);
+    showToast(`Added ${details.name}${variant ? ` (${variant})` : ''} to cart`);
   }
 
   function updateCartBadge(bump = false) {
@@ -1592,15 +1766,16 @@
     }
     const product = DATA.products.find((p) => p.id === item.productId);
     let baseUnit = Number(item.price || 0);
+    let matchedVar = null;
     if (product) {
       const variants = getProductVariants(product);
-      const matchedVar = item.variant
+      matchedVar = item.variant
         ? variants.find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase())
         : (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
       const catalogUnit = Number(matchedVar ? matchedVar.price : product.price || 0);
       if (catalogUnit > 0) baseUnit = catalogUnit;
     }
-    const bulk = getBulkDiscountInfo(product, baseUnit, qty);
+    const bulk = getBulkDiscountInfo(product, baseUnit, qty, matchedVar);
     return {
       baseUnit,
       unitPrice: bulk.unitPrice,
@@ -1782,14 +1957,15 @@
     if (!product) return;
     const variants = getProductVariants(product);
     const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+    const details = resolveVariantDetails(product, defVar);
     const variant = defVar ? String(defVar.label).trim() : '';
     const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
-    const unitPrice = Number(defVar ? defVar.price : product.price || 0);
+    const unitPrice = Number(details.price || 0);
     if (unitPrice <= 0) return;
 
-    const sku = (defVar && defVar.sku) || product.sku || '';
-    const colors = (Array.isArray(product.colors) ? product.colors : []).filter((c) => c && String(c.name || '').trim());
-    const textures = (Array.isArray(product.textures) ? product.textures : []).filter((t) => String(t || '').trim());
+    const sku = details.sku;
+    const colors = (Array.isArray(details.colors) ? details.colors : []).filter((c) => c && String(c.name || '').trim());
+    const textures = (Array.isArray(details.textures) ? details.textures : []).filter((t) => String(t || '').trim());
     const color = colors[0] ? colors[0].name : 'Standard';
     const texture = textures[0] || 'Standard Stock';
     const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
@@ -1803,7 +1979,7 @@
         productId: product.id,
         sku,
         modeLabel,
-        name: product.name,
+        name: details.name,
         variantLabel,
         variant,
         price: unitPrice,
@@ -1814,7 +1990,7 @@
     }
     saveCart();
     updateCartBadge(true);
-    showToast(`Added ${product.name} to cart`);
+    showToast(`Added ${details.name} to cart`);
     renderCart();
   }
 
@@ -2015,9 +2191,7 @@
         const matchedVar = product && item.variant
           ? getProductVariants(product).find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase())
           : null;
-        const thumbImg = (matchedVar && matchedVar.image && resolveImage(matchedVar.image, 200))
-          ? matchedVar.image
-          : (product && product.images && product.images[0]);
+        const thumbImg = product ? getProductLeadImage(product, matchedVar) : null;
         const thumbSrc = thumbImg ? resolveImage(thumbImg, 200) : '';
         const thumb = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
         const offerPill = isFree
@@ -2840,8 +3014,9 @@
       const btn = e.target.closest('[data-variant-idx]');
       if (!btn) return;
       state.selectedVariantIdx = Number(btn.dataset.variantIdx);
-      renderModalVariants();
-      renderCarousel();
+      state.selectedColorIdx = 0;
+      state.selectedTextureIdx = 0;
+      renderModalVariantContent();
     });
   }
 
@@ -2888,6 +3063,14 @@
   $('jump-to-reviews-btn').addEventListener('click', () => {
     els.modalScrollBody.scrollTo({ top: els.modalReviewsSection.offsetTop, behavior: 'smooth' });
   });
+
+  if (els.modalSuggestedGrid) {
+    els.modalSuggestedGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-modal-suggest-id]');
+      if (!card) return;
+      openProductModal(card.dataset.modalSuggestId);
+    });
+  }
 
   els.cartCloseBtn.addEventListener('click', closeCart);
   els.cartOverlay.addEventListener('click', (e) => {

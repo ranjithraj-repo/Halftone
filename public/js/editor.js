@@ -41,6 +41,7 @@
   let dirty = false;
   let activeTab = 'products';
   let selectedProductId = data.products[0] ? data.products[0].id : null;
+  let selectedVariantEditIdx = 0;
   let productFilter = { search: '', mode: 'all', category: 'all' };
   let reviewFilter = { productId: 'all', rating: 'all', search: '' };
   let pendingQuickReviewImages = [];
@@ -285,14 +286,107 @@
     return p || null;
   }
 
+  function isVariantModeProduct(p) {
+    if (!p) return false;
+    if (p.productType === 'standalone') return false;
+    if (p.productType === 'variants') return true;
+    return Array.isArray(p.variants) && p.variants.some((v) => v && String(v.label || '').trim());
+  }
+
+  function createVariantFromProduct(p, label = 'Option 1', isDefault = false) {
+    const baseImgs = Array.isArray(p?.images) && p.images.length
+      ? store.clone(p.images)
+      : [{ id: 'photo-1543168256-4ae2229821f1', alt: p?.name || label, caption: label }];
+    return {
+      label,
+      name: String(p?.name || ''),
+      price: Math.max(0, Number(p?.price || 0)),
+      compareAtPrice: Number(p?.compareAtPrice || 0),
+      showCompareAtPrice: p?.showCompareAtPrice === true,
+      offerTag: String(p?.offerTag || ''),
+      showOfferTag: p?.showOfferTag === true,
+      costPrice: Math.max(0, Number(p?.costPrice || 0)),
+      sku: String(p?.sku || ''),
+      badge: String(p?.badge || ''),
+      shortDesc: String(p?.shortDesc || ''),
+      description: String(p?.description || ''),
+      specs: Array.isArray(p?.specs) ? store.clone(p.specs) : [],
+      images: baseImgs,
+      colors: Array.isArray(p?.colors) ? store.clone(p.colors) : [],
+      textures: Array.isArray(p?.textures) ? store.clone(p.textures) : [],
+      bulkDiscount: p?.bulkDiscount && typeof p.bulkDiscount === 'object'
+        ? store.clone(p.bulkDiscount)
+        : { enabled: true, minQty: 10, discountPercent: 50, label: '' },
+      shipping: p?.shipping && typeof p.shipping === 'object'
+        ? store.clone(p.shipping)
+        : { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 },
+      isDefault,
+    };
+  }
+
+  function ensureVariantFullFields(p, v) {
+    if (!p || !v) return v;
+    if (v.name === undefined) v.name = String(p.name || '');
+    if (v.badge === undefined) v.badge = String(p.badge || '');
+    if (v.offerTag === undefined) v.offerTag = String(p.offerTag || '');
+    if (v.showOfferTag === undefined) v.showOfferTag = p.showOfferTag === true;
+    if (v.showCompareAtPrice === undefined) v.showCompareAtPrice = p.showCompareAtPrice === true;
+    if (v.shortDesc === undefined) v.shortDesc = String(p.shortDesc || '');
+    if (v.description === undefined) v.description = String(p.description || '');
+    if (!Array.isArray(v.specs)) v.specs = Array.isArray(p.specs) ? store.clone(p.specs) : [];
+    if (!Array.isArray(v.images)) {
+      if (v.image && v.image.id) {
+        v.images = [{ id: v.image.id, alt: v.image.alt || v.label || p.name, caption: v.image.caption || v.label || '' }];
+      } else {
+        v.images = Array.isArray(p.images) ? store.clone(p.images) : [];
+      }
+    }
+    if (!Array.isArray(v.colors)) v.colors = Array.isArray(p.colors) ? store.clone(p.colors) : [];
+    if (!Array.isArray(v.textures)) v.textures = Array.isArray(p.textures) ? store.clone(p.textures) : [];
+    if (!v.bulkDiscount || typeof v.bulkDiscount !== 'object') {
+      v.bulkDiscount = p.bulkDiscount && typeof p.bulkDiscount === 'object'
+        ? store.clone(p.bulkDiscount)
+        : { enabled: false, minQty: 10, discountPercent: 50, label: '' };
+    }
+    if (!v.shipping || typeof v.shipping !== 'object') {
+      v.shipping = p.shipping && typeof p.shipping === 'object'
+        ? store.clone(p.shipping)
+        : { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 };
+    }
+    return v;
+  }
+
+  function getEditableScopeModel(p, target) {
+    if (target && target.closest && target.closest('[data-edit-scope="variant"]') && isVariantModeProduct(p)) {
+      const vars = Array.isArray(p.variants) ? p.variants : [];
+      const activeVar = vars[selectedVariantEditIdx] || vars[0] || null;
+      if (activeVar) return ensureVariantFullFields(p, activeVar);
+    }
+    return p;
+  }
+
   function getProductDisplayPrice(p) {
+    if (!isVariantModeProduct(p)) return Number(p?.price || 0);
     const vars = Array.isArray(p?.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
     if (!vars.length) return Number(p?.price || 0);
     const def = vars.find((v) => v.isDefault) || vars[0];
     return Number(def.price || 0);
   }
 
+  function getProductLeadThumb(p) {
+    if (isVariantModeProduct(p)) {
+      const vars = Array.isArray(p?.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
+      const def = vars.find((v) => v.isDefault) || vars[0];
+      if (def) {
+        if (Array.isArray(def.images) && def.images[0] && resolveImage(def.images[0], 120)) return def.images[0];
+        if (def.image && resolveImage(def.image, 120)) return def.image;
+      }
+    }
+    return p?.images && p.images[0] ? p.images[0] : null;
+  }
+
   function syncProductPriceFromVariants(p) {
+    if (!isVariantModeProduct(p)) return;
     const vars = Array.isArray(p?.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
     if (!vars.length) return;
     let def = vars.find((v) => v.isDefault);
@@ -302,10 +396,6 @@
     }
     p.price = Math.max(0, Number(def.price) || 0);
     if (def.costPrice !== undefined) p.costPrice = Math.max(0, Number(def.costPrice) || 0);
-    const priceInput = $('prod-price');
-    const costInput = $('prod-cost-price');
-    if (priceInput && getSelectedProduct() === p) priceInput.value = String(p.price);
-    if (costInput && def.costPrice !== undefined && getSelectedProduct() === p) costInput.value = String(p.costPrice);
     const listPriceEl = els.main.querySelector(`[data-select-product="${CSS.escape(p.id)}"] .ed-product-item-price`);
     if (listPriceEl) listPriceEl.textContent = `₹${Number(p.price || 0).toLocaleString('en-IN')}`;
   }
@@ -332,6 +422,7 @@
       sku: `${prefix}-${String(num).padStart(2, '0')}`,
       mode,
       category,
+      productType: 'standalone',
       name: 'New Stationery Piece',
       price: 450,
       compareAtPrice: 0,
@@ -355,6 +446,8 @@
       textures: store.clone(mode === 'tech-crafted' ? TECH_TEXTURE_PRESETS.slice(0, 2) : HAND_TEXTURE_PRESETS.slice(0, 2)),
       shipping: { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 },
       reviews: [],
+      suggestedHeading: '',
+      suggestedProductIds: [],
     };
   }
 
@@ -405,6 +498,288 @@
     });
   }
 
+  const OFFER_PRESETS = ['Best Value', 'New Launch', 'Best Seller', 'Limited Edition', 'Hand Pulled', 'Flagship', 'Special Offer', '2027 Edition', 'Save 20%'];
+
+  function renderPricingAndCopyCardHtml(model, opts = {}) {
+    const isVar = Boolean(opts.isVariant);
+    const scopeLabel = isVar ? 'Variant' : 'Product';
+    const curOfferTag = String(model.offerTag || '');
+    const presetMatch = OFFER_PRESETS.includes(curOfferTag) ? curOfferTag : '';
+    const fieldAttr = (name) => (isVar ? `data-variant-field="${name}"` : `data-prod-field="${name}"`);
+    const presetId = isVar ? 'var-offer-preset' : 'prod-offer-preset';
+    const offerInputId = isVar ? 'var-offer-tag' : 'prod-offer-tag';
+    const headerHtml = isVar
+      ? `
+        <div class="ed-card-header">
+          <div>
+            <p class="ed-kicker">Variant #${opts.varIndex + 1} Details</p>
+            <h3 class="ed-card-title">${esc(model.label || 'Untitled Variant')}</h3>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <label class="ed-variant-default" style="padding-bottom:0" title="Selected automatically when opening product page">
+              <input type="radio" name="prod-default-var" data-variant-default ${model.isDefault ? 'checked' : ''} />
+              <span>Default</span>
+            </label>
+            <button type="button" class="ed-btn-mini" data-variant-move="-1" ${opts.varIndex === 0 ? 'disabled' : ''}>←</button>
+            <button type="button" class="ed-btn-mini" data-variant-move="1" ${opts.varIndex >= opts.varCount - 1 ? 'disabled' : ''}>→</button>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-dup-variant">Duplicate</button>
+            <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" data-variant-del ${opts.varCount <= 1 ? 'disabled title="At least one variant is required — switch Product Type to Standalone instead."' : ''}>Delete</button>
+          </div>
+        </div>`
+      : `
+        <div class="ed-card-header">
+          <div>
+            <h3 class="ed-card-title">Pricing, Offer &amp; Descriptions</h3>
+            <p class="ed-help" style="margin:2px 0 0">Standalone pricing, SKU, badge, and copy shown across cards &amp; modal.</p>
+          </div>
+        </div>`;
+
+    return `
+      <div class="ed-card">
+        ${headerHtml}
+        <div class="ed-form-grid">
+          ${isVar ? `
+            <div class="ed-field">
+              <label>Variant Option Label (button text)</label>
+              <input class="ed-input" ${fieldAttr('label')} value="${esc(model.label || '')}" placeholder="e.g. 12 Months, Stamp Finish" />
+            </div>
+            <div class="ed-field">
+              <label>Variant Display Title (Product Page headline)</label>
+              <input class="ed-input" ${fieldAttr('name')} value="${esc(model.name || '')}" placeholder="Leave blank to use base Product Name" />
+            </div>` : ''}
+          <div class="ed-field">
+            <label>${scopeLabel} SKU</label>
+            <input class="ed-input" ${fieldAttr('sku')} value="${esc(model.sku || '')}" placeholder="HT-..." />
+          </div>
+          <div class="ed-field">
+            <label>${scopeLabel} Price (INR ₹)</label>
+            <input class="ed-input" type="number" min="0" step="1" ${fieldAttr('price')} value="${Number(model.price || 0)}" />
+          </div>
+          <div class="ed-field">
+            <label>Strike-out Price (INR ₹ · opt)</label>
+            <input class="ed-input" type="number" min="0" step="1" ${fieldAttr('compareAtPrice')} value="${model.compareAtPrice !== undefined ? Number(model.compareAtPrice) : 0}" placeholder="0" />
+          </div>
+          <div class="ed-field">
+            <label>Production Cost (INR ₹ · for CRM profit)</label>
+            <input class="ed-input" type="number" min="0" step="1" ${fieldAttr('costPrice')} value="${model.costPrice !== undefined ? Number(model.costPrice) : 0}" placeholder="0" />
+          </div>
+          <div class="ed-field is-full">
+            <label class="ed-checkbox-row">
+              <input type="checkbox" ${fieldAttr('showCompareAtPrice')} ${model.showCompareAtPrice ? 'checked' : ''} />
+              <span>Show strike-out price near rate on cards &amp; product page</span>
+            </label>
+          </div>
+          <div class="ed-field">
+            <label>Modal Meta Tag / Badge Label</label>
+            <input class="ed-input" ${fieldAttr('badge')} value="${esc(model.badge || '')}" placeholder="e.g. Flagship · 12 Months" />
+          </div>
+          <div class="ed-field">
+            <label for="${presetId}">Card Offer Tag Preset</label>
+            <select class="ed-select" id="${presetId}">
+              <option value="">Custom tag…</option>
+              ${OFFER_PRESETS.map((tag) => `<option value="${esc(tag)}"${presetMatch === tag ? ' selected' : ''}>${esc(tag)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ed-field">
+            <label for="${offerInputId}">Card Offer Tag Text</label>
+            <input class="ed-input" id="${offerInputId}" ${fieldAttr('offerTag')} value="${esc(curOfferTag)}" placeholder="e.g. Best Value, New Launch" />
+          </div>
+          <div class="ed-field" style="display:flex;align-items:flex-end;padding-bottom:6px">
+            <label class="ed-checkbox-row">
+              <input type="checkbox" ${fieldAttr('showOfferTag')} ${model.showOfferTag ? 'checked' : ''} />
+              <span>Show Offer Tag badge</span>
+            </label>
+          </div>
+          <div class="ed-field is-full">
+            <label>Short Description (Product Card)</label>
+            <textarea class="ed-textarea" ${fieldAttr('shortDesc')}>${esc(model.shortDesc || '')}</textarea>
+          </div>
+          <div class="ed-field is-full">
+            <label>Full Description (About This Piece)</label>
+            <textarea class="ed-textarea" style="min-height:105px" ${fieldAttr('description')}>${esc(model.description || '')}</textarea>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderSharedProductSectionsHtml(model, opts = {}) {
+    const scopeLabel = opts.isVariant ? 'Variant ' : '';
+    const imgs = Array.isArray(model.images) ? model.images : [];
+    const specs = Array.isArray(model.specs) ? model.specs : [];
+    const colors = Array.isArray(model.colors) ? model.colors : [];
+    const textures = Array.isArray(model.textures) ? model.textures : [];
+    const bd = model.bulkDiscount && typeof model.bulkDiscount === 'object' ? model.bulkDiscount : {};
+    const ship = model.shipping && typeof model.shipping === 'object' ? model.shipping : {};
+
+    return `
+      <!-- ${scopeLabel}Images -->
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <h3 class="ed-card-title">${scopeLabel}Images (${imgs.length})</h3>
+          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-prod-img">+ Add Image</button>
+        </div>
+        <div class="ed-repeat-list">
+          ${imgs.map((img, i) => `
+            <div class="ed-image-row" data-img-idx="${i}">
+              ${renderImageThumbnailHtml(img, 240)}
+              <div class="ed-image-fields">
+                <div class="ed-field is-full">
+                  <label>Image URL / Unsplash Photo ID / Upload</label>
+                  <div class="ed-url-upload-wrap">
+                    <input class="ed-input" data-img-field="id" value="${esc(img.id || '')}" placeholder="photo-... or https://..." />
+                    <label class="ed-upload-label">
+                      Upload
+                      <input type="file" accept="image/*" data-img-upload="${i}" hidden />
+                    </label>
+                  </div>
+                </div>
+                <div class="ed-field">
+                  <label>Caption</label>
+                  <input class="ed-input" data-img-field="caption" value="${esc(img.caption || '')}" placeholder="e.g. Desk view" />
+                </div>
+                <div class="ed-field">
+                  <label>Alt Text</label>
+                  <input class="ed-input" data-img-field="alt" value="${esc(img.alt || '')}" placeholder="Describe image" />
+                </div>
+              </div>
+              <div class="ed-row-actions">
+                <button type="button" class="ed-btn-mini" data-img-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button type="button" class="ed-btn-mini" data-img-move="1" ${i === imgs.length - 1 ? 'disabled' : ''}>↓</button>
+                <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-img-del>✕</button>
+              </div>
+            </div>
+          `).join('') || '<div class="ed-empty">No images yet. Click + Add Image.</div>'}
+        </div>
+      </div>
+
+      <!-- ${scopeLabel}Bulk Quantity Discount -->
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h3 class="ed-card-title">${scopeLabel}Bulk Order Discount</h3>
+            <p class="ed-help" style="margin:2px 0 0">Shown in Product Description &amp; auto-applied when ordering the minimum quantity or more.</p>
+          </div>
+          <label class="ed-checkbox-row" style="font-size:0.84rem">
+            <input type="checkbox" data-bulk-field="enabled" ${bd.enabled ? 'checked' : ''} />
+            <span>Enable Bulk Offer</span>
+          </label>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>Minimum Bulk Quantity</label>
+            <input class="ed-input" type="number" min="2" step="1" data-bulk-field="minQty" value="${Number(bd.minQty || 10)}" />
+          </div>
+          <div class="ed-field">
+            <label>Discount (%)</label>
+            <input class="ed-input" type="number" min="0" max="99" step="1" data-bulk-field="discountPercent" value="${Number(bd.discountPercent ?? 50)}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Custom Description Note (optional — leave blank for auto-generated text)</label>
+            <input class="ed-input" data-bulk-field="label" value="${esc(bd.label || '')}" placeholder="e.g. Order 10+ units &amp; get 50% off automatically!" />
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end">
+          <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-apply-bulk-all">Apply This Bulk Rule to All Products</button>
+        </div>
+      </div>
+
+      <!-- ${scopeLabel}Specifications -->
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <h3 class="ed-card-title">${scopeLabel}Specifications (${specs.length})</h3>
+          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-spec">+ Add Spec</button>
+        </div>
+        <div class="ed-repeat-list">
+          ${specs.map((pair, i) => `
+            <div class="ed-inline-row" data-spec-idx="${i}">
+              <input class="ed-input" data-spec-part="0" value="${esc(pair[0] || '')}" placeholder="Label (e.g. Size)" />
+              <input class="ed-input" data-spec-part="1" value="${esc(pair[1] || '')}" placeholder="Value (e.g. 105 × 148 mm)" />
+              <div style="display:flex;gap:4px">
+                <button type="button" class="ed-btn-mini" data-spec-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button type="button" class="ed-btn-mini" data-spec-move="1" ${i === specs.length - 1 ? 'disabled' : ''}>↓</button>
+                <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-spec-del>✕</button>
+              </div>
+            </div>
+          `).join('') || '<div class="ed-empty">No specifications yet.</div>'}
+        </div>
+      </div>
+
+      <!-- ${scopeLabel}Shiprocket Parcel Weight & Dimensions -->
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h3 class="ed-card-title">${scopeLabel}Shipping Weight &amp; Box Size (Shiprocket)</h3>
+            <p class="ed-help" style="margin:2px 0 0">Used automatically when pushing paid orders to Shiprocket.</p>
+          </div>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>Weight (kg)</label>
+            <input class="ed-input" type="number" min="0.05" step="0.01" data-prod-ship="weightKg" value="${Number(ship.weightKg || 0.25)}" />
+          </div>
+          <div class="ed-field">
+            <label>Length (cm)</label>
+            <input class="ed-input" type="number" min="1" step="0.5" data-prod-ship="lengthCm" value="${Number(ship.lengthCm || 22)}" />
+          </div>
+          <div class="ed-field">
+            <label>Breadth (cm)</label>
+            <input class="ed-input" type="number" min="1" step="0.5" data-prod-ship="breadthCm" value="${Number(ship.breadthCm || 16)}" />
+          </div>
+          <div class="ed-field">
+            <label>Height (cm)</label>
+            <input class="ed-input" type="number" min="0.5" step="0.5" data-prod-ship="heightCm" value="${Number(ship.heightCm || 2)}" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ${scopeLabel}Colours & Textures -->
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <h3 class="ed-card-title">${scopeLabel}Colours &amp; Paper Textures</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-color">+ Add Colour</button>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-texture">+ Add Texture</button>
+          </div>
+        </div>
+
+        <p class="ed-kicker" style="margin-bottom:8px">Colours</p>
+        <div class="ed-repeat-list" style="margin-bottom:10px">
+          ${colors.map((c, i) => `
+            <div class="ed-color-row" data-color-idx="${i}">
+              <input class="ed-input" data-color-field="name" value="${esc(c.name || '')}" placeholder="Colour name" />
+              <label class="ed-color-picker-wrap">
+                <span>Ink 1</span>
+                <input type="color" class="ed-color-picker" data-color-field="primary" value="${esc(c.primary || '#111111')}" />
+              </label>
+              <label class="ed-color-picker-wrap">
+                <span>Ink 2</span>
+                <input type="color" class="ed-color-picker" data-color-field="accent" value="${esc(c.accent || '#C63626')}" />
+              </label>
+              <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-color-del>✕</button>
+            </div>
+          `).join('') || '<div class="ed-empty">No colours added.</div>'}
+        </div>
+        <div class="ed-chip-row" style="margin-bottom:18px">
+          <button type="button" class="ed-btn-mini" id="btn-preset-hand-colors">+ Apply Hand Crafted Palette</button>
+          <button type="button" class="ed-btn-mini" id="btn-preset-tech-colors">+ Apply Tech Crafted Palette</button>
+        </div>
+
+        <p class="ed-kicker" style="margin-bottom:8px">Paper / Texture Options</p>
+        <div class="ed-repeat-list">
+          ${textures.map((t, i) => `
+            <div class="ed-inline-row" style="grid-template-columns:1fr auto" data-tex-idx="${i}">
+              <input class="ed-input" data-tex-val value="${esc(t)}" placeholder="e.g. Evolution Board 350gsm" />
+              <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-tex-del>✕</button>
+            </div>
+          `).join('') || '<div class="ed-empty">No paper textures added.</div>'}
+        </div>
+        <div class="ed-chip-row">
+          <button type="button" class="ed-btn-mini" id="btn-preset-hand-textures">+ Apply Hand Board Presets</button>
+          <button type="button" class="ed-btn-mini" id="btn-preset-tech-textures">+ Apply Tech Stock Presets</button>
+        </div>
+      </div>`;
+  }
+
   function renderProductsTab() {
     const filtered = getFilteredProducts();
     const selected = getSelectedProduct();
@@ -413,16 +788,19 @@
 
     const listHtml = filtered.length
       ? filtered.map((p) => {
-        const thumb = p.images && p.images[0] ? resolveImage(p.images[0], 120) : '';
+        const thumbObj = getProductLeadThumb(p);
+        const thumb = thumbObj ? resolveImage(thumbObj, 120) : '';
         const catLabel = (data.categories[p.category] && data.categories[p.category].label) || p.category;
         const active = selected && selected.id === p.id;
+        const pIsVar = isVariantModeProduct(p);
+        const vCount = Array.isArray(p.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()).length : 0;
         return `
           <button type="button" class="ed-product-item${active ? ' is-selected' : ''}" data-select-product="${esc(p.id)}">
             ${thumb ? `<img class="ed-product-thumb" src="${esc(thumb)}" alt="" />` : '<div class="ed-product-thumb"></div>'}
             <div style="min-width:0">
               <div class="ed-product-item-name">${esc(p.name)}</div>
               <div class="ed-product-item-meta">
-                <span>${esc(catLabel)} · ${p.mode === 'tech-crafted' ? 'Tech' : 'Hand'}${(p.variants || []).length ? ` · ${(p.variants || []).length} rates` : ''}</span>
+                <span>${esc(catLabel)} · ${p.mode === 'tech-crafted' ? 'Tech' : 'Hand'} · ${pIsVar ? `${vCount} variants` : 'Standalone'}</span>
                 <span class="ed-product-item-price">₹${Number(getProductDisplayPrice(p)).toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -433,12 +811,28 @@
     let detailHtml = '<div class="ed-empty">Select a product or click <strong>+ Add Product</strong> to create one.</div>';
     if (selected) {
       const idxInAll = data.products.findIndex((p) => p.id === selected.id);
+      const isVarMode = isVariantModeProduct(selected);
+      if (isVarMode) {
+        if (!Array.isArray(selected.variants) || !selected.variants.length) {
+          selected.variants = [createVariantFromProduct(selected, 'Option 1', true)];
+        }
+        if (selectedVariantEditIdx >= selected.variants.length || selectedVariantEditIdx < 0) {
+          const defIdx = selected.variants.findIndex((v) => v.isDefault);
+          selectedVariantEditIdx = defIdx === -1 ? 0 : defIdx;
+        }
+      }
+
       const variantOptions = [];
       (selected.colors || []).forEach((c) => {
         (selected.textures || []).forEach((t) => {
           variantOptions.push(`${c.name} · ${t}`);
         });
       });
+      if (isVarMode) {
+        (selected.variants || []).forEach((v) => {
+          if (v && v.label) variantOptions.push(v.label);
+        });
+      }
 
       const matchingSugg = ensureSuggestionsArr().filter((r) => r.active !== false && String(r.productId || '') === selected.id);
       const freeGiftBanner = matchingSugg.length
@@ -448,9 +842,44 @@
           </div>`
         : '';
 
-      const OFFER_PRESETS = ['Best Value', 'New Launch', 'Best Seller', 'Limited Edition', 'Hand Pulled', 'Flagship', 'Special Offer', '2027 Edition', 'Save 20%'];
-      const curOfferTag = String(selected.offerTag || '');
-      const presetMatch = OFFER_PRESETS.includes(curOfferTag) ? curOfferTag : '';
+      let modeBodyHtml = '';
+      if (!isVarMode) {
+        modeBodyHtml = `
+          <div data-edit-scope="product">
+            ${renderPricingAndCopyCardHtml(selected, { isVariant: false })}
+            ${renderSharedProductSectionsHtml(selected, { isVariant: false })}
+          </div>`;
+      } else {
+        const activeVar = ensureVariantFullFields(selected, selected.variants[selectedVariantEditIdx]);
+        const tabsHtml = selected.variants.map((v, i) => `
+          <button type="button" class="ed-var-tab-btn${i === selectedVariantEditIdx ? ' is-active' : ''}" data-select-variant-tab="${i}">
+            <span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${i + 1}`)}</span>
+            <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>
+          </button>`).join('');
+
+        modeBodyHtml = `
+          <div class="ed-card">
+            <div class="ed-card-header">
+              <div>
+                <h3 class="ed-card-title">Variants (${selected.variants.length})</h3>
+                <p class="ed-help" style="margin:2px 0 0">Select a variant pill below to edit its own separate rate, SKU, gallery images, specifications, descriptions, and shipping size.</p>
+              </div>
+              <button type="button" class="ed-btn ed-btn-primary ed-btn-sm" id="btn-add-variant">+ Add Variant</button>
+            </div>
+            <div class="ed-form-grid">
+              <div class="ed-field is-full">
+                <label for="prod-variant-label">Option Selector Title (shown above variant choices on Product page)</label>
+                <input class="ed-input" id="prod-variant-label" data-prod-field="variantLabel" value="${esc(selected.variantLabel || '')}" placeholder="e.g. Duration, Edge Finish, Edition (defaults to Option)" />
+              </div>
+            </div>
+            <div class="ed-var-tabs" role="tablist" aria-label="Product variants">${tabsHtml}</div>
+          </div>
+
+          <div class="ed-var-editor-shell" data-edit-scope="variant" data-variant-idx="${selectedVariantEditIdx}">
+            ${renderPricingAndCopyCardHtml(activeVar, { isVariant: true, varIndex: selectedVariantEditIdx, varCount: selected.variants.length })}
+            ${renderSharedProductSectionsHtml(activeVar, { isVariant: true })}
+          </div>`;
+      }
 
       detailHtml = `
         <div class="ed-card">
@@ -470,12 +899,8 @@
 
           <div class="ed-form-grid">
             <div class="ed-field is-full">
-              <label for="prod-name">Product Name</label>
+              <label for="prod-name">Product Card Name (Base Listing Title)</label>
               <input class="ed-input" id="prod-name" data-prod-field="name" value="${esc(selected.name)}" />
-            </div>
-            <div class="ed-field">
-              <label for="prod-sku">SKU</label>
-              <input class="ed-input" id="prod-sku" data-prod-field="sku" value="${esc(selected.sku)}" />
             </div>
             <div class="ed-field">
               <label for="prod-id">Product ID (URL slug)</label>
@@ -493,294 +918,35 @@
                 ${catEntries.map(([k, c]) => `<option value="${esc(k)}"${selected.category === k ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}
               </select>
             </div>
-            <div class="ed-field">
-              <label for="prod-price">Price (INR ₹)</label>
-              <input class="ed-input" id="prod-price" type="number" min="0" step="1" data-prod-field="price" value="${Number(selected.price || 0)}" />
-            </div>
-            <div class="ed-field">
-              <label for="prod-compare-price">Strike-out Price (INR ₹ · opt)</label>
-              <input class="ed-input" id="prod-compare-price" type="number" min="0" step="1" data-prod-field="compareAtPrice" value="${Number(selected.compareAtPrice || 0)}" placeholder="0" />
-            </div>
-            <div class="ed-field is-full">
-              <label class="ed-checkbox-row">
-                <input type="checkbox" data-prod-field="showCompareAtPrice" ${selected.showCompareAtPrice ? 'checked' : ''} />
-                <span>Show strike-out price near rate on cards &amp; product page</span>
-              </label>
-            </div>
-            <div class="ed-field">
-              <label for="prod-cost-price">Production Cost (INR ₹ · for CRM profit)</label>
-              <input class="ed-input" id="prod-cost-price" type="number" min="0" step="1" data-prod-field="costPrice" value="${Number(selected.costPrice || 0)}" placeholder="0" />
-            </div>
-            <div class="ed-field">
-              <label for="prod-badge">Modal Meta Tag / Badge Label</label>
-              <input class="ed-input" id="prod-badge" data-prod-field="badge" value="${esc(selected.badge || '')}" />
-            </div>
-            <div class="ed-field">
-              <label for="prod-offer-preset">Card Offer Tag Preset</label>
-              <select class="ed-select" id="prod-offer-preset">
-                <option value="">Custom tag…</option>
-                ${OFFER_PRESETS.map((tag) => `<option value="${esc(tag)}"${presetMatch === tag ? ' selected' : ''}>${esc(tag)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="ed-field">
-              <label for="prod-offer-tag">Card Offer Tag Text</label>
-              <input class="ed-input" id="prod-offer-tag" data-prod-field="offerTag" value="${esc(curOfferTag)}" placeholder="e.g. Best Value, New Launch" />
-            </div>
-            <div class="ed-field is-full">
-              <label class="ed-checkbox-row">
-                <input type="checkbox" data-prod-field="showOfferTag" ${selected.showOfferTag ? 'checked' : ''} />
-                <span>Show Offer Tag badge on Product Cards</span>
-              </label>
-            </div>
-            <div class="ed-field is-full">
+            <div class="ed-field" style="display:flex;align-items:flex-end;padding-bottom:6px">
               <label class="ed-checkbox-row">
                 <input type="checkbox" data-prod-field="featured" ${selected.featured ? 'checked' : ''} />
-                <span>Pin in "Suggested for you" on Home page</span>
+                <span>Pin on Home page</span>
               </label>
             </div>
             <div class="ed-field is-full">
-              <label for="prod-short-desc">Short Description (Product Card)</label>
-              <textarea class="ed-textarea" id="prod-short-desc" data-prod-field="shortDesc">${esc(selected.shortDesc || '')}</textarea>
-            </div>
-            <div class="ed-field is-full">
-              <label for="prod-desc">Full Description (Product Modal)</label>
-              <textarea class="ed-textarea" id="prod-desc" style="min-height:105px" data-prod-field="description">${esc(selected.description || '')}</textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- Product Images -->
-        <div class="ed-card">
-          <div class="ed-card-header">
-            <h3 class="ed-card-title">Product Images (${(selected.images || []).length})</h3>
-            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-prod-img">+ Add Image</button>
-          </div>
-          <div class="ed-repeat-list">
-            ${(selected.images || []).map((img, i) => `
-              <div class="ed-image-row" data-img-idx="${i}">
-                ${renderImageThumbnailHtml(img, 240)}
-                <div class="ed-image-fields">
-                  <div class="ed-field is-full">
-                    <label>Image URL / Unsplash Photo ID / Upload</label>
-                    <div class="ed-url-upload-wrap">
-                      <input class="ed-input" data-img-field="id" value="${esc(img.id || '')}" placeholder="photo-... or https://..." />
-                      <label class="ed-upload-label">
-                        Upload
-                        <input type="file" accept="image/*" data-img-upload="${i}" hidden />
-                      </label>
-                    </div>
+              <label>Product Type <small style="font-weight:400;opacity:0.7">(Only one mode can be active)</small></label>
+              <div class="ed-prod-type-switch" role="radiogroup" aria-label="Product Type">
+                <label class="ed-prod-type-opt${!isVarMode ? ' is-selected' : ''}">
+                  <input type="radio" name="prod-type-radio" data-prod-type-choice="standalone" ${!isVarMode ? 'checked' : ''} />
+                  <div>
+                    <strong>Standalone Product</strong>
+                    <span>Single fixed price, gallery, specs &amp; details (no variant picker)</span>
                   </div>
-                  <div class="ed-field">
-                    <label>Caption</label>
-                    <input class="ed-input" data-img-field="caption" value="${esc(img.caption || '')}" placeholder="e.g. Desk view" />
-                  </div>
-                  <div class="ed-field">
-                    <label>Alt Text</label>
-                    <input class="ed-input" data-img-field="alt" value="${esc(img.alt || '')}" placeholder="Describe image" />
-                  </div>
-                </div>
-                <div class="ed-row-actions">
-                  <button type="button" class="ed-btn-mini" data-img-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                  <button type="button" class="ed-btn-mini" data-img-move="1" ${i === selected.images.length - 1 ? 'disabled' : ''}>↓</button>
-                  <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-img-del>✕</button>
-                </div>
-              </div>
-            `).join('') || '<div class="ed-empty">No images yet. Click + Add Image.</div>'}
-          </div>
-        </div>
-
-        <!-- Spec Rate Variants -->
-        <div class="ed-card">
-          <div class="ed-card-header">
-            <div>
-              <h3 class="ed-card-title">Spec Rate Variants (${(selected.variants || []).length})</h3>
-              <p class="ed-help" style="margin:2px 0 0">Add switchable spec options (e.g. 12 Months vs 6 Months) with separate rates &amp; default selection. Leave empty for a single fixed price.</p>
-            </div>
-            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-variant">+ Add Option</button>
-          </div>
-          <div class="ed-form-grid" style="margin-bottom:${(selected.variants || []).length ? '12px' : '0'}">
-            <div class="ed-field is-full">
-              <label for="prod-variant-label">Option Title (shown above choices on Product page)</label>
-              <input class="ed-input" id="prod-variant-label" data-prod-field="variantLabel" value="${esc(selected.variantLabel || '')}" placeholder="e.g. Duration, Edition, Pack Size (defaults to Option)" />
-            </div>
-          </div>
-          <div class="ed-repeat-list">
-            ${(selected.variants || []).map((v, i) => {
-              const vImg = (v && v.image) || {};
-              const vImgSrc = resolveImage(vImg, 160);
-              return `
-              <div class="ed-variant-item" data-variant-idx="${i}">
-                <div class="ed-variant-row">
-                  <label class="ed-variant-default" title="Selected automatically when opening product page">
-                    <input type="radio" name="prod-default-var" data-variant-default ${v.isDefault ? 'checked' : ''} />
-                    <span>Default</span>
-                  </label>
-                  <div class="ed-field">
-                    <label>Option Name</label>
-                    <input class="ed-input" data-variant-field="label" value="${esc(v.label || '')}" placeholder="e.g. 12 Months" />
-                  </div>
-                  <div class="ed-field">
-                    <label>Rate (₹)</label>
-                    <input class="ed-input" type="number" min="0" step="1" data-variant-field="price" value="${Number(v.price || 0)}" />
-                  </div>
-                  <div class="ed-field">
-                    <label>Strike (₹)</label>
-                    <input class="ed-input" type="number" min="0" step="1" data-variant-field="compareAtPrice" value="${v.compareAtPrice !== undefined ? Number(v.compareAtPrice) : ''}" placeholder="0" />
-                  </div>
-                  <div class="ed-field">
-                    <label>Cost (₹)</label>
-                    <input class="ed-input" type="number" min="0" step="1" data-variant-field="costPrice" value="${v.costPrice !== undefined ? Number(v.costPrice) : ''}" placeholder="0" />
-                  </div>
-                  <div class="ed-field">
-                    <label>SKU (opt)</label>
-                    <input class="ed-input" data-variant-field="sku" value="${esc(v.sku || '')}" placeholder="Optional" />
-                  </div>
-                  <div style="display:flex;gap:4px;padding-bottom:4px">
-                    <button type="button" class="ed-btn-mini" data-variant-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                    <button type="button" class="ed-btn-mini" data-variant-move="1" ${i === selected.variants.length - 1 ? 'disabled' : ''}>↓</button>
-                    <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-variant-del>✕</button>
-                  </div>
-                </div>
-                <div class="ed-variant-img-bar">
-                  ${vImgSrc ? `<img class="ed-variant-thumb" src="${esc(vImgSrc)}" alt="" />` : '<div class="ed-variant-thumb"></div>'}
-                  <input class="ed-input" data-variant-img="id" value="${esc(vImg.id || '')}" placeholder="Variant photo URL / Unsplash ID / Upload..." />
-                  <label class="ed-upload-label">
-                    Upload
-                    <input type="file" accept="image/*" data-variant-img-upload="${i}" hidden />
-                  </label>
-                  ${vImg.id ? '<button type="button" class="ed-btn-mini" data-variant-img-clear title="Clear variant image">✕</button>' : '<span></span>'}
-                </div>
-              </div>`;
-            }).join('') || '<div class="ed-empty">No pricing variants added — using base Price above (the option section will be hidden on the product page).</div>'}
-          </div>
-        </div>
-
-        <!-- Bulk Quantity Discount -->
-        <div class="ed-card">
-          <div class="ed-card-header">
-            <div>
-              <h3 class="ed-card-title">Bulk Order Discount</h3>
-              <p class="ed-help" style="margin:2px 0 0">Shown in Product Description &amp; auto-applied when ordering the minimum quantity or more.</p>
-            </div>
-            <label class="ed-checkbox-row" style="font-size:0.84rem">
-              <input type="checkbox" data-bulk-field="enabled" ${selected.bulkDiscount && selected.bulkDiscount.enabled ? 'checked' : ''} />
-              <span>Enable Bulk Offer</span>
-            </label>
-          </div>
-          <div class="ed-form-grid">
-            <div class="ed-field">
-              <label>Minimum Bulk Quantity</label>
-              <input class="ed-input" type="number" min="2" step="1" data-bulk-field="minQty" value="${Number((selected.bulkDiscount && selected.bulkDiscount.minQty) || 10)}" />
-            </div>
-            <div class="ed-field">
-              <label>Discount (%)</label>
-              <input class="ed-input" type="number" min="0" max="99" step="1" data-bulk-field="discountPercent" value="${Number((selected.bulkDiscount && selected.bulkDiscount.discountPercent) ?? 50)}" />
-            </div>
-            <div class="ed-field is-full">
-              <label>Custom Description Note (optional — leave blank for auto-generated text)</label>
-              <input class="ed-input" data-bulk-field="label" value="${esc((selected.bulkDiscount && selected.bulkDiscount.label) || '')}" placeholder="e.g. Order 10+ units &amp; get 50% off automatically!" />
-            </div>
-          </div>
-          <div style="margin-top:10px;display:flex;justify-content:flex-end">
-            <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-apply-bulk-all">Apply This Bulk Rule to All Products</button>
-          </div>
-        </div>
-
-        <!-- Specifications -->
-        <div class="ed-card">
-          <div class="ed-card-header">
-            <h3 class="ed-card-title">Specifications (${(selected.specs || []).length})</h3>
-            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-spec">+ Add Spec</button>
-          </div>
-          <div class="ed-repeat-list">
-            ${(selected.specs || []).map((pair, i) => `
-              <div class="ed-inline-row" data-spec-idx="${i}">
-                <input class="ed-input" data-spec-part="0" value="${esc(pair[0] || '')}" placeholder="Label (e.g. Size)" />
-                <input class="ed-input" data-spec-part="1" value="${esc(pair[1] || '')}" placeholder="Value (e.g. 105 × 148 mm)" />
-                <div style="display:flex;gap:4px">
-                  <button type="button" class="ed-btn-mini" data-spec-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                  <button type="button" class="ed-btn-mini" data-spec-move="1" ${i === selected.specs.length - 1 ? 'disabled' : ''}>↓</button>
-                  <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-spec-del>✕</button>
-                </div>
-              </div>
-            `).join('') || '<div class="ed-empty">No specifications yet.</div>'}
-          </div>
-        </div>
-
-        <!-- Shiprocket Parcel Weight & Dimensions -->
-        <div class="ed-card">
-          <div class="ed-card-header">
-            <div>
-              <h3 class="ed-card-title">Shipping Weight &amp; Box Size (Shiprocket)</h3>
-              <p class="ed-help" style="margin:2px 0 0">Used automatically when pushing paid orders to Shiprocket.</p>
-            </div>
-          </div>
-          <div class="ed-form-grid">
-            <div class="ed-field">
-              <label>Weight (kg)</label>
-              <input class="ed-input" type="number" min="0.05" step="0.01" data-prod-ship="weightKg" value="${Number((selected.shipping && selected.shipping.weightKg) || 0.25)}" />
-            </div>
-            <div class="ed-field">
-              <label>Length (cm)</label>
-              <input class="ed-input" type="number" min="1" step="0.5" data-prod-ship="lengthCm" value="${Number((selected.shipping && selected.shipping.lengthCm) || 22)}" />
-            </div>
-            <div class="ed-field">
-              <label>Breadth (cm)</label>
-              <input class="ed-input" type="number" min="1" step="0.5" data-prod-ship="breadthCm" value="${Number((selected.shipping && selected.shipping.breadthCm) || 16)}" />
-            </div>
-            <div class="ed-field">
-              <label>Height (cm)</label>
-              <input class="ed-input" type="number" min="0.5" step="0.5" data-prod-ship="heightCm" value="${Number((selected.shipping && selected.shipping.heightCm) || 2)}" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Colours & Textures -->
-        <div class="ed-card">
-          <div class="ed-card-header">
-            <h3 class="ed-card-title">Colours &amp; Paper Textures</h3>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-color">+ Add Colour</button>
-              <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-texture">+ Add Texture</button>
-            </div>
-          </div>
-
-          <p class="ed-kicker" style="margin-bottom:8px">Colours</p>
-          <div class="ed-repeat-list" style="margin-bottom:10px">
-            ${(selected.colors || []).map((c, i) => `
-              <div class="ed-color-row" data-color-idx="${i}">
-                <input class="ed-input" data-color-field="name" value="${esc(c.name || '')}" placeholder="Colour name" />
-                <label class="ed-color-picker-wrap">
-                  <span>Ink 1</span>
-                  <input type="color" class="ed-color-picker" data-color-field="primary" value="${esc(c.primary || '#111111')}" />
                 </label>
-                <label class="ed-color-picker-wrap">
-                  <span>Ink 2</span>
-                  <input type="color" class="ed-color-picker" data-color-field="accent" value="${esc(c.accent || '#C63626')}" />
+                <label class="ed-prod-type-opt${isVarMode ? ' is-selected' : ''}">
+                  <input type="radio" name="prod-type-radio" data-prod-type-choice="variants" ${isVarMode ? 'checked' : ''} />
+                  <div>
+                    <strong>Product with Variants</strong>
+                    <span>Switchable options where every variant has its own images, specs, pricing &amp; details</span>
+                  </div>
                 </label>
-                <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-color-del>✕</button>
               </div>
-            `).join('') || '<div class="ed-empty">No colours added.</div>'}
-          </div>
-          <div class="ed-chip-row" style="margin-bottom:18px">
-            <button type="button" class="ed-btn-mini" id="btn-preset-hand-colors">+ Apply Hand Crafted Palette</button>
-            <button type="button" class="ed-btn-mini" id="btn-preset-tech-colors">+ Apply Tech Crafted Palette</button>
-          </div>
-
-          <p class="ed-kicker" style="margin-bottom:8px">Paper / Texture Options</p>
-          <div class="ed-repeat-list">
-            ${(selected.textures || []).map((t, i) => `
-              <div class="ed-inline-row" style="grid-template-columns:1fr auto" data-tex-idx="${i}">
-                <input class="ed-input" data-tex-val value="${esc(t)}" placeholder="e.g. Evolution Board 350gsm" />
-                <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-tex-del>✕</button>
-              </div>
-            `).join('') || '<div class="ed-empty">No paper textures added.</div>'}
-          </div>
-          <div class="ed-chip-row">
-            <button type="button" class="ed-btn-mini" id="btn-preset-hand-textures">+ Apply Hand Board Presets</button>
-            <button type="button" class="ed-btn-mini" id="btn-preset-tech-textures">+ Apply Tech Stock Presets</button>
+            </div>
           </div>
         </div>
+
+        ${modeBodyHtml}
 
         <!-- Product Reviews -->
         <div class="ed-card">
@@ -794,6 +960,35 @@
           <div class="ed-repeat-list">
             ${(selected.reviews || []).map((r, i) => renderReviewCardHtml(r, i, variantOptions)).join('')
               || '<div class="ed-empty">No reviews on this product yet. Click <strong>+ Add Review</strong> to create one.</div>'}
+          </div>
+        </div>
+
+        <!-- Suggested Products (Below Reviews) -->
+        <div class="ed-card">
+          <div class="ed-card-header">
+            <div>
+              <h3 class="ed-card-title">Suggested Products (${(selected.suggestedProductIds || []).length})</h3>
+              <p class="ed-help" style="margin:2px 0 0">Displayed at the bottom of this product page right after Customer Reviews.</p>
+            </div>
+            <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-clear-prod-sugg">Clear All</button>
+          </div>
+          <div class="ed-form-grid" style="margin-bottom:12px">
+            <div class="ed-field is-full">
+              <label for="prod-suggested-heading">Section Heading (optional — defaults to "You May Also Like")</label>
+              <input class="ed-input" id="prod-suggested-heading" data-prod-field="suggestedHeading" value="${esc(selected.suggestedHeading || '')}" placeholder="You May Also Like" />
+            </div>
+          </div>
+          <label class="ed-kicker" id="ed-prod-sugg-label" style="display:block;margin-bottom:8px">Select Products to Suggest (${(selected.suggestedProductIds || []).length} selected)</label>
+          <div class="ed-trigger-grid">
+            ${data.products.filter((other) => other.id !== selected.id).map((other) => {
+              const catLabel = (data.categories[other.category] && data.categories[other.category].label) || other.category;
+              const checked = Array.isArray(selected.suggestedProductIds) && selected.suggestedProductIds.includes(other.id);
+              return `
+                <label class="ed-checkbox-row" style="font-size:0.82rem">
+                  <input type="checkbox" data-prod-sugg-id="${esc(other.id)}" ${checked ? 'checked' : ''} />
+                  <span>${esc(other.name)} <small style="opacity:0.65">(${esc(catLabel)})</small></span>
+                </label>`;
+            }).join('') || '<div class="ed-empty">Add more products to the catalog to cross-sell here.</div>'}
           </div>
         </div>
       `;
@@ -2065,12 +2260,60 @@
       return;
     }
 
-    // Offer tag preset selector
+    // Mutually-exclusive Product Type selector (Standalone vs Variants)
+    if (target.dataset.prodTypeChoice) {
+      const p = getSelectedProduct();
+      if (!p) return;
+      const choice = target.dataset.prodTypeChoice;
+      if (choice === 'variants') {
+        p.productType = 'variants';
+        if (!Array.isArray(p.variants) || !p.variants.length) {
+          p.variants = [createVariantFromProduct(p, 'Option 1', true)];
+        } else {
+          p.variants.forEach((v) => ensureVariantFullFields(p, v));
+        }
+        const defIdx = p.variants.findIndex((v) => v.isDefault);
+        selectedVariantEditIdx = defIdx === -1 ? 0 : defIdx;
+        syncProductPriceFromVariants(p);
+      } else {
+        p.productType = 'standalone';
+        const vars = Array.isArray(p.variants) ? p.variants : [];
+        const def = vars.find((v) => v.isDefault) || vars[0];
+        if (def) {
+          if (!Number(p.price) && Number(def.price) > 0) p.price = Number(def.price);
+          if ((!Array.isArray(p.images) || !p.images.length) && Array.isArray(def.images) && def.images.length) {
+            p.images = store.clone(def.images);
+          }
+          if ((!Array.isArray(p.specs) || !p.specs.length) && Array.isArray(def.specs) && def.specs.length) {
+            p.specs = store.clone(def.specs);
+          }
+          if (!String(p.description || '').trim() && String(def.description || '').trim()) {
+            p.description = def.description;
+          }
+        }
+      }
+      markDirty();
+      renderProductsTab();
+      return;
+    }
+
+    // Offer tag preset selector (standalone product OR active variant)
     if (target.id === 'prod-offer-preset') {
       const p = getSelectedProduct();
       if (!p) return;
       p.offerTag = target.value;
       const input = $('prod-offer-tag');
+      if (input) input.value = target.value;
+      markDirty();
+      return;
+    }
+
+    if (target.id === 'var-offer-preset') {
+      const p = getSelectedProduct();
+      const v = p && Array.isArray(p.variants) ? p.variants[selectedVariantEditIdx] : null;
+      if (!v) return;
+      v.offerTag = target.value;
+      const input = $('var-offer-tag');
       if (input) input.value = target.value;
       markDirty();
       return;
@@ -2097,6 +2340,11 @@
               rule.triggerProductIds = rule.triggerProductIds.map((id) => (id === prevId ? nextId : id));
             }
           });
+          data.products.forEach((other) => {
+            if (Array.isArray(other.suggestedProductIds)) {
+              other.suggestedProductIds = other.suggestedProductIds.map((id) => (id === prevId ? nextId : id));
+            }
+          });
         }
       } else {
         p[field] = target.value;
@@ -2111,27 +2359,33 @@
       return;
     }
 
-    // Product shipping weight & box dimensions
+    // Product or Variant shipping weight & box dimensions
     if (target.dataset.prodShip) {
       const p = getSelectedProduct();
-      if (!p) return;
-      if (!p.shipping || typeof p.shipping !== 'object') {
-        p.shipping = { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 };
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      if (!model.shipping || typeof model.shipping !== 'object') {
+        model.shipping = { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 };
       }
       const key = target.dataset.prodShip;
-      p.shipping[key] = Math.max(key === 'weightKg' ? 0.05 : 0.5, Number(target.value || 0));
+      model.shipping[key] = Math.max(key === 'weightKg' ? 0.05 : 0.5, Number(target.value || 0));
       markDirty();
       return;
     }
 
-    // Product image fields
+    // Product or Variant image fields
     if (target.dataset.imgField) {
       const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
       const row = target.closest('[data-img-idx]');
-      if (!p || !row) return;
-      const imgObj = p.images[Number(row.dataset.imgIdx)];
+      if (!model || !row || !Array.isArray(model.images)) return;
+      const idx = Number(row.dataset.imgIdx);
+      const imgObj = model.images[idx];
       if (!imgObj) return;
       imgObj[target.dataset.imgField] = target.value;
+      if (model !== p && idx === 0) {
+        model.image = imgObj.id ? store.clone(imgObj) : undefined;
+      }
       if (target.dataset.imgField === 'id') {
         const prev = row.querySelector('.ed-image-preview');
         const nextSrc = resolveImage(imgObj, 240);
@@ -2141,71 +2395,65 @@
       return;
     }
 
-    // Product spec rate variants
+    // Active variant detail fields
     if (target.dataset.variantField) {
       const p = getSelectedProduct();
       const row = target.closest('[data-variant-idx]');
       if (!p || !row || !Array.isArray(p.variants)) return;
-      const v = p.variants[Number(row.dataset.variantIdx)];
+      const varIdx = Number(row.dataset.variantIdx);
+      const v = p.variants[varIdx];
       if (!v) return;
       const field = target.dataset.variantField;
-      if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
+      if (field === 'showCompareAtPrice' || field === 'showOfferTag') {
+        v[field] = target.checked;
+      } else if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
         if ((field === 'costPrice' || field === 'compareAtPrice') && target.value.trim() === '') delete v[field];
         else v[field] = Math.max(0, Number(target.value || 0));
       } else {
         v[field] = target.value;
+      }
+      if (field === 'label' || field === 'price') {
+        const tabBtn = els.main.querySelector(`.ed-var-tab-btn[data-select-variant-tab="${varIdx}"]`);
+        if (tabBtn) {
+          tabBtn.innerHTML = `<span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${varIdx + 1}`)}</span> <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>`;
+        }
+        const shellTitle = row.querySelector('.ed-card-title');
+        if (shellTitle && field === 'label') shellTitle.textContent = v.label || 'Untitled Variant';
       }
       syncProductPriceFromVariants(p);
       markDirty();
       return;
     }
 
-    if (target.dataset.variantImg) {
-      const p = getSelectedProduct();
-      const row = target.closest('[data-variant-idx]');
-      if (!p || !row || !Array.isArray(p.variants)) return;
-      const v = p.variants[Number(row.dataset.variantIdx)];
-      if (!v) return;
-      const val = target.value.trim();
-      if (val) {
-        if (!v.image || typeof v.image !== 'object') v.image = { id: '', alt: v.label || p.name, caption: v.label || '' };
-        v.image[target.dataset.variantImg] = val;
-      } else {
-        delete v.image;
-      }
-      const prev = row.querySelector('.ed-variant-thumb');
-      const nextSrc = v.image ? resolveImage(v.image, 160) : '';
-      if (prev && prev.tagName === 'IMG') prev.src = nextSrc || '';
-      markDirty();
-      return;
-    }
-
-    // Product specs
+    // Product or Variant specs
     if (target.dataset.specPart !== undefined) {
       const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
       const row = target.closest('[data-spec-idx]');
-      if (!p || !row) return;
-      p.specs[Number(row.dataset.specIdx)][Number(target.dataset.specPart)] = target.value;
+      if (!model || !row || !Array.isArray(model.specs)) return;
+      model.specs[Number(row.dataset.specIdx)][Number(target.dataset.specPart)] = target.value;
       markDirty();
       return;
     }
 
-    // Product colors
+    // Product or Variant colors
     if (target.dataset.colorField) {
       const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
       const row = target.closest('[data-color-idx]');
-      if (!p || !row) return;
-      p.colors[Number(row.dataset.colorIdx)][target.dataset.colorField] = target.value;
+      if (!model || !row || !Array.isArray(model.colors)) return;
+      model.colors[Number(row.dataset.colorIdx)][target.dataset.colorField] = target.value;
       markDirty();
       return;
     }
 
-    // Product textures
+    // Product or Variant textures
     if (target.dataset.texVal !== undefined) {
       const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
       const row = target.closest('[data-tex-idx]');
-      if (!p || !row) return;
-      p.textures[Number(row.dataset.texIdx)] = target.value;
+      if (!model || !row || !Array.isArray(model.textures)) return;
+      model.textures[Number(row.dataset.texIdx)] = target.value;
       markDirty();
       return;
     }
@@ -2359,23 +2607,42 @@
       return;
     }
 
-    // Bulk quantity discount per product
+    // Bulk quantity discount (per product OR per active variant)
     if (target.dataset.bulkField) {
       const p = getSelectedProduct();
-      if (!p) return;
-      if (!p.bulkDiscount || typeof p.bulkDiscount !== 'object') {
-        p.bulkDiscount = { enabled: false, minQty: 10, discountPercent: 50, label: '' };
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      if (!model.bulkDiscount || typeof model.bulkDiscount !== 'object') {
+        model.bulkDiscount = { enabled: false, minQty: 10, discountPercent: 50, label: '' };
       }
       const field = target.dataset.bulkField;
       if (field === 'enabled') {
-        p.bulkDiscount.enabled = target.checked;
+        model.bulkDiscount.enabled = target.checked;
       } else if (field === 'minQty') {
-        p.bulkDiscount.minQty = Math.max(2, Math.round(Number(target.value || 10)));
+        model.bulkDiscount.minQty = Math.max(2, Math.round(Number(target.value || 10)));
       } else if (field === 'discountPercent') {
-        p.bulkDiscount.discountPercent = Math.min(99, Math.max(0, Number(target.value || 0)));
+        model.bulkDiscount.discountPercent = Math.min(99, Math.max(0, Number(target.value || 0)));
       } else {
-        p.bulkDiscount[field] = target.value;
+        model.bulkDiscount[field] = target.value;
       }
+      markDirty();
+      return;
+    }
+
+    // Per-product cross-sell suggestions (shown below reviews on product modal)
+    if (target.dataset.prodSuggId) {
+      const p = getSelectedProduct();
+      if (!p) return;
+      const pid = target.dataset.prodSuggId;
+      const set = new Set(Array.isArray(p.suggestedProductIds) ? p.suggestedProductIds : []);
+      if (target.checked) set.add(pid);
+      else set.delete(pid);
+      p.suggestedProductIds = Array.from(set);
+      const count = p.suggestedProductIds.length;
+      const lbl = $('ed-prod-sugg-label');
+      if (lbl) lbl.textContent = `Select Products to Suggest (${count} selected)`;
+      const titleEl = lbl && lbl.closest('.ed-card')?.querySelector('.ed-card-title');
+      if (titleEl) titleEl.textContent = `Suggested Products (${count})`;
       markDirty();
       return;
     }
@@ -2559,13 +2826,18 @@
       return;
     }
 
-    // Product image upload
+    // Product or Variant image upload
     if (target.dataset.imgUpload !== undefined && target.files && target.files[0]) {
       const p = getSelectedProduct();
-      if (!p) return;
+      const model = getEditableScopeModel(p, target);
+      if (!model || !Array.isArray(model.images)) return;
+      const idx = Number(target.dataset.imgUpload);
       try {
         const dataUrl = await uploadImage(target.files[0]);
-        p.images[Number(target.dataset.imgUpload)].id = dataUrl;
+        if (model.images[idx]) {
+          model.images[idx].id = dataUrl;
+          if (model !== p && idx === 0) model.image = store.clone(model.images[0]);
+        }
         markDirty();
         renderProductsTab();
         showToast('Image uploaded!');
@@ -2634,6 +2906,15 @@
     const selectProdBtn = target.closest('[data-select-product]');
     if (selectProdBtn) {
       selectedProductId = selectProdBtn.dataset.selectProduct;
+      selectedVariantEditIdx = 0;
+      renderProductsTab();
+      return;
+    }
+
+    // Switch active variant tab in Product Editor
+    const selectVarTab = target.closest('[data-select-variant-tab]');
+    if (selectVarTab) {
+      selectedVariantEditIdx = Number(selectVarTab.dataset.selectVariantTab);
       renderProductsTab();
       return;
     }
@@ -2666,12 +2947,28 @@
       return;
     }
 
+    if (target.id === 'btn-clear-prod-sugg') {
+      const p = getSelectedProduct();
+      if (!p) return;
+      p.suggestedProductIds = [];
+      markDirty();
+      renderProductsTab();
+      showToast('Cleared suggested products for this item.');
+      return;
+    }
+
     if (target.id === 'btn-del-product') {
       const p = getSelectedProduct();
       if (!p) return;
       if (!confirm(`Delete "${p.name}" (${p.sku})? This cannot be undone unless you reload without saving.`)) return;
+      const deletedId = p.id;
       const idx = data.products.indexOf(p);
       data.products.splice(idx, 1);
+      data.products.forEach((other) => {
+        if (Array.isArray(other.suggestedProductIds)) {
+          other.suggestedProductIds = other.suggestedProductIds.filter((id) => id !== deletedId);
+        }
+      });
       selectedProductId = data.products[Math.min(idx, data.products.length - 1)]?.id || null;
       markDirty();
       renderProductsTab();
@@ -2693,12 +2990,14 @@
       return;
     }
 
-    // Product Images actions
+    // Product or Variant Images actions
     if (target.id === 'btn-add-prod-img') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.images = p.images || [];
-      p.images.push({ id: 'photo-1543168256-4ae2229821f1', alt: p.name, caption: 'View' });
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.images = model.images || [];
+      model.images.push({ id: 'photo-1543168256-4ae2229821f1', alt: model.name || p.name, caption: 'View' });
+      if (model !== p && model.images.length === 1) model.image = store.clone(model.images[0]);
       markDirty();
       renderProductsTab();
       return;
@@ -2707,9 +3006,11 @@
     const imgRow = target.closest('[data-img-idx]');
     if (imgRow) {
       const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
       const idx = Number(imgRow.dataset.imgIdx);
       if (target.closest('[data-img-del]')) {
-        p.images.splice(idx, 1);
+        model.images.splice(idx, 1);
+        if (model !== p) model.image = model.images[0] ? store.clone(model.images[0]) : undefined;
         markDirty();
         renderProductsTab();
         return;
@@ -2717,8 +3018,9 @@
       const moveBtn = target.closest('[data-img-move]');
       if (moveBtn) {
         const next = idx + Number(moveBtn.dataset.imgMove);
-        if (next >= 0 && next < p.images.length) {
-          [p.images[idx], p.images[next]] = [p.images[next], p.images[idx]];
+        if (next >= 0 && next < model.images.length) {
+          [model.images[idx], model.images[next]] = [model.images[next], model.images[idx]];
+          if (model !== p) model.image = model.images[0] ? store.clone(model.images[0]) : undefined;
           markDirty();
           renderProductsTab();
         }
@@ -2726,22 +3028,37 @@
       }
     }
 
-    // Product Spec Rate Variants actions
+    // Product Variants actions
     if (target.id === 'btn-add-variant') {
       const p = getSelectedProduct();
       if (!p) return;
       p.variants = Array.isArray(p.variants) ? p.variants : [];
       const hasDefault = p.variants.some((v) => v.isDefault);
-      p.variants.push({
-        label: p.variants.length === 0 ? '12 Months' : '6 Months',
-        price: Number(p.price || 0),
-        costPrice: Number(p.costPrice || 0),
-        sku: '',
-        isDefault: !hasDefault,
-      });
+      const seed = p.variants[selectedVariantEditIdx] || p;
+      const newVar = createVariantFromProduct(seed, `Variant ${p.variants.length + 1}`, !hasDefault);
+      newVar.sku = '';
+      p.variants.push(newVar);
+      selectedVariantEditIdx = p.variants.length - 1;
       syncProductPriceFromVariants(p);
       markDirty();
       renderProductsTab();
+      return;
+    }
+
+    if (target.id === 'btn-dup-variant') {
+      const p = getSelectedProduct();
+      if (!p || !Array.isArray(p.variants)) return;
+      const cur = p.variants[selectedVariantEditIdx];
+      if (!cur) return;
+      const cloneVar = store.clone(cur);
+      cloneVar.label = `${cur.label || 'Variant'} (Copy)`;
+      cloneVar.sku = cur.sku ? `${cur.sku}-COPY` : '';
+      cloneVar.isDefault = false;
+      p.variants.splice(selectedVariantEditIdx + 1, 0, cloneVar);
+      selectedVariantEditIdx += 1;
+      markDirty();
+      renderProductsTab();
+      showToast('Variant duplicated.');
       return;
     }
 
@@ -2763,9 +3080,14 @@
         return;
       }
       if (target.closest('[data-variant-del]')) {
+        if (p.variants.length <= 1) {
+          showToast('At least one variant is required — switch Product Type to Standalone instead.');
+          return;
+        }
         const wasDefault = Boolean(p.variants[idx]?.isDefault);
         p.variants.splice(idx, 1);
         if (wasDefault && p.variants.length) p.variants[0].isDefault = true;
+        selectedVariantEditIdx = Math.max(0, Math.min(idx, p.variants.length - 1));
         syncProductPriceFromVariants(p);
         markDirty();
         renderProductsTab();
@@ -2776,6 +3098,7 @@
         const next = idx + Number(moveBtn.dataset.variantMove);
         if (next >= 0 && next < p.variants.length) {
           [p.variants[idx], p.variants[next]] = [p.variants[next], p.variants[idx]];
+          selectedVariantEditIdx = next;
           syncProductPriceFromVariants(p);
           markDirty();
           renderProductsTab();
@@ -2784,12 +3107,13 @@
       }
     }
 
-    // Product Specs actions
+    // Product or Variant Specs actions
     if (target.id === 'btn-add-spec') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.specs = p.specs || [];
-      p.specs.push(['Feature', 'Detail']);
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.specs = model.specs || [];
+      model.specs.push(['Feature', 'Detail']);
       markDirty();
       renderProductsTab();
       return;
@@ -2798,9 +3122,10 @@
     const specRow = target.closest('[data-spec-idx]');
     if (specRow) {
       const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
       const idx = Number(specRow.dataset.specIdx);
       if (target.closest('[data-spec-del]')) {
-        p.specs.splice(idx, 1);
+        model.specs.splice(idx, 1);
         markDirty();
         renderProductsTab();
         return;
@@ -2808,8 +3133,8 @@
       const moveBtn = target.closest('[data-spec-move]');
       if (moveBtn) {
         const next = idx + Number(moveBtn.dataset.specMove);
-        if (next >= 0 && next < p.specs.length) {
-          [p.specs[idx], p.specs[next]] = [p.specs[next], p.specs[idx]];
+        if (next >= 0 && next < model.specs.length) {
+          [model.specs[idx], model.specs[next]] = [model.specs[next], model.specs[idx]];
           markDirty();
           renderProductsTab();
         }
@@ -2817,12 +3142,13 @@
       }
     }
 
-    // Product Colors & Textures actions
+    // Product or Variant Colors & Textures actions
     if (target.id === 'btn-add-color') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.colors = p.colors || [];
-      p.colors.push({ name: 'New Colour', primary: '#111111', accent: '#C63626' });
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.colors = model.colors || [];
+      model.colors.push({ name: 'New Colour', primary: '#111111', accent: '#C63626' });
       markDirty();
       renderProductsTab();
       return;
@@ -2830,8 +3156,9 @@
 
     if (target.id === 'btn-preset-hand-colors') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.colors = store.clone(HAND_COLOR_PRESETS);
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.colors = store.clone(HAND_COLOR_PRESETS);
       markDirty();
       renderProductsTab();
       return;
@@ -2839,8 +3166,9 @@
 
     if (target.id === 'btn-preset-tech-colors') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.colors = store.clone(TECH_COLOR_PRESETS);
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.colors = store.clone(TECH_COLOR_PRESETS);
       markDirty();
       renderProductsTab();
       return;
@@ -2849,7 +3177,8 @@
     const colorRow = target.closest('[data-color-idx]');
     if (colorRow && target.closest('[data-color-del]')) {
       const p = getSelectedProduct();
-      p.colors.splice(Number(colorRow.dataset.colorIdx), 1);
+      const model = getEditableScopeModel(p, target);
+      model.colors.splice(Number(colorRow.dataset.colorIdx), 1);
       markDirty();
       renderProductsTab();
       return;
@@ -2857,9 +3186,10 @@
 
     if (target.id === 'btn-add-texture') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.textures = p.textures || [];
-      p.textures.push('Uncoated Board 300gsm');
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.textures = model.textures || [];
+      model.textures.push('Uncoated Board 300gsm');
       markDirty();
       renderProductsTab();
       return;
@@ -2867,8 +3197,9 @@
 
     if (target.id === 'btn-preset-hand-textures') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.textures = store.clone(HAND_TEXTURE_PRESETS);
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.textures = store.clone(HAND_TEXTURE_PRESETS);
       markDirty();
       renderProductsTab();
       return;
@@ -2876,8 +3207,9 @@
 
     if (target.id === 'btn-preset-tech-textures') {
       const p = getSelectedProduct();
-      if (!p) return;
-      p.textures = store.clone(TECH_TEXTURE_PRESETS);
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.textures = store.clone(TECH_TEXTURE_PRESETS);
       markDirty();
       renderProductsTab();
       return;
@@ -2886,7 +3218,8 @@
     const texRow = target.closest('[data-tex-idx]');
     if (texRow && target.closest('[data-tex-del]')) {
       const p = getSelectedProduct();
-      p.textures.splice(Number(texRow.dataset.texIdx), 1);
+      const model = getEditableScopeModel(p, target);
+      model.textures.splice(Number(texRow.dataset.texIdx), 1);
       markDirty();
       renderProductsTab();
       return;
@@ -2897,14 +3230,20 @@
       const p = getSelectedProduct();
       if (!p) return;
       p.reviews = p.reviews || [];
-      const firstColor = p.colors && p.colors[0] ? p.colors[0].name : '';
-      const firstTex = p.textures && p.textures[0] ? p.textures[0] : '';
+      const activeScope = isVariantModeProduct(p)
+        ? ensureVariantFullFields(p, p.variants[selectedVariantEditIdx] || p.variants[0])
+        : p;
+      const firstColor = activeScope.colors && activeScope.colors[0] ? activeScope.colors[0].name : '';
+      const firstTex = activeScope.textures && activeScope.textures[0] ? activeScope.textures[0] : '';
+      const varHint = firstColor && firstTex
+        ? `${firstColor} · ${firstTex}`
+        : (isVariantModeProduct(p) && activeScope.label ? activeScope.label : '');
       p.reviews.unshift({
         author: 'Customer Name',
         location: 'Chennai',
         rating: 5,
         date: formatTodayDate(),
-        variant: firstColor && firstTex ? `${firstColor} · ${firstTex}` : '',
+        variant: varHint,
         text: 'Lovely paper weight and crisp printing.',
       });
       markDirty();
@@ -3163,12 +3502,16 @@
 
     if (target.id === 'btn-apply-bulk-all') {
       const p = getSelectedProduct();
-      if (!p) return;
-      const bd = p.bulkDiscount && typeof p.bulkDiscount === 'object'
-        ? p.bulkDiscount
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      const bd = model.bulkDiscount && typeof model.bulkDiscount === 'object'
+        ? model.bulkDiscount
         : { enabled: true, minQty: 10, discountPercent: 50, label: '' };
       data.products.forEach((prod) => {
         prod.bulkDiscount = store.clone(bd);
+        if (Array.isArray(prod.variants)) {
+          prod.variants.forEach((v) => { v.bulkDiscount = store.clone(bd); });
+        }
       });
       markDirty();
       showToast(`Applied bulk rule (${bd.minQty}+ → ${bd.discountPercent}% off) to all ${data.products.length} products.`);

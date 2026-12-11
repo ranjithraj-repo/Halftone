@@ -268,7 +268,15 @@
           "featuredOnHome": false,
           "text": "Having one full Sun–Sat sheet per week stops my work tasks from spilling over clutter. Rounded corners are neatly finished; looking forward to the 2027 run."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "tc-greeting-set",
+        "tearable-a5-calendar",
+        "card-calendar-small-size",
+        "stickers-size-a"
+      ],
+      "productType": "standalone"
     },
     {
       "id": "trip-based-calendar",
@@ -351,7 +359,15 @@
           "featuredOnHome": false,
           "text": "Stands cleanly on the 6-inch wooden easel. The 300 GSM Natural Evolution card feels matte and earthy, not overly glossy like ordinary photo calendars."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "tc-greeting-set",
+        "stickers-size-a",
+        "stickers-size-b",
+        "weekly-calendar-2027"
+      ],
+      "productType": "standalone"
     },
     {
       "id": "tc-greeting-set",
@@ -373,28 +389,138 @@
       "variants": [
         {
           "label": "12 Months",
+          "name": "Daily Journal / Memory Journal — 12 Months",
           "price": 1078,
           "compareAtPrice": 1299,
+          "showCompareAtPrice": true,
           "costPrice": 300,
           "sku": "HT-DJ-12M",
-          "isDefault": true,
+          "badge": "Flagship · 365 Little Memories",
+          "offerTag": "Flagship",
+          "showOfferTag": true,
+          "shortDesc": "Your life deserves more than a camera roll — full 12-month A4 landscape Wire-O memory journal for 365 daily moments.",
+          "description": "365 Days. 365 Little Memories. An A4 landscape, Wire-O bound memory journal designed for collectors, hobbyists, and creators who want one small creation every single day of the year.\n\nEach of the 12 monthly spreads holds numbered day grids (28, 29, 30, or 31 spaces) where you can stick a printed daily photo using Half Tone stickers, sketch a letterform, jot down a note, and watch ordinary days turn into a lasting tactile album.",
+          "specs": [
+            [
+              "Edition & Coverage",
+              "Full 12-Month Edition · 365 numbered daily slots"
+            ],
+            [
+              "Page size & format",
+              "A4 landscape · 12 monthly spreads with numbered daily grids"
+            ],
+            [
+              "Binding",
+              "Heavy-duty Wire-O binding"
+            ],
+            [
+              "Wrapper & backboard",
+              "600 GSM Kraft paper"
+            ],
+            [
+              "Daily use",
+              "Paste photo stickers, draw, sketch, write notes, or build a creative habit"
+            ],
+            [
+              "Corner finish",
+              "Rounded corners / radius cutting"
+            ]
+          ],
+          "images": [
+            {
+              "id": "photo-1483546416237-76fd26bbcdd1",
+              "alt": "Open A4 landscape 12-month memory journal on wooden desk",
+              "caption": "12 Months · 365 Daily Memory Grids"
+            },
+            {
+              "id": "photo-1503694978374-8a2fa686963a",
+              "alt": "Wire-O bound kraft paper 12-month memory journals",
+              "caption": "600 GSM Kraft · Wire-O Binding"
+            }
+          ],
           "image": {
             "id": "photo-1483546416237-76fd26bbcdd1",
             "alt": "Open A4 landscape 12-month memory journal",
             "caption": "12 Months Edition"
-          }
+          },
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.65,
+            "lengthCm": 31,
+            "breadthCm": 23,
+            "heightCm": 3
+          },
+          "isDefault": true
         },
         {
           "label": "6 Months",
+          "name": "Daily Journal / Memory Journal — 6 Months",
           "price": 0,
+          "compareAtPrice": 0,
+          "showCompareAtPrice": false,
           "costPrice": 0,
           "sku": "HT-DJ-06M",
-          "isDefault": false,
+          "badge": "Half-Year · Compact Edition",
+          "offerTag": "Compact Edition",
+          "showOfferTag": true,
+          "shortDesc": "Compact 6-month A4 landscape Wire-O memory journal — built for semester projects, creative seasons, and travel logs.",
+          "description": "Six Months. One Focused Tactile Volume. Built on the exact same A4 landscape layout and 600 GSM Kraft backboard in a slimmer, lighter half-year binding.\n\nIncludes 6 monthly spreads with numbered daily grids so you can capture a travel season, studio sprint, or 180-day creative habit without carrying a full-year volume.",
+          "specs": [
+            [
+              "Edition & Coverage",
+              "Compact 6-Month Edition · ~182 numbered daily slots"
+            ],
+            [
+              "Page size & format",
+              "A4 landscape · 6 monthly spreads with numbered daily grids"
+            ],
+            [
+              "Binding",
+              "Slim Wire-O binding (lightweight flat-lay)"
+            ],
+            [
+              "Wrapper & backboard",
+              "600 GSM Kraft paper"
+            ],
+            [
+              "Corner finish",
+              "Rounded corners / radius cutting"
+            ]
+          ],
+          "images": [
+            {
+              "id": "photo-1503694978374-8a2fa686963a",
+              "alt": "Bound 6-month daily memory journal stacked cleanly",
+              "caption": "6 Months · Slim Half-Year Edition"
+            }
+          ],
           "image": {
             "id": "photo-1503694978374-8a2fa686963a",
             "alt": "Bound 6-month daily memory journal",
             "caption": "6 Months Edition"
-          }
+          },
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.38,
+            "lengthCm": 31,
+            "breadthCm": 23,
+            "heightCm": 2
+          },
+          "isDefault": false
         }
       ],
       "sku": "HT-DJ-12M",
@@ -477,7 +603,15 @@
           "featuredOnHome": false,
           "text": "Tested the 6-month format with family snapshots and short captions. Rounded corners keep the Kraft cover from dog-earing inside my tote bag."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "stickers-size-a",
+        "stickers-size-b",
+        "weekly-calendar-2027",
+        "tearable-a5-calendar"
+      ],
+      "productType": "variants"
     },
     {
       "id": "tc-greeting-setw",
@@ -599,7 +733,15 @@
           "featuredOnHome": false,
           "text": "Clean registration on the two-colour screen pull and sturdy radius-cut edges. Picked up a couple more for our studio desks."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "tearable-a5-calendar",
+        "card-calendar-small-size",
+        "weekly-calendar-2027",
+        "tc-greeting-set"
+      ],
+      "productType": "standalone"
     },
     {
       "id": "card-calendar-small-size",
@@ -671,7 +813,15 @@
           "featuredOnHome": false,
           "text": "Handy compact proportions on firm cardstock. Great little bonus when bundling two calendars together."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "tearable-a5-calendar",
+        "tc-greeting-setw",
+        "stickers-size-a",
+        "tc-greeting-set"
+      ],
+      "productType": "standalone"
     },
     {
       "id": "tearable-a5-calendar",
@@ -747,7 +897,15 @@
           "featuredOnHome": false,
           "text": "A5 sits flat right under my monitor without crowding my writing space. Looking forward to batch pricing release."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "card-calendar-small-size",
+        "weekly-calendar-2027",
+        "tc-greeting-set",
+        "stickers-size-b"
+      ],
+      "productType": "standalone"
     },
     {
       "id": "stickers-size-a",
@@ -773,27 +931,121 @@
       "variants": [
         {
           "label": "Stamp Finish (Criss-Cross Ridges)",
+          "name": "Stickers – Size A (Stamp Finish)",
           "price": 0,
+          "compareAtPrice": 0,
+          "showCompareAtPrice": false,
           "costPrice": 0,
           "sku": "HT-ST-AS",
-          "isDefault": true,
+          "badge": "Size A · Stamp Ridges",
+          "offerTag": "Journal Fit",
+          "showOfferTag": true,
+          "shortDesc": "Perforation-inspired criss-cross ridged Size A photo stickers built to frame daily snapshots like vintage postage stamps.",
+          "description": "A little detail makes a memory. Crafted in Size A with serrated criss-cross stamp ridges around the border so every printed photograph pops neatly off your Daily Journal grid like an archival postage stamp.\n\nSized specifically for Size A daily grids; exact sheet counts and batch release pricing can be confirmed on WhatsApp.",
+          "specs": [
+            [
+              "Size family",
+              "Size A (Sized for Daily Journal grids)"
+            ],
+            [
+              "Edge cut",
+              "Vintage Stamp Finish · Perforated criss-cross border ridges"
+            ],
+            [
+              "Adhesive finish",
+              "Matte peel-and-stick backing"
+            ],
+            [
+              "Best paired with",
+              "Daily Journal / Memory Journal & Trip-Based Calendar"
+            ]
+          ],
+          "images": [
+            {
+              "id": "photo-1577201872570-cf905a1a318e",
+              "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
+              "caption": "Size A · Stamp Finish Ridges"
+            }
+          ],
           "image": {
             "id": "photo-1577201872570-cf905a1a318e",
             "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
             "caption": "Stamp Finish"
-          }
+          },
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.08,
+            "lengthCm": 16,
+            "breadthCm": 12,
+            "heightCm": 1
+          },
+          "isDefault": true
         },
         {
           "label": "Plain Finish (Straight Edge)",
+          "name": "Stickers – Size A (Plain Clean Edge)",
           "price": 0,
+          "compareAtPrice": 0,
+          "showCompareAtPrice": false,
           "costPrice": 0,
           "sku": "HT-ST-AP",
-          "isDefault": false,
+          "badge": "Size A · Plain Straight Edge",
+          "offerTag": "Clean Trim",
+          "showOfferTag": false,
+          "shortDesc": "Minimal razor-clean straight-edged Size A photo stickers for seamless geometric grids without ridges.",
+          "description": "Crisp architectural framing without border ridges. Cut with flush straight edges in Size A so your photos sit edge-to-edge alongside hand sketches, ink notes, and clean Swiss layouts in the Daily Journal.",
+          "specs": [
+            [
+              "Size family",
+              "Size A (Flush architectural trim)"
+            ],
+            [
+              "Edge cut",
+              "Plain Finish · Clean 90-degree straight edge"
+            ],
+            [
+              "Adhesive finish",
+              "Matte peel-and-stick backing"
+            ],
+            [
+              "Best paired with",
+              "Minimalist journal spreads & clean photo collages"
+            ]
+          ],
+          "images": [
+            {
+              "id": "photo-1680183718072-e9b55b649698",
+              "alt": "Plain straight-edge framed Size A memory stickers",
+              "caption": "Size A · Plain Straight Edge"
+            }
+          ],
           "image": {
             "id": "photo-1680183718072-e9b55b649698",
             "alt": "Plain straight-edge framed Size A memory stickers",
             "caption": "Plain Finish"
-          }
+          },
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.08,
+            "lengthCm": 16,
+            "breadthCm": 12,
+            "heightCm": 1
+          },
+          "isDefault": false
         }
       ],
       "shortDesc": "Print your moments, stick them in — Size A journal stickers in two choosable edge finishes: Stamp Ridges or Plain Clean Edge.",
@@ -860,7 +1112,15 @@
           "featuredOnHome": false,
           "text": "Prefer straight borderless edges when lining up sketches beside photos on the same grid. The clean cut keeps everything neat."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "stickers-size-b",
+        "tc-greeting-set",
+        "trip-based-calendar",
+        "card-calendar-small-size"
+      ],
+      "productType": "variants"
     },
     {
       "id": "stickers-size-b",
@@ -886,27 +1146,113 @@
       "variants": [
         {
           "label": "Stamp Finish (Criss-Cross Ridges)",
+          "name": "Stickers – Size B (Stamp Finish)",
           "price": 0,
+          "compareAtPrice": 0,
+          "showCompareAtPrice": false,
           "costPrice": 0,
           "sku": "HT-ST-BS",
-          "isDefault": true,
+          "badge": "Size B · Stamp Ridges",
+          "offerTag": "Stamp Cut",
+          "showOfferTag": false,
+          "shortDesc": "Size B archival photo stickers finished with nostalgic criss-cross stamp perforations.",
+          "description": "Turn everyday snaps into collectible studio stamps in Size B. Precision criss-cross edge serrations add tactile texture across Weekly Calendars, envelopes, and Trip Journals.",
+          "specs": [
+            [
+              "Size family",
+              "Size B (Expanded alternate sticker format)"
+            ],
+            [
+              "Edge cut",
+              "Vintage Stamp Finish · Perforated criss-cross border ridges"
+            ],
+            [
+              "Adhesive finish",
+              "Archival matte sticker stock"
+            ]
+          ],
+          "images": [
+            {
+              "id": "photo-1577201872570-cf905a1a318e",
+              "alt": "Size B archival stickers in stamp finish",
+              "caption": "Size B · Stamp Finish"
+            }
+          ],
           "image": {
             "id": "photo-1577201872570-cf905a1a318e",
             "alt": "Size B archival stickers in stamp finish",
             "caption": "Stamp Finish"
-          }
+          },
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.09,
+            "lengthCm": 18,
+            "breadthCm": 13,
+            "heightCm": 1
+          },
+          "isDefault": true
         },
         {
           "label": "Plain Finish (Straight Edge)",
+          "name": "Stickers – Size B (Plain Clean Edge)",
           "price": 0,
+          "compareAtPrice": 0,
+          "showCompareAtPrice": false,
           "costPrice": 0,
           "sku": "HT-ST-BP",
-          "isDefault": false,
+          "badge": "Size B · Plain Straight Edge",
+          "offerTag": "",
+          "showOfferTag": false,
+          "shortDesc": "Clean straight-edged Size B archival stickers trimmed flat for clean modular layouts.",
+          "description": "Plain straight-cut borders in Size B for clean gallery walls inside notebooks, travel logs, and gift packaging — zero ridge overhang.",
+          "specs": [
+            [
+              "Size family",
+              "Size B (Flush alternate format)"
+            ],
+            [
+              "Edge cut",
+              "Plain Finish · Clean 90-degree straight edge"
+            ],
+            [
+              "Adhesive finish",
+              "Archival matte sticker stock"
+            ]
+          ],
+          "images": [
+            {
+              "id": "photo-1526614180703-827d23e7c8f2",
+              "alt": "Size B archival stickers with clean plain straight edge",
+              "caption": "Size B · Plain Finish"
+            }
+          ],
           "image": {
             "id": "photo-1526614180703-827d23e7c8f2",
             "alt": "Size B archival stickers with clean plain straight edge",
             "caption": "Plain Finish"
-          }
+          },
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.09,
+            "lengthCm": 18,
+            "breadthCm": 13,
+            "heightCm": 1
+          },
+          "isDefault": false
         }
       ],
       "shortDesc": "Size B journal photo stickers in two edge styles: nostalgic stamp criss-cross ridges or clean plain edges.",
@@ -967,7 +1313,15 @@
           "featuredOnHome": false,
           "text": "Straight edges keep two-page spreads tidy when combining photos with ink drawings."
         }
-      ]
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "stickers-size-a",
+        "tc-greeting-set",
+        "trip-based-calendar",
+        "tearable-a5-calendar"
+      ],
+      "productType": "variants"
     }
   ],
   "coupons": [
@@ -1055,5 +1409,5 @@
       ]
     }
   },
-  "_savedAt": 1796966100000
+  "_savedAt": 1796972301779
 }

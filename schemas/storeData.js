@@ -1,19 +1,22 @@
 import { z } from 'zod';
 
-const variantSchema = z.looseObject({
-  label: z.string().trim().min(1, 'Variant option label is required').max(120),
-  price: z.coerce.number().min(0).max(10_000_000),
-  compareAtPrice: z.coerce.number().min(0).max(10_000_000).optional(),
-  costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
-  sku: z.string().trim().max(80).optional(),
-  image: z
-    .looseObject({
-      id: z.string().trim().max(500).optional(),
-      alt: z.string().trim().max(200).optional(),
-      caption: z.string().trim().max(200).optional(),
-    })
-    .optional(),
-  isDefault: z.boolean().optional(),
+const imageSchema = z.looseObject({
+  id: z.string().trim().max(500).optional(),
+  alt: z.string().trim().max(200).optional(),
+  caption: z.string().trim().max(200).optional(),
+});
+
+const colorOptionSchema = z.looseObject({
+  name: z.string().trim().max(120).optional(),
+  primary: z.string().trim().max(40).optional(),
+  accent: z.string().trim().max(40).optional(),
+});
+
+const shippingDimsSchema = z.looseObject({
+  weightKg: z.coerce.number().min(0.05).max(1000).optional(),
+  lengthCm: z.coerce.number().min(1).max(1000).optional(),
+  breadthCm: z.coerce.number().min(1).max(1000).optional(),
+  heightCm: z.coerce.number().min(0.5).max(1000).optional(),
 });
 
 const bulkDiscountSchema = z.looseObject({
@@ -23,10 +26,34 @@ const bulkDiscountSchema = z.looseObject({
   label: z.string().trim().max(200).optional(),
 });
 
+const variantSchema = z.looseObject({
+  label: z.string().trim().min(1, 'Variant option label is required').max(120),
+  name: z.string().trim().max(200).optional(),
+  price: z.coerce.number().min(0).max(10_000_000),
+  compareAtPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+  showCompareAtPrice: z.boolean().optional(),
+  offerTag: z.string().trim().max(80).optional(),
+  showOfferTag: z.boolean().optional(),
+  costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+  sku: z.string().trim().max(80).optional(),
+  badge: z.string().trim().max(120).optional(),
+  shortDesc: z.string().max(1000).optional(),
+  description: z.string().max(10_000).optional(),
+  specs: z.array(z.array(z.string().max(500))).max(100).optional(),
+  image: imageSchema.optional(),
+  images: z.array(imageSchema).max(50).optional(),
+  colors: z.array(colorOptionSchema).max(50).optional(),
+  textures: z.array(z.string().max(200)).max(50).optional(),
+  bulkDiscount: bulkDiscountSchema.optional(),
+  shipping: shippingDimsSchema.optional(),
+  isDefault: z.boolean().optional(),
+});
+
 const productSchema = z.looseObject({
   id: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/, 'Product IDs may only contain letters, numbers, - and _'),
   name: z.string().max(200),
   mode: z.string().max(60),
+  productType: z.enum(['standalone', 'variants']).optional(),
   price: z.coerce.number().min(0).max(10_000_000),
   compareAtPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   showCompareAtPrice: z.boolean().optional(),
@@ -36,6 +63,8 @@ const productSchema = z.looseObject({
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   variantLabel: z.string().max(120).optional(),
   variants: z.array(variantSchema).max(50).optional(),
+  suggestedHeading: z.string().trim().max(120).optional(),
+  suggestedProductIds: z.array(z.string().trim().max(120)).max(50).optional(),
 });
 
 const couponSchema = z.looseObject({
@@ -102,8 +131,17 @@ export const storeDataSchema = z
         ctx.addIssue({ code: 'custom', path: ['products', i, 'id'], message: `Duplicate product ID "${p.id}"` });
       }
       seen.add(p.id);
+      const isVarMode = p.productType === 'variants';
+      const varsList = Array.isArray(p.variants) ? p.variants : [];
+      if (isVarMode && !varsList.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['products', i, 'variants'],
+          message: `Product "${p.name || p.id}" is set to Variants mode — add at least one variant or switch to Standalone.`,
+        });
+      }
       const seenVars = new Set();
-      (p.variants || []).forEach((v, vi) => {
+      varsList.forEach((v, vi) => {
         const key = String(v.label || '').trim().toLowerCase();
         if (seenVars.has(key)) {
           ctx.addIssue({

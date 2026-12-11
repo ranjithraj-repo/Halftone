@@ -179,7 +179,86 @@ body {
   cursor: pointer;
 }
 
+.ed-prod-type-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ed-prod-type-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line, rgba(0, 0, 0, 0.16));
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ed-prod-type-opt input {
+  margin-top: 3px;
+  accent-color: var(--ink, #111111);
+  flex-shrink: 0;
+}
+
+.ed-prod-type-opt strong {
+  display: block;
+  font-size: 0.88rem;
+  margin-bottom: 2px;
+}
+
+.ed-prod-type-opt span {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.75;
+  line-height: 1.35;
+}
+
+.ed-prod-type-opt.is-selected {
+  border-color: var(--ink, #111111);
+  background: var(--paper-alt, #FAF8F4);
+}
+
+.ed-var-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ed-var-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.2));
+  background: #FFFFFF;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.ed-var-tab-btn.is-active {
+  background: var(--ink, #111111);
+  border-color: var(--ink, #111111);
+  color: #FFFFFF;
+}
+
+.ed-var-editor-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-left: 12px;
+  border-left: 3px solid var(--ink, #111111);
+}
+
 @media (max-width: 860px) {
+  .ed-prod-type-switch {
+    grid-template-columns: 1fr;
+  }
+
   .ed-variant-row {
     grid-template-columns: 1fr 1fr;
   }

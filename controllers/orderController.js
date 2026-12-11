@@ -19,10 +19,15 @@ export async function validateCoupon(req, res) {
   return res.json({ ok: true, coupon: result.coupon, discount: result.discount });
 }
 
-function resolveProductVariant(prod, requestedVariant) {
-  const variants = Array.isArray(prod?.variants)
+function getValidVariants(prod) {
+  if (!prod || prod.productType === 'standalone') return [];
+  return Array.isArray(prod.variants)
     ? prod.variants.filter((v) => v && String(v.label || '').trim())
     : [];
+}
+
+function resolveProductVariant(prod, requestedVariant) {
+  const variants = getValidVariants(prod);
   if (!variants.length) return { ok: true, variant: null };
 
   const reqLabel = String(requestedVariant || '').trim().toLowerCase();
@@ -37,13 +42,15 @@ function resolveProductVariant(prod, requestedVariant) {
   return { ok: true, variant: fallback };
 }
 
-function resolveShipDims(prod, defaults) {
-  const ship = prod?.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
+function resolveShipDims(prod, defaults, variant = null) {
+  const varShip = variant?.shipping && typeof variant.shipping === 'object' ? variant.shipping : null;
+  const prodShip = prod?.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
+  const ship = varShip || prodShip;
   return {
-    w: Math.max(0.05, Number(ship.weightKg ?? defaults.weightKg) || defaults.weightKg),
-    l: Math.max(1, Number(ship.lengthCm ?? defaults.lengthCm) || defaults.lengthCm),
-    b: Math.max(1, Number(ship.breadthCm ?? defaults.breadthCm) || defaults.breadthCm),
-    h: Math.max(0.5, Number(ship.heightCm ?? defaults.heightCm) || defaults.heightCm),
+    w: Math.max(0.05, Number(ship.weightKg ?? prodShip.weightKg ?? defaults.weightKg) || defaults.weightKg),
+    l: Math.max(1, Number(ship.lengthCm ?? prodShip.lengthCm ?? defaults.lengthCm) || defaults.lengthCm),
+    b: Math.max(1, Number(ship.breadthCm ?? prodShip.breadthCm ?? defaults.breadthCm) || defaults.breadthCm),
+    h: Math.max(0.5, Number(ship.heightCm ?? prodShip.heightCm ?? defaults.heightCm) || defaults.heightCm),
   };
 }
 
@@ -98,7 +105,10 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
       return { ok: false, status: 400, error: `Invalid price for ${prod.name || prod.id}` };
     }
     const qty = item.quantity;
-    const bd = prod.bulkDiscount && typeof prod.bulkDiscount === 'object' ? prod.bulkDiscount : null;
+    const rawBd = (selectedVar && selectedVar.bulkDiscount && typeof selectedVar.bulkDiscount === 'object')
+      ? selectedVar.bulkDiscount
+      : prod.bulkDiscount;
+    const bd = rawBd && typeof rawBd === 'object' ? rawBd : null;
     const bulkMin = Math.max(2, Math.round(Number(bd?.minQty) || 10));
     const bulkPct = Math.min(99, Math.max(0, Number(bd?.discountPercent) || 0));
     const bulkApplied = Boolean(bd && bd.enabled === true && bulkPct > 0 && qty >= bulkMin);
@@ -113,7 +123,7 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     totalCost += unitCost * qty;
     paidProductIds.add(String(prod.id));
 
-    const { w, l, b, h } = resolveShipDims(prod, d);
+    const { w, l, b, h } = resolveShipDims(prod, d, selectedVar);
     totalWeight += w * qty;
     maxLength = Math.max(maxLength, l);
     maxBreadth = Math.max(maxBreadth, b);
@@ -128,7 +138,7 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     items.push({
       productId: String(prod.id),
       sku: String((selectedVar && selectedVar.sku) || prod.sku || ''),
-      name: String(prod.name || ''),
+      name: String((selectedVar && selectedVar.name && selectedVar.name.trim()) || prod.name || ''),
       modeLabel,
       variantLabel: variantText ? (baseVariantText ? String(prod.variantLabel || 'Option').trim() : 'Bulk Tier') : '',
       variant: variantText,
@@ -174,7 +184,7 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
       };
     }
 
-    const variants = Array.isArray(prod.variants) ? prod.variants.filter((v) => v && String(v.label || '').trim()) : [];
+    const variants = getValidVariants(prod);
     const chosenVar = rule.variant
       ? variants.find((v) => String(v.label).trim().toLowerCase() === String(rule.variant).trim().toLowerCase())
       : (variants.find((v) => v.isDefault) || variants[0] || null);
@@ -189,7 +199,7 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
 
     subtotal += unitPrice;
     totalCost += unitCost;
-    const { w, l, b, h } = resolveShipDims(prod, d);
+    const { w, l, b, h } = resolveShipDims(prod, d, chosenVar);
     totalWeight += w;
     maxLength = Math.max(maxLength, l);
     maxBreadth = Math.max(maxBreadth, b);
