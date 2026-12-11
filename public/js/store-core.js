@@ -41,6 +41,7 @@
         settings: mergeSection(defaultData.settings, raw.settings),
         announcement: mergeSection(defaultData.announcement, raw.announcement),
         homeSections: mergeSection(defaultData.homeSections, raw.homeSections),
+        packedGuide: mergeSection(defaultData.packedGuide || {}, raw.packedGuide),
         modes: mergeSection(defaultData.modes, raw.modes),
         categories: isPlainObject(raw.categories) && Object.keys(raw.categories).length
           ? clone(raw.categories)

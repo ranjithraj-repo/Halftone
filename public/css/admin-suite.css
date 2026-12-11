@@ -246,6 +246,24 @@ body {
   color: #FFFFFF;
 }
 
+.ed-var-tab-btn.is-soldout:not(.is-active) {
+  border-color: var(--danger, #B3261E);
+  background: var(--danger-bg, #FCECEB);
+  color: var(--danger, #B3261E);
+}
+
+.ed-soldout-mini {
+  margin-left: 6px;
+  font-size: 0.62rem;
+  padding: 1px 5px;
+  vertical-align: middle;
+}
+
+.ed-soldout-toggle span {
+  color: var(--danger, #B3261E);
+  font-weight: 600;
+}
+
 .ed-var-editor-shell {
   display: flex;
   flex-direction: column;

@@ -20,6 +20,7 @@
     "copyrightText": "© 2026 Halftoned.in · All rights reserved.",
     "footerCredit": "",
     "showExplainer": true,
+    "showHowItsPacked": true,
     "heroAutoplay": false,
     "heroIntervalSeconds": "3",
     "maintenanceKicker": "Site Under Maintenance",
@@ -1553,5 +1554,27 @@
       ]
     }
   },
-  "_savedAt": 1796976001603
+  "packedGuide": {
+    "kicker": "Studio Packaging · Safe Dispatch",
+    "title": "How It’s Packed",
+    "description": "Every Halftoned.in order is wrapped by hand in Choolaimedu so crisp edges, 350–600 GSM boards, and archival prints arrive spotless.",
+    "slides": [
+      {
+        "id": "photo-1503694978374-8a2fa686963a",
+        "alt": "Protective rigid kraft backing board wrapping",
+        "caption": "01 · Rigid 600 GSM Kraft backing board prevents bending in transit"
+      },
+      {
+        "id": "photo-1543168256-4ae2229821f1",
+        "alt": "Moisture-sealed protective stationery sleeve",
+        "caption": "02 · Sealed protective inner wrap shields screen-printed inks & fibers"
+      },
+      {
+        "id": "photo-1513077202514-c511b41bd4c7",
+        "alt": "Sealed Halftoned.in studio dispatch parcel",
+        "caption": "03 · Cushioned flat-pack box finished with studio A6 dispatch sticker"
+      }
+    ]
+  },
+  "_savedAt": 1796999900000
 }

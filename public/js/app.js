@@ -59,6 +59,7 @@
     selectedTextureIdx: 0,
     quantity: 1,
     carouselIdx: 0,
+    packedIdx: 0,
     cartStep: 1,
     couponCode: '',
     couponError: '',
@@ -325,13 +326,14 @@
         const cat = DATA.categories[p.category];
         const mode = DATA.modes[p.mode];
         const img = (p.images && p.images[0]) || { id: '', alt: p.name };
+        const soldOutTag = isProductCompletelySoldOut(p) ? '<span class="search-soldout-tag">Sold Out</span>' : '';
         return `
           <li>
             <button type="button" class="header-search-item" data-search-product-id="${esc(p.id)}">
               <span class="header-search-thumb" aria-hidden="true">${mediaImg(img, { width: 160 })}</span>
               <span class="header-search-info">
                 <span class="header-search-name">${esc(p.name)}</span>
-                <span class="header-search-meta">${esc(mode ? mode.label : p.mode)} · ${esc(cat ? cat.label : p.category)}</span>
+                <span class="header-search-meta">${esc(mode ? mode.label : p.mode)} · ${esc(cat ? cat.label : p.category)}${soldOutTag}</span>
               </span>
               <span class="header-search-arrow" aria-hidden="true">→</span>
             </button>
@@ -363,6 +365,7 @@
             <p class="footer-tagline">${esc(s.footerTagline || '')}</p>
             <div class="footer-socials">
               ${s.instagramUrl ? `<a href="${esc(s.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>` : ''}
+              <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
               ${s.facebookUrl ? `<a href="${esc(s.facebookUrl)}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
             </div>
             <form class="footer-newsletter" id="footer-newsletter-form">
@@ -386,9 +389,8 @@
             <ul class="footer-links">
               ${allowedModes.includes('hand-crafted') ? `<li><button type="button" class="footer-link-btn" data-footer-mode="hand-crafted">${esc(hcLabel)}</button></li>` : ''}
               ${allowedModes.includes('tech-crafted') ? `<li><button type="button" class="footer-link-btn" data-footer-mode="tech-crafted">${esc(tcLabel)}</button></li>` : ''}
-              <li><button type="button" class="footer-link-btn" data-info-modal="track">Track Order</button></li>
               <li><a href="/about">About Us</a></li>
-              <li><a href="/#about">Our Story</a></li>
+              ${s.showHowItsPacked !== false ? '<li><button type="button" class="footer-link-btn" id="footer-packed-btn" data-open-packed>How It’s Packed</button></li>' : ''}
             </ul>
           </div>
           <div class="footer-col">
@@ -439,9 +441,12 @@
             </div>
             <div class="modal-details-col">
               <section class="detail-section detail-head">
-                <button type="button" class="rating-pill" id="jump-to-reviews-btn">
-                  <span id="modal-rating-stars"></span><span id="modal-rating-score"></span><span id="modal-review-count"></span><span aria-hidden="true">↓</span>
-                </button>
+                <div class="detail-head-badges">
+                  <button type="button" class="rating-pill" id="jump-to-reviews-btn">
+                    <span id="modal-rating-stars"></span><span id="modal-rating-score"></span><span id="modal-review-count"></span><span aria-hidden="true">↓</span>
+                  </button>
+                  <span class="modal-soldout-tag" id="modal-soldout-tag" hidden>Sold Out</span>
+                </div>
                 <h2 class="modal-product-title" id="modal-product-title"></h2>
                 <div class="modal-price-row"><span class="modal-price" id="modal-product-price"></span><span class="modal-tax-note">Incl. of all taxes</span></div>
               </section>
@@ -556,6 +561,29 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="packed-modal" role="dialog" aria-modal="true" aria-labelledby="packed-modal-title" aria-hidden="true">
+      <div class="info-modal-shell packed-modal-shell">
+        <div class="modal-topbar">
+          <span class="modal-topbar-meta" id="packed-modal-kicker">Studio Packaging</span>
+          <button type="button" class="icon-close-btn" id="packed-modal-close" aria-label="Close How It's Packed"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="info-modal-body">
+          <h2 class="info-modal-title" id="packed-modal-title">How It’s Packed</h2>
+          <p class="packed-modal-desc" id="packed-modal-desc"></p>
+          <div class="packed-carousel-viewport" id="packed-carousel-viewport">
+            <div class="packed-carousel-track" id="packed-carousel-track"></div>
+            <button type="button" class="carousel-nav carousel-prev" id="packed-carousel-prev" aria-label="Previous packing step"><span aria-hidden="true">&#8592;</span></button>
+            <button type="button" class="carousel-nav carousel-next" id="packed-carousel-next" aria-label="Next packing step"><span aria-hidden="true">&#8594;</span></button>
+            <div class="carousel-footer">
+              <div class="carousel-dots" id="packed-carousel-dots" role="tablist" aria-label="Packing steps"></div>
+              <div class="carousel-counter" id="packed-carousel-counter"></div>
+            </div>
+          </div>
+          <p class="packed-slide-caption" id="packed-slide-caption"></p>
+        </div>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite" aria-hidden="true"></div>`;
 
   function renderMaintenance() {
@@ -651,6 +679,12 @@
     infoModal: $('info-modal'),
     infoModalClose: $('info-modal-close'),
     infoModalContent: $('info-modal-content'),
+    packedModal: $('packed-modal'),
+    packedModalClose: $('packed-modal-close'),
+    packedViewport: $('packed-carousel-viewport'),
+    packedTrack: $('packed-carousel-track'),
+    packedDots: $('packed-carousel-dots'),
+    packedCounter: $('packed-carousel-counter'),
     toast: $('toast'),
   };
 
@@ -669,6 +703,23 @@
   /* ------------------------------------------------------------------------
      Product cards & stacking
      ------------------------------------------------------------------------ */
+  function isVariantSelectionSoldOut(product, variant = null) {
+    if (!product) return false;
+    if (product.soldOut === true) return true;
+    if (variant && variant.soldOut === true) return true;
+    const vars = getProductVariants(product);
+    if (vars.length > 0 && vars.every((v) => v.soldOut === true)) return true;
+    return false;
+  }
+
+  function isProductCompletelySoldOut(product) {
+    if (!product) return false;
+    if (product.soldOut === true) return true;
+    const vars = getProductVariants(product);
+    if (vars.length > 0) return vars.every((v) => v.soldOut === true);
+    return false;
+  }
+
   function resolveVariantDetails(product, variant = null) {
     if (!product) {
       return {
@@ -680,6 +731,7 @@
         showCompareAtPrice: false,
         offerTag: '',
         showOfferTag: false,
+        soldOut: false,
         shortDesc: '',
         description: '',
         specs: [],
@@ -704,6 +756,7 @@
         showCompareAtPrice: product.showCompareAtPrice === true,
         offerTag: String(product.offerTag || '').trim(),
         showOfferTag: product.showOfferTag === true,
+        soldOut: product.soldOut === true,
         shortDesc: String(product.shortDesc || ''),
         description: String(product.description || product.shortDesc || ''),
         specs: baseSpecs,
@@ -741,6 +794,7 @@
       showCompareAtPrice: variant.showCompareAtPrice !== undefined ? variant.showCompareAtPrice === true : product.showCompareAtPrice === true,
       offerTag: String(variant.offerTag !== undefined ? variant.offerTag : (product.offerTag || '')).trim(),
       showOfferTag: variant.showOfferTag !== undefined ? variant.showOfferTag === true : product.showOfferTag === true,
+      soldOut: isVariantSelectionSoldOut(product, variant),
       shortDesc: variant.shortDesc !== undefined && String(variant.shortDesc).trim() !== ''
         ? String(variant.shortDesc)
         : String(product.shortDesc || ''),
@@ -778,16 +832,17 @@
     const leadImg = getProductLeadImage(product, defVar);
     const rateLabel = formatRate(displayPrice);
     const priceHtml = renderPriceDisplayHtml(displayPrice, product, defVar);
-    const offerTagText = details.showOfferTag === true ? String(details.offerTag || '').trim() : '';
+    const soldOut = isProductCompletelySoldOut(product);
+    const offerTagText = !soldOut && details.showOfferTag === true ? String(details.offerTag || '').trim() : '';
 
     return `
       <div class="stack-item" style="--i:${index}">
-        <article class="product-card${animate ? ' is-entering' : ''}" style="--card-index:${index}" tabindex="0" role="button" data-product-id="${esc(product.id)}" aria-label="View ${esc(product.name)}, ${esc(rateLabel)}">
+        <article class="product-card${animate ? ' is-entering' : ''}${soldOut ? ' is-soldout' : ''}" style="--card-index:${index}" tabindex="0" role="button" data-product-id="${esc(product.id)}" aria-label="View ${esc(product.name)}, ${esc(rateLabel)}${soldOut ? ', Sold Out' : ''}">
           <div class="product-card-media">
             ${mediaImg(leadImg, { eager: index < 2 })}
             <span class="product-card-tag">${esc(catLabel)}</span>
             <span class="product-card-rating">★ ${getAverageRating(product.reviews)}</span>
-            ${offerTagText ? `<span class="product-card-offer">${esc(offerTagText)}</span>` : ''}
+            ${soldOut ? '<span class="product-card-soldout">Sold Out</span>' : (offerTagText ? `<span class="product-card-offer">${esc(offerTagText)}</span>` : '')}
           </div>
           <div class="product-card-body">
             <div class="product-card-top">
@@ -1077,10 +1132,14 @@
         .join('');
     }
 
-    // Explainer floating button visibility
+    // Explainer floating button & How It's Packed visibility
     const explainerFab = $('explainer-fab-wrap');
     if (explainerFab) {
       explainerFab.hidden = DATA.settings.showExplainer === false;
+    }
+    const arrowDownBtn = $('explainer-arrow-down');
+    if (arrowDownBtn) {
+      arrowDownBtn.hidden = DATA.settings.showHowItsPacked === false;
     }
 
     // Selected homepage reviews (notification cards)
@@ -1397,13 +1456,14 @@
         const imgSrc = resolveImage(leadImg, 600);
         const catObj = DATA.categories[sp.category];
         const catLabel = (catObj && catObj.label) || sp.category;
-        const offerTagText = details.showOfferTag === true ? String(details.offerTag || '').trim() : '';
+        const spSoldOut = isProductCompletelySoldOut(sp);
+        const offerTagText = !spSoldOut && details.showOfferTag === true ? String(details.offerTag || '').trim() : '';
 
         return `
-          <button type="button" class="suggested-card" data-modal-suggest-id="${esc(sp.id)}" aria-label="View ${esc(sp.name)}">
+          <button type="button" class="suggested-card${spSoldOut ? ' is-soldout' : ''}" data-modal-suggest-id="${esc(sp.id)}" aria-label="View ${esc(sp.name)}${spSoldOut ? ', Sold Out' : ''}">
             <div class="suggested-card-media">
               ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc((leadImg && leadImg.alt) || sp.name)}" loading="lazy" decoding="async" />` : '<div class="media-img media-img-empty" style="width:100%;height:100%"></div>'}
-              ${offerTagText ? `<span class="suggested-card-offer">${esc(offerTagText)}</span>` : ''}
+              ${spSoldOut ? '<span class="suggested-card-soldout">Sold Out</span>' : (offerTagText ? `<span class="suggested-card-offer">${esc(offerTagText)}</span>` : '')}
             </div>
             <div class="suggested-card-body">
               <span class="suggested-card-meta">${esc(catLabel)}</span>
@@ -1447,10 +1507,13 @@
       const vHeading = String(product.variantLabel || '').trim() || 'Option';
       if (els.variantHeading) els.variantHeading.textContent = vHeading;
       els.variantOptions.innerHTML = variants
-        .map((v, idx) => `
-          <button type="button" class="option-btn${idx === state.selectedVariantIdx ? ' is-selected' : ''}" role="radio" aria-checked="${idx === state.selectedVariantIdx}" data-variant-idx="${idx}">
-            <span>${esc(v.label)} · ${formatRate(v.price)}</span>
-          </button>`)
+        .map((v, idx) => {
+          const vSoldOut = isVariantSelectionSoldOut(product, v);
+          return `
+          <button type="button" class="option-btn${idx === state.selectedVariantIdx ? ' is-selected' : ''}${vSoldOut ? ' is-soldout' : ''}" role="radio" aria-checked="${idx === state.selectedVariantIdx}" data-variant-idx="${idx}">
+            <span>${esc(v.label)} · ${formatRate(v.price)}</span>${vSoldOut ? '<span class="option-soldout-pill">Sold Out</span>' : ''}
+          </button>`;
+        })
         .join('');
       const selVar = variants[state.selectedVariantIdx];
       if ($('selected-variant-label')) $('selected-variant-label').textContent = selVar ? selVar.label : '';
@@ -1568,13 +1631,17 @@
     if (!state.activeProduct) return;
     const activeVar = getActiveProductVariant(state.activeProduct);
     const details = resolveVariantDetails(state.activeProduct, activeVar);
+    const soldOut = isVariantSelectionSoldOut(state.activeProduct, activeVar);
     const baseUnit = Number(details.price || 0);
     const bulk = getBulkDiscountInfo(state.activeProduct, baseUnit, state.quantity, activeVar);
     els.qtyValue.textContent = String(state.quantity);
 
+    const soldOutTag = $('modal-soldout-tag');
+    if (soldOutTag) soldOutTag.hidden = !soldOut;
+
     const modalPriceEl = $('modal-product-price');
     if (modalPriceEl) {
-      if (bulk.applied && baseUnit > 0) {
+      if (!soldOut && bulk.applied && baseUnit > 0) {
         modalPriceEl.innerHTML = `<s class="price-strike">${esc(formatINR(baseUnit))}</s><span>${esc(formatINR(bulk.unitPrice))}</span><span class="bulk-discount-pill">${esc(bulk.discountPercent)}% Bulk Off</span>`;
       } else {
         modalPriceEl.innerHTML = renderPriceDisplayHtml(baseUnit, state.activeProduct, activeVar);
@@ -1583,8 +1650,8 @@
 
     const bulkCallout = $('modal-bulk-callout');
     if (bulkCallout) {
-      bulkCallout.hidden = !bulk.enabled;
-      if (bulk.enabled) {
+      bulkCallout.hidden = soldOut || !bulk.enabled;
+      if (!soldOut && bulk.enabled) {
         const autoNote = baseUnit > 0
           ? `Bulk Order Offer: Order ${bulk.minQty}+ units & get ${bulk.discountPercent}% off (${formatINR(bulk.discountedUnit)}/unit instead of ${formatINR(baseUnit)}).`
           : `Bulk Order Offer: Order ${bulk.minQty}+ units & get ${bulk.discountPercent}% off — enquire below for bulk pricing.`;
@@ -1596,8 +1663,8 @@
     const bulkHint = $('modal-bulk-hint');
     const bulkBtn = $('modal-bulk-btn');
     if (bulkBar && bulkBtn) {
-      bulkBar.hidden = !bulk.enabled;
-      if (bulk.enabled) {
+      bulkBar.hidden = soldOut || !bulk.enabled;
+      if (!soldOut && bulk.enabled) {
         bulkBtn.classList.toggle('is-active', bulk.applied);
         bulkBtn.textContent = bulk.applied
           ? `✓ ${bulk.discountPercent}% Off Applied (${bulk.minQty}+)`
@@ -1613,10 +1680,19 @@
     if ($('modal-sku-label')) $('modal-sku-label').textContent = details.sku;
     const taxNote = document.querySelector('#product-modal .modal-tax-note');
     if (taxNote) taxNote.hidden = baseUnit <= 0;
+    const decBtn = $('qty-decrease');
+    const incBtn = $('qty-increase');
+    if (decBtn) decBtn.disabled = soldOut;
+    if (incBtn) incBtn.disabled = soldOut;
     const addBtn = $('modal-add-to-cart');
     if (addBtn) {
       const labelSpan = addBtn.querySelector('span:first-child');
-      if (baseUnit <= 0) {
+      addBtn.disabled = soldOut;
+      addBtn.classList.toggle('is-soldout', soldOut);
+      if (soldOut) {
+        if (labelSpan) labelSpan.textContent = 'Sold Out';
+        els.modalAddPrice.textContent = '';
+      } else if (baseUnit <= 0) {
         if (labelSpan) labelSpan.textContent = 'Enquire on WhatsApp';
         els.modalAddPrice.textContent = bulk.applied ? `${bulk.discountPercent}% Bulk ↗` : '↗';
       } else {
@@ -1673,6 +1749,10 @@
 
     const selectedVariant = getActiveProductVariant(product);
     const details = resolveVariantDetails(product, selectedVariant);
+    if (isVariantSelectionSoldOut(product, selectedVariant)) {
+      showToast(`${details.name}${selectedVariant ? ` (${selectedVariant.label})` : ''} is currently sold out.`);
+      return;
+    }
     const variant = selectedVariant ? String(selectedVariant.label).trim() : '';
     const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
     const unitPrice = Number(details.price || 0);
@@ -1750,6 +1830,27 @@
     return { baseFee, freeAbove, unlocked, fee, remaining };
   }
 
+  function findCartItemVariant(product, item) {
+    if (!product) return null;
+    const variants = getProductVariants(product);
+    if (!variants.length) return null;
+    return item && item.variant
+      ? (variants.find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase()) || null)
+      : (variants[getDefaultVariantIdx(variants)] || null);
+  }
+
+  function isCartItemSoldOut(item) {
+    if (!item || isOfferCartItem(item)) return false;
+    const product = DATA.products.find((p) => p.id === item.productId);
+    if (!product) return false;
+    const matchedVar = findCartItemVariant(product, item);
+    return isVariantSelectionSoldOut(product, matchedVar);
+  }
+
+  function getSoldOutCartItems() {
+    return state.cart.filter((item) => isCartItemSoldOut(item));
+  }
+
   function resolveCartLinePricing(item) {
     const qty = Math.max(1, Number(item.quantity || 1));
     if (isOfferCartItem(item)) {
@@ -1766,12 +1867,8 @@
     }
     const product = DATA.products.find((p) => p.id === item.productId);
     let baseUnit = Number(item.price || 0);
-    let matchedVar = null;
+    const matchedVar = findCartItemVariant(product, item);
     if (product) {
-      const variants = getProductVariants(product);
-      matchedVar = item.variant
-        ? variants.find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase())
-        : (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
       const catalogUnit = Number(matchedVar ? matchedVar.price : product.price || 0);
       if (catalogUnit > 0) baseUnit = catalogUnit;
     }
@@ -1843,6 +1940,7 @@
     const chosenVar = rule.variant
       ? variants.find((v) => String(v.label).trim().toLowerCase() === String(rule.variant).trim().toLowerCase())
       : (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
+    if (isVariantSelectionSoldOut(product, chosenVar)) return { active: false };
     const regularPrice = Math.round(Number(chosenVar ? chosenVar.price : product.price || 0));
     const minOrder = Math.max(0, Math.round(Number(rule.minOrder) || 0));
     const matchMode = rule.matchMode === 'selected' ? 'selected' : 'all';
@@ -1958,6 +2056,10 @@
     const variants = getProductVariants(product);
     const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
     const details = resolveVariantDetails(product, defVar);
+    if (isVariantSelectionSoldOut(product, defVar)) {
+      showToast(`${details.name} is currently sold out.`);
+      return;
+    }
     const variant = defVar ? String(defVar.label).trim() : '';
     const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
     const unitPrice = Number(details.price || 0);
@@ -2034,7 +2136,7 @@
           statusText = formatGiftTemplate(rule.upsellText || defaultUpsell, tplCtx);
           const allowed = new Set(getAllowedModes());
           const picks = DATA.products
-            .filter((cand) => cand.id !== p.id && allowed.has(cand.mode) && getDefaultProductPrice(cand) > 0)
+            .filter((cand) => cand.id !== p.id && allowed.has(cand.mode) && !isProductCompletelySoldOut(cand) && getDefaultProductPrice(cand) > 0)
             .sort((a, b) => getDefaultProductPrice(a) - getDefaultProductPrice(b))
             .slice(0, 2);
           actionHtml = `
@@ -2120,9 +2222,10 @@
             ? `Your order is logged in OMS, though email delivery to <strong>${esc(c.email)}</strong> failed — our team can resend it from OMS.`
             : `Your order is logged in OMS for <strong>${esc(c.email)}</strong> (automatic email sends once SMTP is configured on the server).`))
         : 'Your order is confirmed and queued in OMS.';
+      const tickSvg = '<svg class="pill-tick-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3.2 8.5l3.1 3.1L12.8 4.6"/></svg>';
       els.cartBody.innerHTML = `
         <div class="cart-confirmed">
-          <span class="meta-pill">${isQaOrder ? 'QA Order Confirmed' : 'Payment Confirmed'}</span>
+          <span class="meta-pill is-confirmed-pill">${tickSvg}<span>${isQaOrder ? 'QA Order Confirmed' : 'Payment Confirmed'}</span></span>
           <h3 class="cart-confirmed-title">Thank you, ${esc(c.name || 'Friend')}.</h3>
           <p class="modal-description">${isQaOrder
             ? `QA Mode confirmed your order without opening the payment gateway. ${emailNote}`
@@ -2188,12 +2291,12 @@
         const lineSubtotal = pricing.lineTotal;
         subtotal += lineSubtotal;
         const product = DATA.products.find((p) => p.id === item.productId);
-        const matchedVar = product && item.variant
-          ? getProductVariants(product).find((v) => String(v.label || '').trim().toLowerCase() === String(item.variant).trim().toLowerCase())
-          : null;
+        const matchedVar = findCartItemVariant(product, item);
+        const itemSoldOut = isCartItemSoldOut(item);
         const thumbImg = product ? getProductLeadImage(product, matchedVar) : null;
         const thumbSrc = thumbImg ? resolveImage(thumbImg, 200) : '';
         const thumb = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
+        const soldOutPill = itemSoldOut ? '<span class="cart-soldout-pill">Sold Out</span>' : '';
         const offerPill = isFree
           ? '<span class="cart-gift-pill">FREE</span>'
           : (isOffer
@@ -2205,11 +2308,11 @@
           : '';
 
         return `
-          <div class="cart-item${isOffer ? ' is-free-gift' : ''}">
+          <div class="cart-item${isOffer ? ' is-free-gift' : ''}${itemSoldOut ? ' is-soldout' : ''}">
             <div class="cart-item-thumb">${thumb}</div>
             <div class="cart-item-info">
               <div class="cart-item-top">
-                <h3 class="cart-item-name">${esc(item.name)}${offerPill}</h3>
+                <h3 class="cart-item-name">${esc(item.name)}${offerPill}${soldOutPill}</h3>
                 <button type="button" class="cart-remove-btn" data-cart-remove="${idx}" aria-label="Remove ${esc(item.name)}">Remove</button>
               </div>
               <div class="cart-item-variants">
@@ -2321,12 +2424,13 @@
           ${state.cart.map((item) => {
             const isOffer = isOfferCartItem(item);
             const isFree = isOffer && Number(item.price || 0) <= 0;
+            const itemSoldOut = isCartItemSoldOut(item);
             const pricing = resolveCartLinePricing(item);
             const amt = pricing.lineTotal;
             return `
             <div class="cart-bill-line">
               <div>
-                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${isFree ? ' <span class="cart-gift-pill">FREE</span>' : (isOffer ? ' <span class="cart-gift-pill">OFFER</span>' : (pricing.bulkApplied ? ` <span class="bulk-discount-pill">${esc(pricing.discountPercent)}% BULK OFF</span>` : ''))}</div>
+                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${isFree ? ' <span class="cart-gift-pill">FREE</span>' : (isOffer ? ' <span class="cart-gift-pill">OFFER</span>' : (pricing.bulkApplied ? ` <span class="bulk-discount-pill">${esc(pricing.discountPercent)}% BULK OFF</span>` : ''))}${itemSoldOut ? ' <span class="cart-soldout-pill">Sold Out</span>' : ''}</div>
                 <div class="cart-bill-item-meta">${esc([item.variant, item.color !== 'Standard' ? item.color : '', item.texture !== 'Standard Stock' ? item.texture : ''].filter(Boolean).join(' · ') || item.modeLabel)}</div>
               </div>
               <span>${pricing.bulkApplied && pricing.regularTotal > amt ? `<s class="price-strike" style="margin-right:6px">${esc(formatINR(pricing.regularTotal))}</s>` : ''}${isFree ? 'FREE' : formatINR(amt)}</span>
@@ -2362,7 +2466,11 @@
       els.cartBody.innerHTML = deliverySummaryHtml + billHtml + couponHtml;
     }
 
-    setCheckoutError(state.checkoutError);
+    const soldOutItems = getSoldOutCartItems();
+    const hasSoldOut = soldOutItems.length > 0;
+    const effectiveCheckoutError = state.checkoutError
+      || (hasSoldOut ? `Remove sold out item${soldOutItems.length > 1 ? 's' : ''} (${soldOutItems.map((i) => i.name).join(', ')}) to continue checkout.` : '');
+    setCheckoutError(effectiveCheckoutError);
 
     const summaryBox = $('cart-footer-summary');
     if (summaryBox) summaryBox.hidden = step === 2;
@@ -2377,10 +2485,11 @@
     }
     if (els.cartNextBtn) {
       els.cartNextBtn.hidden = step === 3;
+      els.cartNextBtn.disabled = hasSoldOut;
       els.cartNextBtn.textContent = step === 1 ? 'Continue to Details →' : 'Continue to Bill & Pay →';
     }
     els.cartProceedBtn.hidden = step !== 3;
-    els.cartProceedBtn.disabled = state.checkoutBusy;
+    els.cartProceedBtn.disabled = state.checkoutBusy || hasSoldOut;
 
     if (step === 1) {
       if ($('cart-checkout-note')) $('cart-checkout-note').textContent = 'Next: enter delivery details, then review bill & apply coupons.';
@@ -2625,6 +2734,12 @@
   function goToCartStep(targetStep) {
     if (!state.cart.length) return;
     const next = Math.min(3, Math.max(1, Number(targetStep) || 1));
+    if (next > 1 && getSoldOutCartItems().length > 0) {
+      state.cartStep = 1;
+      renderCart();
+      showToast('Remove sold out item(s) from cart to continue.');
+      return;
+    }
     if (next === 3 && (isRazorpayEnabled() || isQaMode())) {
       const check = validateCustomerDetails();
       if (!check.ok) {
@@ -2714,36 +2829,67 @@
     $('info-modal-title').textContent = data.title || '';
 
     if (key === 'bulk-quote') {
-      const s = DATA.settings || {};
       const hs = DATA.homeSections || {};
+      const prodOptions = (Array.isArray(DATA.products) ? DATA.products : [])
+        .map((p) => {
+          const pPrice = getDefaultProductPrice(p);
+          return `<option value="${esc(p.id)}">${esc(p.name)}${pPrice > 0 ? ` (${esc(formatINR(pPrice))})` : ''}</option>`;
+        })
+        .join('');
       $('info-modal-kicker').textContent = hs.bulkKicker || 'Bulk · Corporate · Party Orders';
       $('info-modal-title').textContent = 'Request a Bulk Quote';
       els.infoModalContent.innerHTML = `
-        <p>${esc(hs.bulkDesc || 'Tell us about your corporate gifting, wedding favor, or party stationery requirement.')}</p>
+        <p>${esc(hs.bulkDesc || 'Share your requirements below and we will email a custom studio quote to you promptly.')}</p>
         <form class="bulk-quote-form" id="bulk-quote-form">
           <div class="bulk-quote-field">
             <label for="bq-name">Your Name *</label>
             <input class="track-input" id="bq-name" required placeholder="Full name" />
           </div>
           <div class="bulk-quote-field">
-            <label for="bq-org">Company / Event Type</label>
+            <label for="bq-phone">Phone Number *</label>
+            <input class="track-input" id="bq-phone" type="tel" required placeholder="+91 98400 00000" />
+          </div>
+          <div class="bulk-quote-field">
+            <label for="bq-email">Email Address</label>
+            <input class="track-input" id="bq-email" type="email" placeholder="you@example.com" />
+          </div>
+          <div class="bulk-quote-field">
+            <label for="bq-org">Company / Event Name</label>
             <input class="track-input" id="bq-org" placeholder="Corporate gift / Wedding / Party" />
           </div>
           <div class="bulk-quote-field">
-            <label for="bq-qty">Approx. Quantity *</label>
-            <input class="track-input" id="bq-qty" required placeholder="e.g. 50 / 100 / 500 sets" />
+            <label for="bq-qty">Quantity Needed *</label>
+            <input class="track-input" id="bq-qty" type="number" min="1" required placeholder="e.g. 50" />
           </div>
           <div class="bulk-quote-field">
-            <label for="bq-phone">Phone / Email</label>
-            <input class="track-input" id="bq-phone" placeholder="Mobile or email for quote" />
+            <label for="bq-product">Select Product *</label>
+            <select class="track-input" id="bq-product" required>
+              ${prodOptions}
+              <option value="custom">Custom / Customer Product (Specify below)</option>
+            </select>
+          </div>
+          <div class="bulk-quote-field is-full" id="bq-custom-product-wrap" hidden>
+            <label for="bq-custom-product">Your Custom Product Details *</label>
+            <input class="track-input" id="bq-custom-product" placeholder="Describe your custom notebook, calendar, box, or size requirement" />
           </div>
           <div class="bulk-quote-field is-full">
-            <label for="bq-notes">Products &amp; Customisation Notes</label>
-            <textarea class="track-input" id="bq-notes" rows="3" placeholder="Calendars, Daily Journals, logo screen-printing, timeline..."></textarea>
+            <label for="bq-ref-image">Image Reference (optional · max 5 MB)</label>
+            <div class="bulk-quote-upload-wrap">
+              <input class="track-input" id="bq-ref-image" type="file" accept="image/*" />
+              <div class="bulk-quote-preview" id="bq-ref-preview" hidden>
+                <img id="bq-ref-thumb" src="" alt="Reference preview" />
+                <span id="bq-ref-name"></span>
+                <button type="button" class="btn btn-secondary btn-sm" id="bq-ref-clear">Remove</button>
+              </div>
+            </div>
           </div>
+          <div class="bulk-quote-field is-full">
+            <label for="bq-notes">Customisation / Printing Notes</label>
+            <textarea class="track-input" id="bq-notes" rows="3" placeholder="Screen-print logo colours, GSM, delivery date, city..."></textarea>
+          </div>
+          <div class="bulk-quote-status" id="bq-status-msg" hidden></div>
           <div class="bulk-quote-actions">
-            <button type="submit" class="btn btn-primary" data-bq-channel="whatsapp">Send Quote on WhatsApp ↗</button>
-            ${s.email ? `<button type="submit" class="btn btn-secondary" data-bq-channel="email">Email ${esc(s.email)} ↗</button>` : ''}
+            <button type="submit" class="btn btn-primary" id="bq-submit-btn">Submit Quote Request →</button>
           </div>
         </form>`;
     } else if (key === 'contact') {
@@ -2788,6 +2934,86 @@
   function closeInfoModal() {
     els.infoModal.classList.remove('is-open');
     els.infoModal.setAttribute('aria-hidden', 'true');
+    els.body.classList.remove('no-scroll');
+  }
+
+  const DEFAULT_PACKED_SLIDES = [
+    {
+      id: 'photo-1503694978374-8a2fa686963a',
+      alt: 'Rigid kraft backing board protection',
+      caption: '01 · Rigid 600 GSM Kraft backing board prevents bending in transit',
+    },
+    {
+      id: 'photo-1543168256-4ae2229821f1',
+      alt: 'Moisture-sealed stationery sleeve',
+      caption: '02 · Sealed inner wrap shields screen-printed inks & cotton fibers',
+    },
+    {
+      id: 'photo-1513077202514-c511b41bd4c7',
+      alt: 'Studio dispatch box with A6 parcel sticker',
+      caption: '03 · Cushioned flat-pack box finished with our studio dispatch label',
+    },
+  ];
+
+  function getPackedSlides() {
+    const pg = DATA.packedGuide || {};
+    const slides = Array.isArray(pg.slides) && pg.slides.length ? pg.slides : DEFAULT_PACKED_SLIDES;
+    return slides.filter((s) => s && (resolveImage(s, 1200) || String(s.caption || '').trim()));
+  }
+
+  function goToPackedSlide(index) {
+    if (!els.packedTrack || !els.packedDots || !els.packedCounter) return;
+    const slides = getPackedSlides();
+    const total = Math.max(1, slides.length);
+    state.packedIdx = (index + total) % total;
+    els.packedTrack.style.transform = `translate3d(-${state.packedIdx * 100}%, 0, 0)`;
+    els.packedCounter.textContent = `${state.packedIdx + 1} / ${total}`;
+    els.packedTrack.querySelectorAll('.carousel-slide').forEach((s, i) => s.classList.toggle('is-current', i === state.packedIdx));
+    els.packedDots.querySelectorAll('.carousel-dot').forEach((d, i) => {
+      d.classList.toggle('is-active', i === state.packedIdx);
+      d.setAttribute('aria-selected', String(i === state.packedIdx));
+    });
+    const capEl = $('packed-slide-caption');
+    if (capEl) capEl.textContent = (slides[state.packedIdx] && slides[state.packedIdx].caption) || '';
+  }
+
+  function openPackedModal() {
+    if (!els.packedModal || DATA.settings.showHowItsPacked === false) return;
+    const pg = DATA.packedGuide || {};
+    const slides = getPackedSlides();
+    if ($('packed-modal-kicker')) $('packed-modal-kicker').textContent = pg.kicker || 'Studio Packaging · Safe Dispatch';
+    if ($('packed-modal-title')) $('packed-modal-title').textContent = pg.title || 'How It’s Packed';
+    if ($('packed-modal-desc')) {
+      $('packed-modal-desc').textContent =
+        pg.description || 'Every Halftoned.in order is wrapped by hand in Choolaimedu so crisp edges and archival prints arrive spotless.';
+    }
+
+    els.packedTrack.innerHTML = (slides.length ? slides : [{ id: '', alt: 'Studio packaging', caption: '' }])
+      .map((im, idx) => {
+        const src = resolveImage(im, 1200);
+        return `
+          <div class="carousel-slide">
+            ${src ? `<img src="${esc(src)}" alt="${esc(im.alt || `Packing step ${idx + 1}`)}" loading="${idx === 0 ? 'eager' : 'lazy'}" decoding="async" draggable="false" />` : '<div class="media-img media-img-empty" style="width:100%;height:100%"></div>'}
+            <span class="carousel-slide-caption">${pad2(idx + 1)} · ${esc(im.caption || '')}</span>
+          </div>`;
+      })
+      .join('');
+
+    els.packedDots.innerHTML = slides
+      .map((_, idx) => `<button type="button" class="carousel-dot" role="tab" aria-label="View packing step ${idx + 1}" data-packed-slide-idx="${idx}"></button>`)
+      .join('');
+
+    goToPackedSlide(0);
+    els.packedModal.classList.add('is-open');
+    els.packedModal.setAttribute('aria-hidden', 'false');
+    els.body.classList.add('no-scroll');
+    if (els.packedModalClose) els.packedModalClose.focus({ preventScroll: true });
+  }
+
+  function closePackedModal() {
+    if (!els.packedModal) return;
+    els.packedModal.classList.remove('is-open');
+    els.packedModal.setAttribute('aria-hidden', 'true');
     els.body.classList.remove('no-scroll');
   }
 
@@ -2850,6 +3076,38 @@
       els.infoModal.setAttribute('aria-hidden', 'false');
       els.body.classList.add('no-scroll');
       els.infoModalClose.focus({ preventScroll: true });
+      return;
+    }
+
+    const packedBtn = e.target.closest('[data-open-packed]');
+    if (packedBtn) {
+      openPackedModal();
+      return;
+    }
+
+    if (e.target.closest('#explainer-arrow-up')) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (e.target.closest('#packed-modal-close') || e.target === els.packedModal) {
+      closePackedModal();
+      return;
+    }
+
+    if (e.target.closest('#packed-carousel-prev')) {
+      goToPackedSlide(state.packedIdx - 1);
+      return;
+    }
+
+    if (e.target.closest('#packed-carousel-next')) {
+      goToPackedSlide(state.packedIdx + 1);
+      return;
+    }
+
+    const packedDot = e.target.closest('[data-packed-slide-idx]');
+    if (packedDot) {
+      goToPackedSlide(Number(packedDot.dataset.packedSlideIdx));
       return;
     }
 
@@ -3035,6 +3293,7 @@
   });
 
   $('qty-decrease').addEventListener('click', () => {
+    if (isVariantSelectionSoldOut(state.activeProduct, getActiveProductVariant(state.activeProduct))) return;
     if (state.quantity > 1) {
       state.quantity -= 1;
       updateModalPurchaseUI();
@@ -3042,6 +3301,7 @@
   });
 
   $('qty-increase').addEventListener('click', () => {
+    if (isVariantSelectionSoldOut(state.activeProduct, getActiveProductVariant(state.activeProduct))) return;
     if (state.quantity < 99) {
       state.quantity += 1;
       updateModalPurchaseUI();
@@ -3051,6 +3311,7 @@
   if ($('modal-bulk-btn')) {
     $('modal-bulk-btn').addEventListener('click', () => {
       if (!state.activeProduct) return;
+      if (isVariantSelectionSoldOut(state.activeProduct, getActiveProductVariant(state.activeProduct))) return;
       const bulk = getBulkDiscountInfo(state.activeProduct, getActiveUnitPrice(state.activeProduct), state.quantity);
       if (!bulk.enabled) return;
       state.quantity = state.quantity >= bulk.minQty ? 1 : bulk.minQty;
@@ -3140,6 +3401,11 @@
 
   els.cartProceedBtn.addEventListener('click', () => {
     if (!state.cart.length) return;
+    if (getSoldOutCartItems().length > 0) {
+      showToast('Remove sold out item(s) from cart before checking out.');
+      renderCart();
+      return;
+    }
     if (isQaMode()) {
       submitQaCheckout();
     } else if (isRazorpayEnabled()) {
@@ -3154,33 +3420,133 @@
     if (e.target === els.infoModal) closeInfoModal();
   });
 
+  els.infoModalContent.addEventListener('change', (e) => {
+    if (e.target.id === 'bq-product') {
+      const wrap = $('bq-custom-product-wrap');
+      const customInp = $('bq-custom-product');
+      const isCustom = e.target.value === 'custom';
+      if (wrap) wrap.hidden = !isCustom;
+      if (customInp) customInp.required = isCustom;
+    }
+    if (e.target.id === 'bq-ref-image') {
+      const file = e.target.files && e.target.files[0];
+      const preview = $('bq-ref-preview');
+      const thumb = $('bq-ref-thumb');
+      const nameEl = $('bq-ref-name');
+      if (!file || !preview || !thumb || !nameEl) {
+        if (preview) preview.hidden = true;
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Reference image must be 5 MB or smaller.');
+        e.target.value = '';
+        preview.hidden = true;
+        return;
+      }
+      nameEl.textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        thumb.src = String(reader.result || '');
+        preview.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  els.infoModalContent.addEventListener('click', (e) => {
+    if (e.target.id === 'bq-ref-clear') {
+      const inp = $('bq-ref-image');
+      const prev = $('bq-ref-preview');
+      if (inp) inp.value = '';
+      if (prev) prev.hidden = true;
+      return;
+    }
+    if (e.target.id === 'bq-done-btn') {
+      closeInfoModal();
+    }
+  });
+
   els.infoModalContent.addEventListener('submit', async (e) => {
     if (e.target.id === 'bulk-quote-form') {
       e.preventDefault();
       const s = DATA.settings || {};
       const brandName = s.brandName || 'Halftoned.in';
-      const channel = e.submitter?.dataset?.bqChannel || 'whatsapp';
       const name = ($('bq-name')?.value || '').trim();
+      const phone = ($('bq-phone')?.value || '').trim();
+      const email = ($('bq-email')?.value || '').trim();
       const org = ($('bq-org')?.value || '').trim();
       const qty = ($('bq-qty')?.value || '').trim();
-      const phone = ($('bq-phone')?.value || '').trim();
+      const productId = ($('bq-product')?.value || '').trim();
+      const customProduct = ($('bq-custom-product')?.value || '').trim();
       const notes = ($('bq-notes')?.value || '').trim();
-      const lines = [
-        `Bulk / Corporate / Party Quote Request — ${brandName}`,
-        `Name: ${name}`,
-        org ? `Company / Event: ${org}` : '',
-        `Quantity: ${qty}`,
-        phone ? `Contact: ${phone}` : '',
-        notes ? `Details: ${notes}` : '',
-      ].filter(Boolean);
-      if (channel === 'email' && s.email) {
-        const subject = encodeURIComponent(`Bulk Order Quote Request (${qty || 'Custom'}) — ${name || brandName}`);
-        const body = encodeURIComponent(lines.join('\n'));
-        window.location.href = `mailto:${s.email}?subject=${subject}&body=${body}`;
-      } else {
-        window.open(whatsappUrl(lines.join('\n')), '_blank', 'noopener,noreferrer');
+      const fileInp = $('bq-ref-image');
+      const refFile = fileInp && fileInp.files && fileInp.files[0];
+      const submitBtn = $('bq-submit-btn');
+      const statusEl = $('bq-status-msg');
+
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (phoneDigits.length < 8) {
+        if (statusEl) {
+          statusEl.hidden = false;
+          statusEl.className = 'bulk-quote-status is-error';
+          statusEl.textContent = 'Please enter a valid contact phone number (at least 8 digits).';
+        }
+        return;
       }
-      closeInfoModal();
+
+      const fd = new FormData();
+      fd.append('name', name);
+      fd.append('phone', phone);
+      if (email) fd.append('email', email);
+      if (org) fd.append('org', org);
+      fd.append('qty', qty);
+      fd.append('productId', productId);
+      if (customProduct) fd.append('customProduct', customProduct);
+      if (notes) fd.append('notes', notes);
+      if (refFile) fd.append('image', refFile);
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending Quote…';
+      }
+      if (statusEl) {
+        statusEl.hidden = true;
+      }
+
+      try {
+        const res = await fetch('/api/quote', { method: 'POST', body: fd });
+        const out = await res.json().catch(() => null);
+        if (!res.ok || !out?.ok) throw new Error(out?.error || `Submission failed (HTTP ${res.status}).`);
+        const selOpt = $('bq-product')?.selectedOptions?.[0]?.textContent || productId;
+        const waMsg = [
+          `Bulk Quote Request — ${brandName}`,
+          `Name: ${name}`,
+          `Phone: ${phone}`,
+          `Qty: ${qty}`,
+          `Product: ${productId === 'custom' ? customProduct : selOpt}`,
+        ].join('\n');
+        els.infoModalContent.innerHTML = `
+          <div class="bulk-quote-status is-success" style="margin-bottom:16px">
+            <strong>Quote Request Sent!</strong>
+            <p style="margin:6px 0 0">${esc(out.message || 'Your quote request has been emailed to hello@halftoned.in.')}</p>
+          </div>
+          <div class="bulk-quote-actions">
+            <a href="${esc(whatsappUrl(waMsg))}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Also Ping on WhatsApp ↗</a>
+            <button type="button" class="btn btn-primary" id="bq-done-btn">Done</button>
+          </div>`;
+        showToast('Quote sent to hello@halftoned.in!');
+      } catch (err) {
+        if (statusEl) {
+          statusEl.hidden = false;
+          statusEl.className = 'bulk-quote-status is-error';
+          statusEl.textContent = err.message || 'Could not send quote request. Please try WhatsApp.';
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Quote Request →';
+        }
+      }
       return;
     }
     if (e.target.id !== 'track-order-form') return;
@@ -3257,14 +3623,41 @@
       if (isSearchOpen()) {
         closeSearch();
         $('search-toggle-btn').focus({ preventScroll: true });
-      } else if (els.infoModal.classList.contains('is-open')) closeInfoModal();
+      } else if (els.packedModal && els.packedModal.classList.contains('is-open')) closePackedModal();
+      else if (els.infoModal.classList.contains('is-open')) closeInfoModal();
       else if (els.cartOverlay.classList.contains('is-open')) closeCart();
       else if (els.modalBackdrop.classList.contains('is-open')) closeProductModal();
+    } else if (els.packedModal && els.packedModal.classList.contains('is-open')) {
+      if (e.key === 'ArrowLeft') goToPackedSlide(state.packedIdx - 1);
+      if (e.key === 'ArrowRight') goToPackedSlide(state.packedIdx + 1);
     } else if (els.modalBackdrop.classList.contains('is-open')) {
       if (e.key === 'ArrowLeft') goToSlide(state.carouselIdx - 1);
       if (e.key === 'ArrowRight') goToSlide(state.carouselIdx + 1);
     }
   });
+
+  if (els.packedViewport) {
+    let pStartX = 0;
+    let pDeltaX = 0;
+    let pDragging = false;
+    els.packedViewport.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      pDragging = true;
+      pStartX = e.clientX;
+      pDeltaX = 0;
+    });
+    els.packedViewport.addEventListener('pointermove', (e) => {
+      if (pDragging) pDeltaX = e.clientX - pStartX;
+    });
+    const endPackedDrag = () => {
+      if (!pDragging) return;
+      pDragging = false;
+      if (Math.abs(pDeltaX) > 40) goToPackedSlide(state.packedIdx + (pDeltaX < 0 ? 1 : -1));
+      pDeltaX = 0;
+    };
+    els.packedViewport.addEventListener('pointerup', endPackedDrag);
+    els.packedViewport.addEventListener('pointercancel', endPackedDrag);
+  }
 
   /* ------------------------------------------------------------------------
      Live sync from Editor (storage events & postMessage)
@@ -3274,6 +3667,10 @@
     renderAnnouncement();
     renderHeader();
     renderFooter();
+    const explainerFab = $('explainer-fab-wrap');
+    if (explainerFab) explainerFab.hidden = DATA.settings.showExplainer === false;
+    const arrowDownBtn = $('explainer-arrow-down');
+    if (arrowDownBtn) arrowDownBtn.hidden = DATA.settings.showHowItsPacked === false;
     const allowed = getAllowedModes();
     setMode(allowed.includes(state.mode) ? state.mode : allowed[0], { animate: false });
     renderMaintenance();

@@ -306,6 +306,7 @@
       showCompareAtPrice: p?.showCompareAtPrice === true,
       offerTag: String(p?.offerTag || ''),
       showOfferTag: p?.showOfferTag === true,
+      soldOut: false,
       costPrice: Math.max(0, Number(p?.costPrice || 0)),
       sku: String(p?.sku || ''),
       badge: String(p?.badge || ''),
@@ -331,6 +332,7 @@
     if (v.badge === undefined) v.badge = String(p.badge || '');
     if (v.offerTag === undefined) v.offerTag = String(p.offerTag || '');
     if (v.showOfferTag === undefined) v.showOfferTag = p.showOfferTag === true;
+    if (v.soldOut === undefined) v.soldOut = false;
     if (v.showCompareAtPrice === undefined) v.showCompareAtPrice = p.showCompareAtPrice === true;
     if (v.shortDesc === undefined) v.shortDesc = String(p.shortDesc || '');
     if (v.description === undefined) v.description = String(p.description || '');
@@ -364,6 +366,24 @@
       if (activeVar) return ensureVariantFullFields(p, activeVar);
     }
     return p;
+  }
+
+  function isProductSoldOut(p) {
+    if (!p) return false;
+    if (p.soldOut === true) return true;
+    if (isVariantModeProduct(p)) {
+      const vars = Array.isArray(p.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
+      if (vars.length > 0 && vars.every((v) => v.soldOut === true)) return true;
+    }
+    return false;
+  }
+
+  function renderProductListNameHtml(p) {
+    return `${esc(p.name)}${isProductSoldOut(p) ? ' <span class="adm-badge is-danger ed-soldout-mini">Sold Out</span>' : ''}`;
+  }
+
+  function renderVariantTabInnerHtml(v, idx) {
+    return `<span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${idx + 1}`)}${v.soldOut ? ' · Sold Out' : ''}</span> <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>`;
   }
 
   function getProductDisplayPrice(p) {
@@ -430,6 +450,7 @@
       showCompareAtPrice: false,
       offerTag: '',
       showOfferTag: false,
+      soldOut: false,
       bulkDiscount: { enabled: true, minQty: 10, discountPercent: 50, label: '' },
       costPrice: 0,
       badge: mode === 'tech-crafted' ? 'Full-colour print' : 'Hand screen-printed',
@@ -591,6 +612,13 @@
               <span>Show Offer Tag badge</span>
             </label>
           </div>
+          ${isVar ? `
+            <div class="ed-field is-full">
+              <label class="ed-checkbox-row ed-soldout-toggle">
+                <input type="checkbox" ${fieldAttr('soldOut')} ${model.soldOut ? 'checked' : ''} />
+                <span>Sold Out (mark this variant out of stock &amp; disable ordering)</span>
+              </label>
+            </div>` : ''}
           <div class="ed-field is-full">
             <label>Short Description (Product Card)</label>
             <textarea class="ed-textarea" ${fieldAttr('shortDesc')}>${esc(model.shortDesc || '')}</textarea>
@@ -799,7 +827,7 @@
           <button type="button" class="ed-product-item${active ? ' is-selected' : ''}" data-select-product="${esc(p.id)}">
             ${thumb ? `<img class="ed-product-thumb" src="${esc(thumb)}" alt="" />` : '<div class="ed-product-thumb"></div>'}
             <div style="min-width:0">
-              <div class="ed-product-item-name">${esc(p.name)}</div>
+              <div class="ed-product-item-name">${renderProductListNameHtml(p)}</div>
               <div class="ed-product-item-meta">
                 <span>${esc(catLabel)} · ${p.mode === 'tech-crafted' ? 'Tech' : 'Hand'} · ${pIsVar ? `${vCount} variants` : 'Standalone'}</span>
                 <span class="ed-product-item-price">₹${Number(getProductDisplayPrice(p)).toLocaleString('en-IN')}</span>
@@ -853,9 +881,8 @@
       } else {
         const activeVar = ensureVariantFullFields(selected, selected.variants[selectedVariantEditIdx]);
         const tabsHtml = selected.variants.map((v, i) => `
-          <button type="button" class="ed-var-tab-btn${i === selectedVariantEditIdx ? ' is-active' : ''}" data-select-variant-tab="${i}">
-            <span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${i + 1}`)}</span>
-            <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>
+          <button type="button" class="ed-var-tab-btn${i === selectedVariantEditIdx ? ' is-active' : ''}${v.soldOut ? ' is-soldout' : ''}" data-select-variant-tab="${i}">
+            ${renderVariantTabInnerHtml(v, i)}
           </button>`).join('');
 
         modeBodyHtml = `
@@ -919,10 +946,14 @@
                 ${catEntries.map(([k, c]) => `<option value="${esc(k)}"${selected.category === k ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}
               </select>
             </div>
-            <div class="ed-field" style="display:flex;align-items:flex-end;padding-bottom:6px">
+            <div class="ed-field" style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-bottom:6px">
               <label class="ed-checkbox-row">
                 <input type="checkbox" data-prod-field="featured" ${selected.featured ? 'checked' : ''} />
                 <span>Pin on Home page</span>
+              </label>
+              <label class="ed-checkbox-row ed-soldout-toggle">
+                <input type="checkbox" data-prod-field="soldOut" ${selected.soldOut ? 'checked' : ''} />
+                <span>Sold Out tag</span>
               </label>
             </div>
             <div class="ed-field is-full">
@@ -1612,8 +1643,25 @@
   }
 
   /* ---------------- 5. Home & Story Tab ---------------- */
+  function ensurePackedGuide() {
+    if (!data.packedGuide || typeof data.packedGuide !== 'object') {
+      data.packedGuide = {
+        kicker: 'Studio Packaging · Safe Dispatch',
+        title: 'How It’s Packed',
+        description: 'Every Halftoned.in order is wrapped by hand in Choolaimedu so crisp edges, 350–600 GSM boards, and archival prints arrive spotless.',
+        slides: [],
+      };
+    }
+    if (!Array.isArray(data.packedGuide.slides)) {
+      data.packedGuide.slides = [];
+    }
+    return data.packedGuide;
+  }
+
   function renderHomeTab() {
     const hs = data.homeSections || {};
+    const pg = ensurePackedGuide();
+    const packedSlides = pg.slides;
     const homeRevCount = data.products.reduce(
       (sum, p) => sum + (p.reviews || []).filter((r) => r.featuredOnHome).length,
       0,
@@ -1637,6 +1685,68 @@
             <input type="checkbox" data-setting-field="showExplainer" ${data.settings.showExplainer !== false ? 'checked' : ''} />
             <span>Show floating button</span>
           </label>
+        </div>
+      </div>
+
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h2 class="ed-card-title">“How It’s Packed” Carousel Modal (${packedSlides.length} slides)</h2>
+            <p class="ed-help" style="margin:2px 0 0">Opened via the left ↓ arrow on the floating button and the “How It’s Packed” footer link.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <label class="ed-checkbox-row">
+              <input type="checkbox" data-setting-field="showHowItsPacked" ${data.settings.showHowItsPacked !== false ? 'checked' : ''} />
+              <span>Enable in Floating Bar &amp; Footer</span>
+            </label>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-packed-slide">+ Add Slide</button>
+          </div>
+        </div>
+        <div class="ed-form-grid" style="margin-bottom:14px">
+          <div class="ed-field">
+            <label>Modal Kicker</label>
+            <input class="ed-input" data-packed-field="kicker" value="${esc(pg.kicker || '')}" placeholder="Studio Packaging · Safe Dispatch" />
+          </div>
+          <div class="ed-field">
+            <label>Modal Title</label>
+            <input class="ed-input" data-packed-field="title" value="${esc(pg.title || '')}" placeholder="How It’s Packed" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Intro Description</label>
+            <textarea class="ed-textarea" data-packed-field="description" placeholder="Describe how orders are wrapped &amp; dispatched...">${esc(pg.description || '')}</textarea>
+          </div>
+        </div>
+        <div class="ed-repeat-list">
+          ${packedSlides.map((slide, i) => `
+            <div class="ed-image-row" data-packed-idx="${i}">
+              ${renderImageThumbnailHtml(slide, 240)}
+              <div class="ed-image-fields">
+                <div class="ed-field is-full">
+                  <label>Slide Photo URL / Unsplash ID / Upload</label>
+                  <div class="ed-url-upload-wrap">
+                    <input class="ed-input" data-packed-slide="id" value="${esc(slide.id || '')}" placeholder="photo-... or https://..." />
+                    <label class="ed-upload-label">
+                      Upload
+                      <input type="file" accept="image/*" data-packed-upload="${i}" hidden />
+                    </label>
+                  </div>
+                </div>
+                <div class="ed-field">
+                  <label>Step Caption</label>
+                  <input class="ed-input" data-packed-slide="caption" value="${esc(slide.caption || '')}" placeholder="01 · Rigid kraft board backing" />
+                </div>
+                <div class="ed-field">
+                  <label>Alt Text</label>
+                  <input class="ed-input" data-packed-slide="alt" value="${esc(slide.alt || '')}" placeholder="Describe packaging photo" />
+                </div>
+              </div>
+              <div class="ed-row-actions">
+                <button type="button" class="ed-btn-mini" data-packed-move="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button type="button" class="ed-btn-mini" data-packed-move="1" ${i === packedSlides.length - 1 ? 'disabled' : ''}>↓</button>
+                <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-packed-del>✕</button>
+              </div>
+            </div>
+          `).join('') || '<div class="ed-empty">No packaging slides yet — storefront uses default slides until you add custom slides here.</div>'}
         </div>
       </div>
 
@@ -2327,7 +2437,7 @@
       const field = target.dataset.prodField;
       if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
         p[field] = Math.max(0, Number(target.value || 0));
-      } else if (field === 'featured' || field === 'showCompareAtPrice' || field === 'showOfferTag') {
+      } else if (field === 'featured' || field === 'showCompareAtPrice' || field === 'showOfferTag' || field === 'soldOut') {
         p[field] = target.checked;
       } else if (field === 'id') {
         const nextId = target.value.trim();
@@ -2350,11 +2460,11 @@
       } else {
         p[field] = target.value;
       }
-      if (field === 'name') {
+      if (field === 'name' || field === 'soldOut') {
         const h = $('ed-prod-heading');
-        if (h) h.textContent = p.name || 'Untitled Product';
+        if (h && field === 'name') h.textContent = p.name || 'Untitled Product';
         const listBtn = els.main.querySelector(`[data-select-product="${CSS.escape(p.id)}"] .ed-product-item-name`);
-        if (listBtn) listBtn.textContent = p.name || 'Untitled Product';
+        if (listBtn) listBtn.innerHTML = renderProductListNameHtml(p);
       }
       markDirty();
       return;
@@ -2405,7 +2515,7 @@
       const v = p.variants[varIdx];
       if (!v) return;
       const field = target.dataset.variantField;
-      if (field === 'showCompareAtPrice' || field === 'showOfferTag') {
+      if (field === 'showCompareAtPrice' || field === 'showOfferTag' || field === 'soldOut') {
         v[field] = target.checked;
       } else if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
         if ((field === 'costPrice' || field === 'compareAtPrice') && target.value.trim() === '') delete v[field];
@@ -2413,13 +2523,18 @@
       } else {
         v[field] = target.value;
       }
-      if (field === 'label' || field === 'price') {
+      if (field === 'label' || field === 'price' || field === 'soldOut') {
         const tabBtn = els.main.querySelector(`.ed-var-tab-btn[data-select-variant-tab="${varIdx}"]`);
         if (tabBtn) {
-          tabBtn.innerHTML = `<span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${varIdx + 1}`)}</span> <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>`;
+          tabBtn.classList.toggle('is-soldout', v.soldOut === true);
+          tabBtn.innerHTML = renderVariantTabInnerHtml(v, varIdx);
         }
         const shellTitle = row.querySelector('.ed-card-title');
         if (shellTitle && field === 'label') shellTitle.textContent = v.label || 'Untitled Variant';
+        if (field === 'soldOut') {
+          const listBtn = els.main.querySelector(`[data-select-product="${CSS.escape(p.id)}"] .ed-product-item-name`);
+          if (listBtn) listBtn.innerHTML = renderProductListNameHtml(p);
+        }
       }
       syncProductPriceFromVariants(p);
       markDirty();
@@ -2590,6 +2705,29 @@
       const row = target.closest('[data-story-tag-idx]');
       if (!row) return;
       data.homeSections.storyTags[Number(row.dataset.storyTagIdx)] = target.value;
+      markDirty();
+      return;
+    }
+
+    // How It's Packed modal copy & slides
+    if (target.dataset.packedField) {
+      const pg = ensurePackedGuide();
+      pg[target.dataset.packedField] = target.value;
+      markDirty();
+      return;
+    }
+
+    if (target.dataset.packedSlide) {
+      const row = target.closest('[data-packed-idx]');
+      if (!row) return;
+      const slide = ensurePackedGuide().slides[Number(row.dataset.packedIdx)];
+      if (!slide) return;
+      slide[target.dataset.packedSlide] = target.value;
+      if (target.dataset.packedSlide === 'id') {
+        const prev = row.querySelector('.ed-image-preview');
+        const nextSrc = resolveImage(slide, 240);
+        if (prev && prev.tagName === 'IMG') prev.src = nextSrc;
+      }
       markDirty();
       return;
     }
@@ -2876,6 +3014,23 @@
         markDirty();
         renderHomeTab();
         showToast('Story image uploaded!');
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    // How It's Packed slide image upload
+    if (target.dataset.packedUpload !== undefined && target.files && target.files[0]) {
+      const pg = ensurePackedGuide();
+      const idx = Number(target.dataset.packedUpload);
+      if (!pg.slides[idx]) return;
+      try {
+        const dataUrl = await uploadImage(target.files[0]);
+        pg.slides[idx].id = dataUrl;
+        markDirty();
+        renderHomeTab();
+        showToast('Packaging slide uploaded!');
       } catch (err) {
         showToast(err.message);
       }
@@ -3480,6 +3635,42 @@
           data.categories = reordered;
           markDirty();
           renderCategoriesTab();
+        }
+        return;
+      }
+    }
+
+    // How It's Packed slides add / move / delete
+    if (target.id === 'btn-add-packed-slide') {
+      const pg = ensurePackedGuide();
+      const n = pg.slides.length + 1;
+      pg.slides.push({
+        id: 'photo-1503694978374-8a2fa686963a',
+        alt: `Studio packaging step ${n}`,
+        caption: `${String(n).padStart(2, '0')} · Hand-wrapped dispatch layer`,
+      });
+      markDirty();
+      renderHomeTab();
+      return;
+    }
+
+    const packedRow = target.closest('[data-packed-idx]');
+    if (packedRow) {
+      const pg = ensurePackedGuide();
+      const idx = Number(packedRow.dataset.packedIdx);
+      if (target.closest('[data-packed-del]')) {
+        pg.slides.splice(idx, 1);
+        markDirty();
+        renderHomeTab();
+        return;
+      }
+      const movePacked = target.closest('[data-packed-move]');
+      if (movePacked) {
+        const next = idx + Number(movePacked.dataset.packedMove);
+        if (next >= 0 && next < pg.slides.length) {
+          [pg.slides[idx], pg.slides[next]] = [pg.slides[next], pg.slides[idx]];
+          markDirty();
+          renderHomeTab();
         }
         return;
       }

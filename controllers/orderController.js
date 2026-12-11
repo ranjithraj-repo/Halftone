@@ -42,6 +42,15 @@ function resolveProductVariant(prod, requestedVariant) {
   return { ok: true, variant: fallback };
 }
 
+function isProductOrVariantSoldOut(prod, variant = null) {
+  if (!prod) return false;
+  if (prod.soldOut === true) return true;
+  if (variant && variant.soldOut === true) return true;
+  const variants = getValidVariants(prod);
+  if (variants.length > 0 && variants.every((v) => v.soldOut === true)) return true;
+  return false;
+}
+
 function resolveShipDims(prod, defaults, variant = null) {
   const varShip = variant?.shipping && typeof variant.shipping === 'object' ? variant.shipping : null;
   const prodShip = prod?.shipping && typeof prod.shipping === 'object' ? prod.shipping : {};
@@ -100,6 +109,11 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
       return { ok: false, status: 400, error: variantRes.error };
     }
     const selectedVar = variantRes.variant;
+    if (isProductOrVariantSoldOut(prod, selectedVar)) {
+      const soldName = (selectedVar && selectedVar.name && selectedVar.name.trim()) || prod.name || prod.id;
+      const optNote = selectedVar ? ` (${selectedVar.label})` : '';
+      return { ok: false, status: 400, error: `"${soldName}${optNote}" is currently sold out and cannot be ordered.` };
+    }
     const baseUnitPrice = Math.round(Number(selectedVar ? selectedVar.price : prod.price) || 0);
     if (baseUnitPrice <= 0) {
       return { ok: false, status: 400, error: `Invalid price for ${prod.name || prod.id}` };
@@ -188,6 +202,9 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     const chosenVar = rule.variant
       ? variants.find((v) => String(v.label).trim().toLowerCase() === String(rule.variant).trim().toLowerCase())
       : (variants.find((v) => v.isDefault) || variants[0] || null);
+    if (isProductOrVariantSoldOut(prod, chosenVar)) {
+      return { ok: false, status: 400, error: `"${prod.name || prod.id}" is currently sold out.` };
+    }
     const regularPrice = Math.round(Number(chosenVar ? chosenVar.price : prod.price || 0));
     const rewardType = rule.rewardType === 'discounted' ? 'discounted' : 'free';
     const rawOffer = Math.max(0, Math.round(Number(rule.offerPrice) || 0));

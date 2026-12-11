@@ -307,3 +307,75 @@ export async function sendNewsletterCampaign({ subject, body, recipients, storeD
 
   return { smtpConfigured: true, sentCount, failedCount, errors };
 }
+
+export async function sendQuoteRequestEmail(quote, storeData) {
+  const { brand, from } = resolveMailEndpoints(storeData);
+  const to = 'hello@halftoned.in';
+  const tx = getTransporter();
+  const at = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  if (!tx) {
+    return { at, configured: false, status: 'not_configured', to, error: 'SMTP is not configured on the server.' };
+  }
+
+  const productSummary = quote.productType === 'custom'
+    ? `Custom Product: ${quote.customProduct || 'Custom specification'}`
+    : `${quote.productName || quote.productId || 'Catalog Product'}${quote.customProduct ? ` (Customisation: ${quote.customProduct})` : ''}`;
+
+  const textLines = [
+    `New Bulk / Custom Quote Request — ${brand}`,
+    '',
+    `Name: ${quote.name}`,
+    `Phone / WhatsApp: ${quote.phone}`,
+    quote.email ? `Email: ${quote.email}` : '',
+    quote.org ? `Company / Event: ${quote.org}` : '',
+    `Quantity Needed: ${quote.qty}`,
+    `Product Selection: ${productSummary}`,
+    quote.notes ? `Notes: ${quote.notes}` : '',
+    quote.attachment ? `Reference Image: Attached (${quote.attachment.filename})` : 'Reference Image: None',
+    `Submitted At: ${at}`,
+  ].filter(Boolean);
+
+  const html = `
+    <div style="font-family:Arial,Helvetica,sans-serif;color:#111111;background:#f7f5f0;padding:24px 12px">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e4dfd5;padding:24px">
+        <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#6b6860">${escHtml(brand)} · QUOTE REQUEST</p>
+        <h1 style="margin:0 0 14px;font-size:22px;font-weight:700">New Quote Enquiry from ${escHtml(quote.name)}</h1>
+        <table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:16px">
+          <tr><td style="padding:7px 8px;border-bottom:1px solid #ece9e2;color:#6b6860;width:155px">Contact Name</td><td style="padding:7px 8px;border-bottom:1px solid #ece9e2"><strong>${escHtml(quote.name)}</strong></td></tr>
+          <tr><td style="padding:7px 8px;border-bottom:1px solid #ece9e2;color:#6b6860">Phone / WhatsApp</td><td style="padding:7px 8px;border-bottom:1px solid #ece9e2"><strong>${escHtml(quote.phone)}</strong></td></tr>
+          ${quote.email ? `<tr><td style="padding:7px 8px;border-bottom:1px solid #ece9e2;color:#6b6860">Email</td><td style="padding:7px 8px;border-bottom:1px solid #ece9e2">${escHtml(quote.email)}</td></tr>` : ''}
+          ${quote.org ? `<tr><td style="padding:7px 8px;border-bottom:1px solid #ece9e2;color:#6b6860">Company / Event</td><td style="padding:7px 8px;border-bottom:1px solid #ece9e2">${escHtml(quote.org)}</td></tr>` : ''}
+          <tr><td style="padding:7px 8px;border-bottom:1px solid #ece9e2;color:#6b6860">Quantity Needed</td><td style="padding:7px 8px;border-bottom:1px solid #ece9e2"><strong>${escHtml(quote.qty)}</strong></td></tr>
+          <tr><td style="padding:7px 8px;border-bottom:1px solid #ece9e2;color:#6b6860">Selected Product</td><td style="padding:7px 8px;border-bottom:1px solid #ece9e2"><strong>${escHtml(productSummary)}</strong></td></tr>
+        </table>
+        ${quote.notes ? `<div style="background:#f7f5f0;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:1.55"><strong>Notes / Details:</strong><br/>${escHtml(quote.notes).replace(/\n/g, '<br/>')}</div>` : ''}
+        ${quote.attachment ? `<div style="margin-top:14px"><p style="margin:0 0 8px;font-size:12px;color:#6b6860">Reference Image Attached:</p><img src="cid:quote-ref-image" alt="Quote reference" style="max-width:100%;max-height:320px;border:1px solid #e4dfd5" /></div>` : ''}
+      </div>
+    </div>`;
+
+  const attachments = quote.attachment
+    ? [{
+        filename: quote.attachment.filename,
+        content: quote.attachment.buffer,
+        contentType: quote.attachment.mimeType,
+        cid: 'quote-ref-image',
+      }]
+    : [];
+
+  try {
+    const info = await tx.sendMail({
+      from,
+      to,
+      replyTo: quote.email || undefined,
+      subject: `[${brand}] Bulk Quote Request (${quote.qty}) — ${quote.name} (${quote.phone})`,
+      text: textLines.join('\r\n'),
+      html,
+      attachments,
+    });
+    return { at, configured: true, status: 'sent', to, id: info?.messageId || '' };
+  } catch (err) {
+    console.error('[mailer] quote email failed:', err.message);
+    return { at, configured: true, status: 'failed', to, error: err.message };
+  }
+}
