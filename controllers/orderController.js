@@ -54,7 +54,7 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
 
   const catalog = new Map(storeData.products.filter((p) => p?.id).map((p) => [String(p.id), p]));
   const d = config.shiprocket.defaults;
-ile  const rules = Array.isArray(storeData.cartSuggestions) && storeData.cartSuggestions.length
+  const rules = Array.isArray(storeData.cartSuggestions) && storeData.cartSuggestions.length
     ? storeData.cartSuggestions
     : (storeData.freeGift?.enabled && storeData.freeGift?.productId
       ? [{
