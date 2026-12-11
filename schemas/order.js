@@ -15,6 +15,8 @@ const itemSchema = z.object(
     texture: z.string().trim().max(120).optional().default('Standard Stock'),
     variant: z.string().trim().max(120).optional().default(''),
     isFreeGift: z.boolean().optional().default(false),
+    isCartOffer: z.boolean().optional().default(false),
+    offerRuleId: z.string().trim().max(120).optional().default(''),
   },
   MSG_BAD_ITEM,
 );

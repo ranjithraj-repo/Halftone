@@ -54,63 +54,40 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
 
   const catalog = new Map(storeData.products.filter((p) => p?.id).map((p) => [String(p.id), p]));
   const d = config.shiprocket.defaults;
-  const fg = storeData.freeGift || {};
-  const fgEnabled = fg.enabled === true;
-  const fgProdId = String(fg.productId || '').trim();
-  const fgMinOrder = Math.max(0, Math.round(Number(fg.minOrder) || 0));
+  const rules = Array.isArray(storeData.cartSuggestions) && storeData.cartSuggestions.length
+    ? storeData.cartSuggestions
+    : (storeData.freeGift?.enabled && storeData.freeGift?.productId
+      ? [{
+        id: 'legacy-free-gift',
+        active: true,
+        productId: storeData.freeGift.productId,
+        variant: '',
+        matchMode: 'all',
+        triggerProductIds: [],
+        minOrder: storeData.freeGift.minOrder ?? 500,
+        rewardType: 'free',
+        offerPrice: 0,
+      }]
+      : []);
+
+  const regularRaw = rawItems.filter((i) => !i.isCartOffer && !i.isFreeGift);
+  const offerRaw = rawItems.filter((i) => i.isCartOffer || i.isFreeGift);
 
   const items = [];
+  const paidProductIds = new Set();
+  let paidSubtotal = 0;
   let subtotal = 0;
   let totalCost = 0;
   let totalWeight = 0;
   let maxLength = 0;
   let maxBreadth = 0;
   let totalHeight = 0;
-  let giftCount = 0;
 
-  for (const item of rawItems) {
+  for (const item of regularRaw) {
     const prod = catalog.get(item.productId);
     if (!prod) {
       return { ok: false, status: 400, error: 'Invalid product or quantity in cart. Please refresh and try again.' };
     }
-
-    const { w, l, b, h } = resolveShipDims(prod, d);
-    const modeKey = String(prod.mode || '');
-    const modeLabel = String(storeData.modes?.[modeKey]?.label || modeKey);
-
-    if (item.isFreeGift) {
-      if (!fgEnabled || !fgProdId || String(prod.id) !== fgProdId) {
-        return { ok: false, status: 400, error: 'This promotional free gift is not currently active.' };
-      }
-      if (giftCount > 0 || item.quantity !== 1) {
-        return { ok: false, status: 400, error: 'Only one free promotional gift may be included per order.' };
-      }
-      giftCount += 1;
-      const unitCost = Math.max(0, Math.round(Number(prod.costPrice) || 0));
-      totalCost += unitCost;
-      totalWeight += w;
-      maxLength = Math.max(maxLength, l);
-      maxBreadth = Math.max(maxBreadth, b);
-      totalHeight += h;
-      items.push({
-        productId: String(prod.id),
-        sku: String(prod.sku || ''),
-        name: String(prod.name || ''),
-        modeLabel,
-        variantLabel: 'Free Gift',
-        variant: fgMinOrder > 0 ? `Free with ₹${fgMinOrder.toLocaleString('en-IN')}+ order` : 'Promotional Free Gift',
-        color: 'Standard',
-        texture: 'Standard Stock',
-        quantity: 1,
-        price: 0,
-        costPrice: unitCost,
-        lineTotal: 0,
-        isFreeGift: true,
-        weightKg: round(w, 3),
-      });
-      continue;
-    }
-
     const variantRes = resolveProductVariant(prod, item.variant);
     if (!variantRes.ok) {
       return { ok: false, status: 400, error: variantRes.error };
@@ -124,14 +101,19 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     const lineTotal = unitPrice * qty;
     const rawCost = selectedVar && selectedVar.costPrice !== undefined ? selectedVar.costPrice : prod.costPrice;
     const unitCost = Math.max(0, Math.round(Number(rawCost) || 0));
+    paidSubtotal += lineTotal;
     subtotal += lineTotal;
     totalCost += unitCost * qty;
+    paidProductIds.add(String(prod.id));
 
+    const { w, l, b, h } = resolveShipDims(prod, d);
     totalWeight += w * qty;
     maxLength = Math.max(maxLength, l);
     maxBreadth = Math.max(maxBreadth, b);
     totalHeight += h * qty;
 
+    const modeKey = String(prod.mode || '');
+    const modeLabel = String(storeData.modes?.[modeKey]?.label || modeKey);
     const variantText = selectedVar ? String(selectedVar.label).trim() : '';
     items.push({
       productId: String(prod.id),
@@ -150,12 +132,82 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     });
   }
 
-  if (giftCount > 0 && subtotal < fgMinOrder) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Free gift requires a minimum merchandise order of ₹${fgMinOrder.toLocaleString('en-IN')}.`,
-    };
+  const seenRules = new Set();
+  for (const item of offerRaw) {
+    const prod = catalog.get(item.productId);
+    if (!prod) {
+      return { ok: false, status: 400, error: 'Invalid cart suggestion product. Please refresh and try again.' };
+    }
+    const rule = rules.find((r) => String(r.id) === String(item.offerRuleId || ''))
+      || (item.isFreeGift ? rules.find((r) => r.active !== false && r.productId === item.productId) : null);
+    if (!rule || rule.active === false || String(rule.productId) !== String(prod.id)) {
+      return { ok: false, status: 400, error: 'This cart suggestion offer is not currently active.' };
+    }
+    const ruleKey = String(rule.id);
+    if (seenRules.has(ruleKey) || item.quantity !== 1) {
+      return { ok: false, status: 400, error: 'Each promotional suggestion may only be claimed once per order.' };
+    }
+    seenRules.add(ruleKey);
+
+    const minOrder = Math.max(0, Math.round(Number(rule.minOrder) || 0));
+    const matchMode = rule.matchMode === 'selected' ? 'selected' : 'all';
+    const triggers = Array.isArray(rule.triggerProductIds) ? rule.triggerProductIds.filter(Boolean) : [];
+    const matchesTrigger = matchMode === 'selected' ? triggers.some((id) => paidProductIds.has(id)) : paidProductIds.size > 0;
+    if (!matchesTrigger) {
+      return { ok: false, status: 400, error: `Selected trigger items are required in cart for ${prod.name}.` };
+    }
+    if (paidSubtotal < minOrder) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Offer for ${prod.name} requires a minimum order of ₹${minOrder.toLocaleString('en-IN')}.`,
+      };
+    }
+
+    const variants = Array.isArray(prod.variants) ? prod.variants.filter((v) => v && String(v.label || '').trim()) : [];
+    const chosenVar = rule.variant
+      ? variants.find((v) => String(v.label).trim().toLowerCase() === String(rule.variant).trim().toLowerCase())
+      : (variants.find((v) => v.isDefault) || variants[0] || null);
+    const regularPrice = Math.round(Number(chosenVar ? chosenVar.price : prod.price || 0));
+    const rewardType = rule.rewardType === 'discounted' ? 'discounted' : 'free';
+    const rawOffer = Math.max(0, Math.round(Number(rule.offerPrice) || 0));
+    const unitPrice = rewardType === 'free'
+      ? 0
+      : (regularPrice > 0 ? Math.max(1, Math.min(regularPrice, rawOffer || 1)) : Math.max(1, rawOffer || 1));
+    const rawCost = chosenVar && chosenVar.costPrice !== undefined ? chosenVar.costPrice : prod.costPrice;
+    const unitCost = Math.max(0, Math.round(Number(rawCost) || 0));
+
+    subtotal += unitPrice;
+    totalCost += unitCost;
+    const { w, l, b, h } = resolveShipDims(prod, d);
+    totalWeight += w;
+    maxLength = Math.max(maxLength, l);
+    maxBreadth = Math.max(maxBreadth, b);
+    totalHeight += h;
+
+    const modeKey = String(prod.mode || '');
+    const modeLabel = String(storeData.modes?.[modeKey]?.label || modeKey);
+    const isFree = rewardType === 'free';
+    items.push({
+      productId: String(prod.id),
+      sku: String((chosenVar && chosenVar.sku) || prod.sku || ''),
+      name: String(prod.name || ''),
+      modeLabel,
+      variantLabel: isFree ? 'Free Gift' : 'Cart Offer',
+      variant: chosenVar
+        ? `${chosenVar.label} · ${isFree ? `Free ₹${minOrder}+` : `Offer ₹${unitPrice}`}`
+        : (isFree ? `Free with ₹${minOrder.toLocaleString('en-IN')}+ order` : `Special cart rate ₹${unitPrice.toLocaleString('en-IN')}`),
+      color: 'Standard',
+      texture: 'Standard Stock',
+      quantity: 1,
+      price: unitPrice,
+      costPrice: unitCost,
+      lineTotal: unitPrice,
+      isFreeGift: isFree,
+      isCartOffer: true,
+      offerRuleId: ruleKey,
+      weightKg: round(w, 3),
+    });
   }
 
   const pkg = {

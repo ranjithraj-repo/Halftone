@@ -82,12 +82,23 @@ body {
 /* Spec Rate Variants editor row */
 .ed-variant-row {
   display: grid;
-  grid-template-columns: auto minmax(120px, 1.5fr) 92px 92px 105px auto;
+  grid-template-columns: auto minmax(110px, 1.4fr) 88px 88px 88px 98px auto;
   gap: 8px;
   align-items: end;
   padding: 10px;
   border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
   background: #FFFFFF;
+}
+
+.ed-trigger-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  background: #FFFFFF;
+  max-height: 210px;
+  overflow-y: auto;
 }
 
 .ed-variant-default {

@@ -70,13 +70,15 @@
   const categoryHref = (key) => `/shop?category=${encodeURIComponent(key)}`;
   const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
   const formatRate = (amount) => (Number(amount || 0) > 0 ? formatINR(amount) : 'Rate TBA');
-  function formatProductRate(amount, product = null) {
-    if (Number(amount || 0) > 0) return formatINR(amount);
-    const fg = getFreeGiftConfig();
-    if (fg.enabled && product && String(fg.productId) === String(product.id)) {
-      return `Free on ${formatINR(fg.minOrder)}+`;
+  function renderPriceDisplayHtml(amount, product = null, variant = null) {
+    const unitPrice = Number(amount || 0);
+    if (unitPrice <= 0) return '<span>Rate TBA</span>';
+    const compareRaw = Number((variant && variant.compareAtPrice) || (product && product.compareAtPrice) || 0);
+    const showStrike = Boolean(product && product.showCompareAtPrice === true && compareRaw > unitPrice);
+    if (showStrike) {
+      return `<s class="price-strike">${esc(formatINR(compareRaw))}</s><span>${esc(formatINR(unitPrice))}</span>`;
     }
-    return 'Rate TBA';
+    return `<span>${esc(formatINR(unitPrice))}</span>`;
   }
   const pad2 = (n) => String(n).padStart(2, '0');
   const getWhatsappNumber = () => String(DATA.settings.whatsappNumber || '').replace(/[^\d]/g, '') || '919840019950';
@@ -657,7 +659,11 @@
     const cat = DATA.categories[product.category];
     const catLabel = cat ? cat.label : product.category;
     const leadImg = (product.images && product.images[0]) || { id: '', alt: product.name };
-    const rateLabel = formatProductRate(displayPrice, product);
+    const variants = getProductVariants(product);
+    const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+    const rateLabel = formatRate(displayPrice);
+    const priceHtml = renderPriceDisplayHtml(displayPrice, product, defVar);
+    const offerTagText = product.showOfferTag === true ? String(product.offerTag || '').trim() : '';
 
     return `
       <div class="stack-item" style="--i:${index}">
@@ -666,11 +672,12 @@
             ${mediaImg(leadImg, { eager: index < 2 })}
             <span class="product-card-tag">${esc(catLabel)}</span>
             <span class="product-card-rating">★ ${getAverageRating(product.reviews)}</span>
+            ${offerTagText ? `<span class="product-card-offer">${esc(offerTagText)}</span>` : ''}
           </div>
           <div class="product-card-body">
             <div class="product-card-top">
               <h3 class="product-card-name">${esc(product.name)}</h3>
-              <span class="product-card-price">${esc(rateLabel)}</span>
+              <span class="product-card-price">${priceHtml}</span>
             </div>
             <p class="product-card-desc">${esc(product.shortDesc)}</p>
             <div class="product-card-footer">
@@ -995,6 +1002,17 @@
       }
     }
 
+    // Bulk corporate & party order banner
+    const bulkSection = $('bulk-orders');
+    if (bulkSection) {
+      bulkSection.hidden = hs.bulkEnabled === false;
+      if ($('bulk-kicker')) $('bulk-kicker').textContent = hs.bulkKicker || 'Corporate · Weddings · Events';
+      if ($('bulk-heading')) $('bulk-heading').textContent = hs.bulkHeading || 'Looking for a bulk corporate or party order?';
+      if ($('bulk-desc')) $('bulk-desc').textContent = hs.bulkDesc || '';
+      if ($('bulk-quote-btn')) $('bulk-quote-btn').textContent = `${hs.bulkQuoteLabel || 'Request Quote'} →`;
+      if ($('bulk-contact-btn')) $('bulk-contact-btn').textContent = hs.bulkContactLabel || 'Contact Us';
+    }
+
     // Story section
     const storyMedia = $('story-media');
     if (storyMedia) {
@@ -1138,7 +1156,10 @@
     $('modal-mode-label').textContent = `${modeLabel} · ${catLabel}`;
     $('modal-sku-label').textContent = product.sku || '';
     $('modal-product-title').textContent = product.name;
-    $('modal-product-price').textContent = formatProductRate(getActiveUnitPrice(product), product);
+    const modalPriceEl = $('modal-product-price');
+    if (modalPriceEl) {
+      modalPriceEl.innerHTML = renderPriceDisplayHtml(getActiveUnitPrice(product), product, getActiveProductVariant(product));
+    }
 
     const aboutText = String(product.description || product.shortDesc || '').trim();
     if (els.aboutSection) els.aboutSection.hidden = !aboutText;
@@ -1301,30 +1322,18 @@
     if (!state.activeProduct) return;
     const activeVar = getActiveProductVariant(state.activeProduct);
     const unitPrice = getActiveUnitPrice(state.activeProduct);
-    const fg = getFreeGiftConfig();
-    const isFreeGiftProd = fg.enabled && fg.productId === state.activeProduct.id;
-    const paidSubtotal = getPaidCartSubtotal();
-    const hasGift = state.cart.some((i) => i.isFreeGift && i.productId === fg.productId);
     els.qtyValue.textContent = String(state.quantity);
-    if ($('modal-product-price')) $('modal-product-price').textContent = formatProductRate(unitPrice, state.activeProduct);
+    const modalPriceEl = $('modal-product-price');
+    if (modalPriceEl) {
+      modalPriceEl.innerHTML = renderPriceDisplayHtml(unitPrice, state.activeProduct, activeVar);
+    }
     if ($('modal-sku-label')) $('modal-sku-label').textContent = (activeVar && activeVar.sku) || state.activeProduct.sku || '';
     const taxNote = document.querySelector('#product-modal .modal-tax-note');
     if (taxNote) taxNote.hidden = unitPrice <= 0;
     const addBtn = $('modal-add-to-cart');
     if (addBtn) {
       const labelSpan = addBtn.querySelector('span:first-child');
-      if (unitPrice <= 0 && isFreeGiftProd) {
-        if (hasGift) {
-          if (labelSpan) labelSpan.textContent = 'Free Gift in Cart ✓';
-          els.modalAddPrice.textContent = 'View Cart';
-        } else if (paidSubtotal >= fg.minOrder) {
-          if (labelSpan) labelSpan.textContent = 'Claim Free Gift';
-          els.modalAddPrice.textContent = '₹0';
-        } else {
-          if (labelSpan) labelSpan.textContent = `Shop ${formatINR(fg.minOrder)}+ for Free`;
-          els.modalAddPrice.textContent = '→';
-        }
-      } else if (unitPrice <= 0) {
+      if (unitPrice <= 0) {
         if (labelSpan) labelSpan.textContent = 'Enquire on WhatsApp';
         els.modalAddPrice.textContent = '↗';
       } else {
@@ -1384,28 +1393,6 @@
     const variantLabel = variant ? (String(product.variantLabel || '').trim() || 'Option') : '';
     const unitPrice = getActiveUnitPrice(product);
     if (unitPrice <= 0) {
-      const fg = getFreeGiftConfig();
-      if (fg.enabled && fg.productId === product.id) {
-        const paidSubtotal = getPaidCartSubtotal();
-        if (state.cart.some((i) => i.isFreeGift && i.productId === fg.productId)) {
-          closeProductModal();
-          openCart();
-          return;
-        }
-        if (paidSubtotal >= fg.minOrder) {
-          claimFreeGiftToCart();
-          closeProductModal();
-          openCart();
-          return;
-        }
-        closeProductModal();
-        if (PAGE !== 'shop') {
-          window.location.href = '/shop';
-        } else {
-          showToast(`Add items worth ${formatINR(fg.minOrder - paidSubtotal)} more to get ${product.name} FREE!`);
-        }
-        return;
-      }
       const brandName = DATA.settings.brandName || 'Halftoned.in';
       const qtyLine = `${product.name}${variant ? ` (${variant})` : ''} × ${state.quantity}`;
       window.open(
@@ -1473,82 +1460,168 @@
     return Math.max(0, Math.round(Number(DATA.settings.shippingFee ?? 80)));
   }
 
-  function getFreeGiftConfig() {
+  function getCartSuggestionRules() {
+    if (Array.isArray(DATA.cartSuggestions) && DATA.cartSuggestions.length) {
+      return DATA.cartSuggestions;
+    }
     const fg = DATA.freeGift || {};
-    const productId = String(fg.productId || '').trim();
-    const product = productId ? DATA.products.find((p) => p.id === productId) : null;
-    const minOrder = Math.max(1, Math.round(Number(fg.minOrder) || 500));
-    const enabled = fg.enabled === true && Boolean(product);
-    return {
-      enabled,
-      minOrder,
-      productId,
-      product,
-      headline: String(fg.headline || 'Free Gift on Orders {min}+'),
-      upsellText: String(fg.upsellText || 'Add {remaining} more to make {min} above and get {product} FREE!'),
-      unlockedText: String(fg.unlockedText || 'Order above {min} unlocked — add your {product} FREE!'),
-    };
+    if (fg.enabled && fg.productId) {
+      return [{
+        id: 'legacy-free-gift',
+        active: true,
+        productId: fg.productId,
+        variant: '',
+        matchMode: 'all',
+        triggerProductIds: [],
+        minOrder: fg.minOrder ?? 500,
+        rewardType: 'free',
+        offerPrice: 0,
+        headline: fg.headline,
+        upsellText: fg.upsellText,
+        unlockedText: fg.unlockedText,
+      }];
+    }
+    return [];
   }
 
-  function formatGiftTemplate(tpl, { productName = '', minOrder = 500, remaining = 0 } = {}) {
+  function formatGiftTemplate(tpl, { productName = '', minOrder = 500, remaining = 0, offerPrice = 0, regularPrice = 0 } = {}) {
     return String(tpl || '')
       .replace(/\{product\}/gi, productName)
       .replace(/\{min\}/gi, formatINR(minOrder))
-      .replace(/\{remaining\}/gi, formatINR(Math.max(0, remaining)));
+      .replace(/\{remaining\}/gi, formatINR(Math.max(0, remaining)))
+      .replace(/\{offerPrice\}/gi, offerPrice <= 0 ? 'FREE' : formatINR(offerPrice))
+      .replace(/\{regularPrice\}/gi, formatINR(regularPrice));
+  }
+
+  function isOfferCartItem(item) {
+    return Boolean(item && (item.isCartOffer || item.isFreeGift));
   }
 
   function getPaidCartSubtotal() {
     return state.cart
-      .filter((i) => !i.isFreeGift)
+      .filter((i) => !isOfferCartItem(i))
       .reduce((s, i) => s + Number(i.price || 0) * Number(i.quantity || 1), 0);
   }
 
-  function syncFreeGiftInCart() {
-    const cfg = getFreeGiftConfig();
-    const paidSubtotal = getPaidCartSubtotal();
-    let changed = false;
-    for (let i = state.cart.length - 1; i >= 0; i -= 1) {
-      const item = state.cart[i];
-      if (!item.isFreeGift) continue;
-      const invalid = !cfg.enabled || item.productId !== cfg.productId || paidSubtotal < cfg.minOrder;
-      if (invalid) {
-        state.cart.splice(i, 1);
-        changed = true;
-      } else if (item.quantity !== 1 || Number(item.price) !== 0) {
-        item.quantity = 1;
-        item.price = 0;
-        changed = true;
-      }
-    }
-    if (changed) saveCart();
-    return { cfg, paidSubtotal, giftItem: state.cart.find((i) => i.isFreeGift) || null };
+  function getPaidCartProductIds() {
+    return new Set(state.cart.filter((i) => !isOfferCartItem(i)).map((i) => i.productId));
   }
 
-  function claimFreeGiftToCart() {
-    const cfg = getFreeGiftConfig();
-    if (!cfg.enabled || !cfg.product) return false;
-    if (getPaidCartSubtotal() < cfg.minOrder) return false;
-    if (state.cart.some((i) => i.isFreeGift && i.productId === cfg.product.id)) return true;
+  function evaluateSuggestionRule(rule, paidSubtotal, paidProductIds) {
+    if (!rule || rule.active === false) return { active: false };
+    const product = DATA.products.find((p) => p.id === String(rule.productId || ''));
+    if (!product) return { active: false };
 
-    const p = cfg.product;
+    const variants = getProductVariants(product);
+    const chosenVar = rule.variant
+      ? variants.find((v) => String(v.label).trim().toLowerCase() === String(rule.variant).trim().toLowerCase())
+      : (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
+    const regularPrice = Math.round(Number(chosenVar ? chosenVar.price : product.price || 0));
+    const minOrder = Math.max(0, Math.round(Number(rule.minOrder) || 0));
+    const matchMode = rule.matchMode === 'selected' ? 'selected' : 'all';
+    const triggerIds = Array.isArray(rule.triggerProductIds) ? rule.triggerProductIds.filter(Boolean) : [];
+    const matchesTrigger = matchMode === 'selected'
+      ? triggerIds.some((id) => paidProductIds.has(id))
+      : true;
+    const rewardType = rule.rewardType === 'discounted' ? 'discounted' : 'free';
+    const rawOffer = Math.max(0, Math.round(Number(rule.offerPrice) || 0));
+    const offerPrice = rewardType === 'free'
+      ? 0
+      : (regularPrice > 0 ? Math.max(1, Math.min(regularPrice, rawOffer || 1)) : Math.max(1, rawOffer || 1));
+
+    const remaining = Math.max(0, minOrder - paidSubtotal);
+    const hasPaidItems = paidProductIds.size > 0;
+    const eligible = matchesTrigger && hasPaidItems && paidSubtotal >= minOrder;
+
+    return {
+      active: true,
+      rule,
+      product,
+      chosenVar,
+      regularPrice,
+      minOrder,
+      matchMode,
+      matchesTrigger,
+      rewardType,
+      offerPrice,
+      remaining,
+      eligible,
+    };
+  }
+
+  function syncCartOffers({ notifyOnRemoval = false } = {}) {
+    const rules = getCartSuggestionRules();
+    const paidSubtotal = getPaidCartSubtotal();
+    const paidProductIds = getPaidCartProductIds();
+    const removedNames = [];
+    let changed = false;
+
+    for (let i = state.cart.length - 1; i >= 0; i -= 1) {
+      const item = state.cart[i];
+      if (!isOfferCartItem(item)) continue;
+      const rule = rules.find((r) => String(r.id) === String(item.offerRuleId || ''))
+        || (item.isFreeGift ? rules.find((r) => r.active !== false && r.productId === item.productId) : null);
+      const evalRes = evaluateSuggestionRule(rule, paidSubtotal, paidProductIds);
+      if (!evalRes.active || !evalRes.eligible || item.productId !== evalRes.product.id) {
+        removedNames.push(item.name || 'Offer item');
+        state.cart.splice(i, 1);
+        changed = true;
+      } else {
+        if (item.quantity !== 1 || Number(item.price) !== evalRes.offerPrice || !item.isCartOffer || !item.offerRuleId) {
+          item.quantity = 1;
+          item.price = evalRes.offerPrice;
+          item.regularPrice = evalRes.regularPrice;
+          item.isCartOffer = true;
+          item.isFreeGift = evalRes.rewardType === 'free';
+          item.offerRuleId = evalRes.rule.id;
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) saveCart();
+    if (notifyOnRemoval && removedNames.length) {
+      showToast(`Removed ${removedNames[0]} — cart went below offer minimum.`);
+    }
+    const evaluated = rules
+      .map((r) => evaluateSuggestionRule(r, paidSubtotal, paidProductIds))
+      .filter((res) => res.active);
+    return { paidSubtotal, paidProductIds, evaluated };
+  }
+
+  function claimCartSuggestionToCart(ruleId) {
+    const rules = getCartSuggestionRules();
+    const rule = rules.find((r) => String(r.id) === String(ruleId));
+    const evalRes = evaluateSuggestionRule(rule, getPaidCartSubtotal(), getPaidCartProductIds());
+    if (!evalRes.active || !evalRes.eligible) return false;
+    if (state.cart.some((i) => isOfferCartItem(i) && String(i.offerRuleId) === String(rule.id))) return true;
+
+    const p = evalRes.product;
     const modeLabel = (DATA.modes[p.mode] && DATA.modes[p.mode].label) || p.mode;
+    const isFree = evalRes.rewardType === 'free';
+    const rewardLabel = isFree ? 'Free Gift' : 'Cart Offer';
     state.cart.push({
-      key: `__free_gift__${p.id}`,
+      key: `__cart_offer__${rule.id}__${p.id}`,
       productId: p.id,
-      sku: p.sku || '',
+      sku: (evalRes.chosenVar && evalRes.chosenVar.sku) || p.sku || '',
       modeLabel,
       name: p.name,
-      variantLabel: 'Free Gift',
-      variant: `Free with ${formatINR(cfg.minOrder)}+ order`,
-      price: 0,
+      variantLabel: rewardLabel,
+      variant: evalRes.chosenVar
+        ? `${evalRes.chosenVar.label} · ${isFree ? `Free ${formatINR(evalRes.minOrder)}+` : `Offer ${formatINR(evalRes.offerPrice)}`}`
+        : (isFree ? `Free on ${formatINR(evalRes.minOrder)}+` : `Offer rate (${formatINR(evalRes.offerPrice)})`),
+      price: evalRes.offerPrice,
+      regularPrice: evalRes.regularPrice,
       color: 'Standard',
       texture: 'Standard Stock',
       quantity: 1,
-      isFreeGift: true,
+      isCartOffer: true,
+      isFreeGift: isFree,
+      offerRuleId: String(rule.id),
     });
     saveCart();
     updateCartBadge(true);
-    showToast(`Added FREE ${p.name} to cart!`);
+    showToast(isFree ? `Added FREE ${p.name} to cart!` : `Added ${p.name} at ${formatINR(evalRes.offerPrice)}!`);
     return true;
   }
 
@@ -1569,7 +1642,7 @@
     const texture = textures[0] || 'Standard Stock';
     const modeLabel = (DATA.modes[product.mode] && DATA.modes[product.mode].label) || product.mode;
     const key = `${product.id}__${color}__${texture}__${variant}`;
-    const existing = state.cart.find((item) => item.key === key && !item.isFreeGift);
+    const existing = state.cart.find((item) => item.key === key && !isOfferCartItem(item));
 
     if (existing) existing.quantity += 1;
     else {
@@ -1593,51 +1666,77 @@
     renderCart();
   }
 
-  function renderFreeGiftCartCard(cfg, paidSubtotal, giftItem) {
-    if (!cfg.enabled || !cfg.product) return '';
-    const p = cfg.product;
-    const remaining = Math.max(0, cfg.minOrder - paidSubtotal);
-    const pct = cfg.minOrder > 0 ? Math.min(100, Math.round((paidSubtotal / cfg.minOrder) * 100)) : 100;
-    const thumbSrc = p.images && p.images[0] ? resolveImage(p.images[0], 160) : '';
-    const thumbHtml = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
-    const badgeText = formatGiftTemplate(cfg.headline, { productName: p.name, minOrder: cfg.minOrder, remaining });
+  function renderCartSuggestionsHtml(syncResult) {
+    const { paidSubtotal, evaluated } = syncResult;
+    if (!evaluated.length) return '';
 
-    let statusText = '';
-    let actionHtml = '';
-    if (giftItem) {
-      statusText = `Unlocked & added! Your ${p.name} is included FREE (₹0).`;
-    } else if (remaining === 0) {
-      statusText = formatGiftTemplate(cfg.unlockedText, { productName: p.name, minOrder: cfg.minOrder, remaining: 0 });
-      actionHtml = `<button type="button" class="btn btn-primary btn-sm" id="cart-claim-free-gift">+ Add Free (₹0)</button>`;
-    } else {
-      statusText = formatGiftTemplate(cfg.upsellText, { productName: p.name, minOrder: cfg.minOrder, remaining });
-      const allowed = new Set(getAllowedModes());
-      const picks = DATA.products
-        .filter((cand) => cand.id !== p.id && allowed.has(cand.mode) && getDefaultProductPrice(cand) > 0)
-        .sort((a, b) => getDefaultProductPrice(a) - getDefaultProductPrice(b))
-        .slice(0, 2);
-      actionHtml = `
-        <div class="cart-gift-upsell-actions">
-          ${picks.map((pick) => `<button type="button" class="cart-quick-add-btn" data-cart-quick-add="${esc(pick.id)}">+ ${esc(pick.name)} (${formatINR(getDefaultProductPrice(pick))})</button>`).join('')}
-          <a href="/shop" class="cart-gift-shop-link">Browse Shop →</a>
-        </div>`;
-    }
+    return evaluated
+      .filter((ev) => ev.matchesTrigger)
+      .map((ev) => {
+        const { rule, product: p, regularPrice, minOrder, rewardType, offerPrice, remaining, eligible } = ev;
+        const claimed = state.cart.find((i) => isOfferCartItem(i) && String(i.offerRuleId) === String(rule.id));
+        const pct = minOrder > 0 ? Math.min(100, Math.round((paidSubtotal / minOrder) * 100)) : 100;
+        const thumbSrc = p.images && p.images[0] ? resolveImage(p.images[0], 160) : '';
+        const thumbHtml = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
+        const defaultHeadline = rewardType === 'free' ? 'Free Gift on Orders {min}+' : 'Special Offer on Orders {min}+';
+        const defaultUpsell = rewardType === 'free'
+          ? 'Add {remaining} more to make {min} above and get {product} FREE!'
+          : 'Add {remaining} more to make {min} above and get {product} at {offerPrice}!';
+        const defaultUnlocked = rewardType === 'free'
+          ? 'Order above {min} unlocked — get {product} FREE!'
+          : 'Order above {min} unlocked — add {product} for {offerPrice}!';
+        const tplCtx = { productName: p.name, minOrder, remaining, offerPrice, regularPrice };
+        const badgeText = formatGiftTemplate(rule.headline || defaultHeadline, tplCtx);
 
-    return `
-      <aside class="cart-gift-card${remaining === 0 ? ' is-unlocked' : ''}" aria-label="Free gift offer">
-        <div class="cart-gift-top">
-          ${thumbHtml ? `<div class="cart-gift-thumb">${thumbHtml}</div>` : ''}
-          <div class="cart-gift-copy">
-            <span class="cart-gift-badge">${esc(badgeText)}</span>
-            <h4 class="cart-gift-title">${esc(p.name)}</h4>
-            <p class="cart-gift-desc">${esc(statusText)}</p>
-          </div>
-        </div>
-        <div class="cart-gift-meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress toward free gift">
-          <div class="cart-gift-meter-fill" style="width:${pct}%"></div>
-        </div>
-        ${actionHtml ? `<div class="cart-gift-actions">${actionHtml}</div>` : ''}
-      </aside>`;
+        let statusText = '';
+        let actionHtml = '';
+        if (claimed) {
+          statusText = rewardType === 'free'
+            ? `Unlocked & added! Your ${p.name} is included FREE (₹0).`
+            : `Unlocked & added at offer rate ${formatINR(offerPrice)}${regularPrice > offerPrice ? ` (was ${formatINR(regularPrice)})` : ''}.`;
+        } else if (eligible) {
+          statusText = formatGiftTemplate(rule.unlockedText || defaultUnlocked, tplCtx);
+          if (rewardType === 'free') {
+            actionHtml = `<button type="button" class="btn btn-primary btn-sm" data-claim-offer-rule="${esc(rule.id)}">+ Add Free (₹0)</button>`;
+          } else {
+            const strikeHtml = regularPrice > offerPrice ? `<s class="price-strike" style="margin-right:6px;opacity:0.75">${esc(formatINR(regularPrice))}</s>` : '';
+            actionHtml = `<button type="button" class="btn btn-primary btn-sm" data-claim-offer-rule="${esc(rule.id)}">${strikeHtml}+ Add for ${esc(formatINR(offerPrice))}</button>`;
+          }
+        } else {
+          statusText = formatGiftTemplate(rule.upsellText || defaultUpsell, tplCtx);
+          const allowed = new Set(getAllowedModes());
+          const picks = DATA.products
+            .filter((cand) => cand.id !== p.id && allowed.has(cand.mode) && getDefaultProductPrice(cand) > 0)
+            .sort((a, b) => getDefaultProductPrice(a) - getDefaultProductPrice(b))
+            .slice(0, 2);
+          actionHtml = `
+            <div class="cart-gift-upsell-actions">
+              ${picks.map((pick) => `<button type="button" class="cart-quick-add-btn" data-cart-quick-add="${esc(pick.id)}">+ ${esc(pick.name)} (${formatINR(getDefaultProductPrice(pick))})</button>`).join('')}
+              <a href="/shop" class="cart-gift-shop-link">Browse Shop →</a>
+            </div>`;
+        }
+
+        const priceTag = rewardType === 'free'
+          ? '<span class="cart-gift-pill">FREE</span>'
+          : `<span class="cart-gift-pill">${esc(formatINR(offerPrice))}</span>`;
+
+        return `
+          <aside class="cart-gift-card${eligible ? ' is-unlocked' : ''}" aria-label="Cart suggestion offer">
+            <div class="cart-gift-top">
+              ${thumbHtml ? `<div class="cart-gift-thumb">${thumbHtml}</div>` : ''}
+              <div class="cart-gift-copy">
+                <span class="cart-gift-badge">${esc(badgeText)}</span>
+                <h4 class="cart-gift-title">${esc(p.name)} ${priceTag}</h4>
+                <p class="cart-gift-desc">${esc(statusText)}</p>
+              </div>
+            </div>
+            <div class="cart-gift-meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress toward cart offer">
+              <div class="cart-gift-meter-fill" style="width:${pct}%"></div>
+            </div>
+            ${actionHtml ? `<div class="cart-gift-actions">${actionHtml}</div>` : ''}
+          </aside>`;
+      })
+      .join('');
   }
 
   function computeCouponDiscount(rawCode, subtotal) {
@@ -1673,8 +1772,8 @@
     }
   }
 
-  function renderCart() {
-    const giftSync = syncFreeGiftInCart();
+  function renderCart(syncOpts = {}) {
+    const offerSync = syncCartOffers(syncOpts);
     updateCartBadge();
 
     if (state.lastPaidOrder && !state.cart.length) {
@@ -1719,7 +1818,7 @@
       state.cartStep = 1;
       if (els.cartStepper) els.cartStepper.hidden = true;
       if (els.cartStepKicker) els.cartStepKicker.textContent = 'Your order';
-      const giftEmptyHtml = renderFreeGiftCartCard(giftSync.cfg, 0, null);
+      const giftEmptyHtml = renderCartSuggestionsHtml(offerSync);
       els.cartBody.innerHTML = `
         <div class="cart-empty">
           <h3 class="cart-empty-title">Your cart is empty.</h3>
@@ -1755,18 +1854,26 @@
     let subtotal = 0;
     const itemsHtml = state.cart
       .map((item, idx) => {
-        const lineSubtotal = item.isFreeGift ? 0 : item.price * item.quantity;
+        const isOffer = isOfferCartItem(item);
+        const isFree = isOffer && Number(item.price || 0) <= 0;
+        const lineSubtotal = Number(item.price || 0) * item.quantity;
         subtotal += lineSubtotal;
         const product = DATA.products.find((p) => p.id === item.productId);
         const thumbSrc = product && product.images && product.images[0] ? resolveImage(product.images[0], 200) : '';
         const thumb = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
+        const offerPill = isFree
+          ? '<span class="cart-gift-pill">FREE</span>'
+          : (isOffer ? '<span class="cart-gift-pill">OFFER</span>' : '');
+        const strikePriceHtml = isOffer && Number(item.regularPrice || 0) > lineSubtotal
+          ? `<s class="price-strike" style="margin-right:6px">${esc(formatINR(item.regularPrice))}</s>`
+          : '';
 
         return `
-          <div class="cart-item${item.isFreeGift ? ' is-free-gift' : ''}">
+          <div class="cart-item${isOffer ? ' is-free-gift' : ''}">
             <div class="cart-item-thumb">${thumb}</div>
             <div class="cart-item-info">
               <div class="cart-item-top">
-                <h3 class="cart-item-name">${esc(item.name)}${item.isFreeGift ? ' <span class="cart-gift-pill">FREE</span>' : ''}</h3>
+                <h3 class="cart-item-name">${esc(item.name)}${offerPill}</h3>
                 <button type="button" class="cart-remove-btn" data-cart-remove="${idx}" aria-label="Remove ${esc(item.name)}">Remove</button>
               </div>
               <div class="cart-item-variants">
@@ -1776,20 +1883,20 @@
                 ${item.texture && item.texture !== 'Standard Stock' ? `<div>Texture: ${esc(item.texture)}</div>` : ''}
               </div>
               <div class="cart-item-bottom">
-                ${item.isFreeGift
-                  ? `<span class="cart-gift-qty">Unlocked gift · Qty 1</span>`
+                ${isOffer
+                  ? `<span class="cart-gift-qty">Unlocked offer · Qty 1</span>`
                   : `<div class="cart-mini-qty" aria-label="Adjust quantity for ${esc(item.name)}">
                       <button type="button" data-cart-dec="${idx}" aria-label="Decrease quantity">−</button>
                       <span>${item.quantity}</span>
                       <button type="button" data-cart-inc="${idx}" aria-label="Increase quantity">+</button>
                     </div>`}
-                <span class="cart-item-subtotal${item.isFreeGift ? ' is-free' : ''}">${item.isFreeGift ? 'FREE' : formatINR(lineSubtotal)}</span>
+                <span class="cart-item-subtotal${isFree ? ' is-free' : ''}">${strikePriceHtml}${isFree ? 'FREE' : formatINR(lineSubtotal)}</span>
               </div>
             </div>
           </div>`;
       })
       .join('');
-    const giftCardHtml = renderFreeGiftCartCard(giftSync.cfg, giftSync.paidSubtotal, giftSync.giftItem);
+    const giftCardHtml = renderCartSuggestionsHtml(offerSync);
 
     const rzpEnabled = isRazorpayEnabled();
     const qaEnabled = isQaMode();
@@ -1868,15 +1975,19 @@
           <button type="button" class="cart-edit-link" data-cart-step="1">Edit Cart</button>
         </div>
         <div class="cart-bill-lines">
-          ${state.cart.map((item) => `
+          ${state.cart.map((item) => {
+            const isOffer = isOfferCartItem(item);
+            const isFree = isOffer && Number(item.price || 0) <= 0;
+            const amt = Number(item.price || 0) * item.quantity;
+            return `
             <div class="cart-bill-line">
               <div>
-                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${item.isFreeGift ? ' <span class="cart-gift-pill">FREE</span>' : ''}</div>
+                <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${isFree ? ' <span class="cart-gift-pill">FREE</span>' : (isOffer ? ' <span class="cart-gift-pill">OFFER</span>' : '')}</div>
                 <div class="cart-bill-item-meta">${esc([item.variant, item.color !== 'Standard' ? item.color : '', item.texture !== 'Standard Stock' ? item.texture : ''].filter(Boolean).join(' · ') || item.modeLabel)}</div>
               </div>
-              <span>${item.isFreeGift ? 'FREE' : formatINR(item.price * item.quantity)}</span>
-            </div>
-          `).join('')}
+              <span>${isFree ? 'FREE' : formatINR(amt)}</span>
+            </div>`;
+          }).join('')}
         </div>
         <div class="cart-bill-totals">
           <div class="cart-summary-row"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
@@ -2019,6 +2130,8 @@
         texture: i.texture,
         variant: i.variant || '',
         isFreeGift: Boolean(i.isFreeGift),
+        isCartOffer: Boolean(i.isCartOffer),
+        offerRuleId: String(i.offerRuleId || ''),
       })),
       customer,
       couponCode: state.couponCode || '',
@@ -2252,7 +2365,56 @@
     $('info-modal-kicker').textContent = data.kicker || '';
     $('info-modal-title').textContent = data.title || '';
 
-    if (key === 'track') {
+    if (key === 'bulk-quote') {
+      const s = DATA.settings || {};
+      const hs = DATA.homeSections || {};
+      $('info-modal-kicker').textContent = hs.bulkKicker || 'Bulk · Corporate · Party Orders';
+      $('info-modal-title').textContent = 'Request a Bulk Quote';
+      els.infoModalContent.innerHTML = `
+        <p>${esc(hs.bulkDesc || 'Tell us about your corporate gifting, wedding favor, or party stationery requirement.')}</p>
+        <form class="bulk-quote-form" id="bulk-quote-form">
+          <div class="bulk-quote-field">
+            <label for="bq-name">Your Name *</label>
+            <input class="track-input" id="bq-name" required placeholder="Full name" />
+          </div>
+          <div class="bulk-quote-field">
+            <label for="bq-org">Company / Event Type</label>
+            <input class="track-input" id="bq-org" placeholder="Corporate gift / Wedding / Party" />
+          </div>
+          <div class="bulk-quote-field">
+            <label for="bq-qty">Approx. Quantity *</label>
+            <input class="track-input" id="bq-qty" required placeholder="e.g. 50 / 100 / 500 sets" />
+          </div>
+          <div class="bulk-quote-field">
+            <label for="bq-phone">Phone / Email</label>
+            <input class="track-input" id="bq-phone" placeholder="Mobile or email for quote" />
+          </div>
+          <div class="bulk-quote-field is-full">
+            <label for="bq-notes">Products &amp; Customisation Notes</label>
+            <textarea class="track-input" id="bq-notes" rows="3" placeholder="Calendars, Daily Journals, logo screen-printing, timeline..."></textarea>
+          </div>
+          <div class="bulk-quote-actions">
+            <button type="submit" class="btn btn-primary" data-bq-channel="whatsapp">Send Quote on WhatsApp ↗</button>
+            ${s.email ? `<button type="submit" class="btn btn-secondary" data-bq-channel="email">Email ${esc(s.email)} ↗</button>` : ''}
+          </div>
+        </form>`;
+    } else if (key === 'contact') {
+      const s = DATA.settings || {};
+      const waNum = getWhatsappNumber();
+      $('info-modal-kicker').textContent = 'Pressroom & Desk';
+      $('info-modal-title').textContent = `Contact ${s.brandName || 'Halftoned.in'}`;
+      els.infoModalContent.innerHTML = `
+        <p>Reach our Choolaimedu pressroom team directly for bulk quotes, custom branding, or retail questions.</p>
+        <div class="track-meta-grid" style="margin:14px 0 18px">
+          ${s.addressLine1 ? `<div><span>Studio</span><strong>${esc(s.addressLine1)}${s.addressLine2 ? `, ${esc(s.addressLine2)}` : ''}</strong></div>` : ''}
+          <div><span>WhatsApp</span><strong>${esc(formatWhatsappDisplay(waNum))}</strong></div>
+          ${s.email ? `<div><span>Email</span><strong>${esc(s.email)}</strong></div>` : ''}
+        </div>
+        <div class="track-actions">
+          <a href="${esc(whatsappUrl(`Hi ${s.brandName || 'Halftoned.in'}, I would like to get in touch regarding stationery / bulk orders.`))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Chat on WhatsApp ↗</a>
+          ${s.email ? `<a href="mailto:${esc(s.email)}" class="btn btn-secondary">Email Us ↗</a>` : ''}
+        </div>`;
+    } else if (key === 'track') {
       els.infoModalContent.innerHTML = `
         <p>${formatInline(data.description || '')}</p>
         <form class="track-form" id="track-order-form">
@@ -2334,6 +2496,16 @@
     const infoBtn = e.target.closest('[data-info-modal]');
     if (infoBtn) {
       openInfoModal(infoBtn.dataset.infoModal);
+      return;
+    }
+
+    if (e.target.closest('#bulk-quote-btn')) {
+      openInfoModal('bulk-quote');
+      return;
+    }
+
+    if (e.target.closest('#bulk-contact-btn')) {
+      openInfoModal('contact');
       return;
     }
 
@@ -2540,8 +2712,9 @@
       return;
     }
 
-    if (e.target.closest('#cart-claim-free-gift')) {
-      if (claimFreeGiftToCart()) renderCart();
+    const claimRuleBtn = e.target.closest('[data-claim-offer-rule]');
+    if (claimRuleBtn) {
+      if (claimCartSuggestionToCart(claimRuleBtn.dataset.claimOfferRule)) renderCart();
       return;
     }
 
@@ -2567,7 +2740,7 @@
       return;
     }
     saveCart();
-    renderCart();
+    renderCart({ notifyOnRemoval: true });
   });
 
   if (els.cartBackBtn) {
@@ -2602,6 +2775,34 @@
   });
 
   els.infoModalContent.addEventListener('submit', async (e) => {
+    if (e.target.id === 'bulk-quote-form') {
+      e.preventDefault();
+      const s = DATA.settings || {};
+      const brandName = s.brandName || 'Halftoned.in';
+      const channel = e.submitter?.dataset?.bqChannel || 'whatsapp';
+      const name = ($('bq-name')?.value || '').trim();
+      const org = ($('bq-org')?.value || '').trim();
+      const qty = ($('bq-qty')?.value || '').trim();
+      const phone = ($('bq-phone')?.value || '').trim();
+      const notes = ($('bq-notes')?.value || '').trim();
+      const lines = [
+        `Bulk / Corporate / Party Quote Request — ${brandName}`,
+        `Name: ${name}`,
+        org ? `Company / Event: ${org}` : '',
+        `Quantity: ${qty}`,
+        phone ? `Contact: ${phone}` : '',
+        notes ? `Details: ${notes}` : '',
+      ].filter(Boolean);
+      if (channel === 'email' && s.email) {
+        const subject = encodeURIComponent(`Bulk Order Quote Request (${qty || 'Custom'}) — ${name || brandName}`);
+        const body = encodeURIComponent(lines.join('\n'));
+        window.location.href = `mailto:${s.email}?subject=${subject}&body=${body}`;
+      } else {
+        window.open(whatsappUrl(lines.join('\n')), '_blank', 'noopener,noreferrer');
+      }
+      closeInfoModal();
+      return;
+    }
     if (e.target.id !== 'track-order-form') return;
     e.preventDefault();
     const ref = $('track-order-input').value.trim();

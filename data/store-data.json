@@ -40,11 +40,17 @@
   "homeSections": {
     "suggestedHeading": "Made for the Half-Toned",
     "suggestedLinkLabel": "Explore full range →",
-    "categoriesKicker": "Five signature formats",
+    "categoriesKicker": "Six signature formats",
     "categoriesHeading": "Leave Your Mark",
     "showHomeReviews": true,
     "homeReviewsKicker": "Half-Toned People",
     "homeReviewsHeading": "Stories from desks across India",
+    "bulkEnabled": true,
+    "bulkKicker": "Corporate · Weddings · Events",
+    "bulkHeading": "Looking for a bulk corporate or party order?",
+    "bulkDesc": "Custom-printed 2027 calendars, commemorative daily memory journals, and bespoke stationery hampers crafted in curated batches at Umamaheswari Prints, Chennai.",
+    "bulkQuoteLabel": "Request Quote",
+    "bulkContactLabel": "Contact Us",
     "storyKicker": "Half Tone · Stay Inked",
     "storyHeading": "Ordinary stationery ends in a drawer. Half Tone invites you to ink your moments.",
     "storyParagraph1": "Built for **Half-Toned People** — writers, sketchers, travellers, and daily collectors — every piece is designed to invite an activity and hold a personal story rather than sit blank on a shelf.",
@@ -182,6 +188,14 @@
         "alt": "Professional two-colour hand screen-printed desk easel calendar"
       }
     },
+    "tearable-calendar": {
+      "label": "Tearable Calendar",
+      "desc": "Clean tear-off A5 calendars printed on 150 GSM Natural Evolution board stock with rounded corner cutting.",
+      "image": {
+        "id": "photo-1513077202514-c511b41bd4c7",
+        "alt": "A5 tearable desk calendar sheets"
+      }
+    },
     "stickers": {
       "label": "Stickers",
       "desc": "Print your moments. Stick them in. Size A and Size B photo stickers in stamp-ridged or clean plain edges.",
@@ -197,10 +211,14 @@
       "name": "Weekly Calendar (2027)",
       "mode": "hand-crafted",
       "price": 0,
+      "compareAtPrice": 0,
+      "showCompareAtPrice": false,
       "costPrice": 0,
       "sku": "HT-WC-2027",
       "category": "weekly-calendar",
       "badge": "2027 · 52 Weeks",
+      "offerTag": "2027 Edition",
+      "showOfferTag": true,
       "featured": true,
       "shortDesc": "A week, clearly seen — 52 weekly sheets following Sunday through Saturday for calm weekly focus.",
       "description": "A week-at-a-glance calendar with one sheet for each week of 2027, helping you follow the flow of your working days and weekly activities.\n\nUnlike a conventional month-per-sheet calendar, each sheet shows Sunday through Saturday — designed around the Monday-to-Friday weekday rhythm so office-goers and creators can mark milestones, make every week count, and look back on 52 weeks of progress.",
@@ -355,12 +373,17 @@
       "sku": "HT-DJ-12M",
       "category": "daily-journal",
       "badge": "Flagship · 365 Little Memories",
+      "offerTag": "Flagship",
+      "showOfferTag": true,
+      "compareAtPrice": 1299,
+      "showCompareAtPrice": true,
       "featured": true,
       "variantLabel": "Duration",
       "variants": [
         {
           "label": "12 Months",
           "price": 1078,
+          "compareAtPrice": 1299,
           "costPrice": 300,
           "sku": "HT-DJ-12M",
           "isDefault": true
@@ -456,10 +479,14 @@
       "name": "Professional Screen-Printed Calendar",
       "mode": "hand-crafted",
       "price": 84,
+      "compareAtPrice": 120,
+      "showCompareAtPrice": true,
       "costPrice": 20,
       "sku": "HT-HC-01",
       "category": "screen-printed-calendar",
       "badge": "Hand Screen-Printed",
+      "offerTag": "Hand Pulled",
+      "showOfferTag": true,
       "featured": true,
       "shortDesc": "Less, but better — 3 × 4 inch two-colour hand screen-printed desk calendar with 31-box grid & 6-inch wooden easel.",
       "description": "31 Days. Your Mark. Deliberately free of photographs and decorative clutter, this minimalist easel calendar pairs Black and Post Office Red hand screen printing with tactile 300 GSM Natural Evolution paper.\n\nCrafted as a quiet daily ritual — tick off days, trace habits, or anchor your studio routine with a handmade feel in a digital world.",
@@ -567,14 +594,18 @@
       "id": "card-calendar-small-size",
       "name": "Card Calendar (Small Size)",
       "mode": "hand-crafted",
-      "price": 0,
+      "price": 69,
+      "compareAtPrice": 99,
+      "showCompareAtPrice": true,
       "costPrice": 15,
       "sku": "HT-CC-SM",
       "category": "screen-printed-calendar",
-      "badge": "Free Gift · ₹500+ Orders",
+      "badge": "Compact Desk Card",
+      "offerTag": "Best Value",
+      "showOfferTag": true,
       "featured": true,
-      "shortDesc": "Compact small-size card calendar — yours FREE in cart when your order is ₹500 or above.",
-      "description": "A pocket-friendly small-size card calendar crafted on crisp tactile cardstock to sit effortlessly on compact desks, pinboards, or bedside tables.\n\nIncluded free in your cart on orders of ₹500 or above.",
+      "shortDesc": "Compact small-size card calendar on crisp 300 GSM cardstock — great solo or as a ₹500+ cart reward.",
+      "description": "A pocket-friendly small-size card calendar crafted on crisp tactile cardstock to sit effortlessly on compact desks, pinboards, or bedside tables.\n\nAvailable standalone in the shop or offered free / at special reduced cart pricing on qualifying orders.",
       "specs": [
         [
           "Format",
@@ -593,7 +624,7 @@
         {
           "id": "photo-1543168256-4ae2229821f1",
           "alt": "Minimalist small card calendar on crisp cardstock",
-          "caption": "Small size · Free on ₹500+"
+          "caption": "Compact small size card calendar"
         }
       ],
       "colors": [],
@@ -622,6 +653,76 @@
           "variant": "",
           "featuredOnHome": false,
           "text": "Handy compact proportions on firm cardstock. Great little bonus when bundling two calendars together."
+        }
+      ]
+    },
+    {
+      "id": "tearable-a5-calendar",
+      "name": "Tearable A5 Calendar",
+      "mode": "hand-crafted",
+      "price": 0,
+      "compareAtPrice": 0,
+      "showCompareAtPrice": false,
+      "costPrice": 0,
+      "sku": "HT-TC-A5",
+      "category": "tearable-calendar",
+      "badge": "A5 · 150 GSM",
+      "offerTag": "New Launch",
+      "showOfferTag": true,
+      "featured": true,
+      "shortDesc": "Tear-away A5 calendar crafted with Natural Evolution board stock, 150 GSM leaves, and clean corner cutting.",
+      "description": "Designed for tactile desk routines — tear cleanly through each period with ease. Printed on Natural Evolution board-type stock at 150 GSM and finished with rounded corner cutting.",
+      "specs": [
+        [
+          "Size",
+          "A5"
+        ],
+        [
+          "Format",
+          "Tearable calendar"
+        ],
+        [
+          "Paper & board type",
+          "Natural Evolution (board type) · 150 GSM"
+        ],
+        [
+          "Corner finish",
+          "Corner cutting (rounded edges)"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1513077202514-c511b41bd4c7",
+          "alt": "Tearable A5 calendar on Natural Evolution board",
+          "caption": "A5 · 150 GSM Natural Evolution"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "shipping": {
+        "weightKg": 0.2,
+        "lengthCm": 22,
+        "breadthCm": 15,
+        "heightCm": 1.5
+      },
+      "reviews": [
+        {
+          "author": "Arunachalam Veerasamy",
+          "location": "Karaikudi",
+          "rating": 5,
+          "date": "07 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "Love the 150 GSM Natural Evolution board feel and neat rounded corners. Tears cleanly without jagged paper edges."
+        },
+        {
+          "author": "Subbulakshmi Ganesan",
+          "location": "Dindigul",
+          "rating": 4,
+          "date": "01 Dec 2026",
+          "variant": "",
+          "featuredOnHome": false,
+          "text": "A5 sits flat right under my monitor without crowding my writing space. Looking forward to batch pricing release."
         }
       ]
     },
@@ -867,14 +968,22 @@
       "note": ""
     }
   ],
-  "freeGift": {
-    "enabled": true,
-    "minOrder": 500,
-    "productId": "card-calendar-small-size",
-    "headline": "Free Gift on Orders {min}+",
-    "upsellText": "Add {remaining} more to make {min} above and get {product} FREE!",
-    "unlockedText": "Order above {min} unlocked — add your {product} FREE!"
-  },
+  "cartSuggestions": [
+    {
+      "id": "sg-card-cal-500",
+      "active": true,
+      "productId": "card-calendar-small-size",
+      "variant": "",
+      "matchMode": "all",
+      "triggerProductIds": [],
+      "minOrder": 500,
+      "rewardType": "free",
+      "offerPrice": 0,
+      "headline": "Cart Offer · Orders {min}+",
+      "upsellText": "Add {remaining} more to make {min} above and get {product} FREE!",
+      "unlockedText": "Cart reached {min}+ — get {product} FREE!"
+    }
+  ],
   "infoContent": {
     "track": {
       "kicker": "Order status",
@@ -917,5 +1026,5 @@
       ]
     }
   },
-  "_savedAt": 1796876570000
+  "_savedAt": 1796899860000
 }

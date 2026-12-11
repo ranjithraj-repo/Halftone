@@ -3,6 +3,7 @@ import { z } from 'zod';
 const variantSchema = z.looseObject({
   label: z.string().trim().min(1, 'Variant option label is required').max(120),
   price: z.coerce.number().min(0).max(10_000_000),
+  compareAtPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   sku: z.string().trim().max(80).optional(),
   isDefault: z.boolean().optional(),
@@ -13,6 +14,10 @@ const productSchema = z.looseObject({
   name: z.string().max(200),
   mode: z.string().max(60),
   price: z.coerce.number().min(0).max(10_000_000),
+  compareAtPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+  showCompareAtPrice: z.boolean().optional(),
+  offerTag: z.string().trim().max(80).optional(),
+  showOfferTag: z.boolean().optional(),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   variantLabel: z.string().max(120).optional(),
   variants: z.array(variantSchema).max(50).optional(),
@@ -38,6 +43,21 @@ const freeGiftSchema = z.looseObject({
   unlockedText: z.string().trim().max(300).optional(),
 });
 
+const cartSuggestionRuleSchema = z.looseObject({
+  id: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/, 'Rule IDs may only contain letters, numbers, - and _'),
+  active: z.boolean().optional(),
+  productId: z.string().trim().max(120).optional(),
+  variant: z.string().trim().max(120).optional(),
+  matchMode: z.enum(['all', 'selected']).optional(),
+  triggerProductIds: z.array(z.string().trim().max(120)).max(200).optional(),
+  minOrder: z.coerce.number().min(0).max(10_000_000).optional(),
+  rewardType: z.enum(['free', 'discounted']).optional(),
+  offerPrice: z.coerce.number().min(0).max(10_000_000).optional(),
+  headline: z.string().trim().max(200).optional(),
+  upsellText: z.string().trim().max(300).optional(),
+  unlockedText: z.string().trim().max(300).optional(),
+});
+
 export const storeDataSchema = z
   .looseObject({
     settings: z.looseObject({
@@ -55,6 +75,7 @@ export const storeDataSchema = z
     categories: z.record(z.string(), z.looseObject({})),
     products: z.array(productSchema).max(1000),
     coupons: z.array(couponSchema).max(200).optional(),
+    cartSuggestions: z.array(cartSuggestionRuleSchema).max(100).optional(),
     freeGift: freeGiftSchema.optional(),
     infoContent: z.looseObject({}).optional(),
   })

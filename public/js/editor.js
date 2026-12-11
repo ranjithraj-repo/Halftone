@@ -77,9 +77,11 @@
   function updateStatusUI() {
     const totalReviews = data.products.reduce((sum, p) => sum + ((p.reviews && p.reviews.length) || 0), 0);
     const couponCount = Array.isArray(data.coupons) ? data.coupons.length : 0;
+    const suggestionCount = Array.isArray(data.cartSuggestions) ? data.cartSuggestions.length : 0;
     $('nav-count-products').textContent = String(data.products.length);
     $('nav-count-reviews').textContent = String(totalReviews);
     $('nav-count-categories').textContent = String(Object.keys(data.categories).length);
+    if ($('nav-count-suggestions')) $('nav-count-suggestions').textContent = String(suggestionCount);
     if ($('nav-count-coupons')) $('nav-count-coupons').textContent = String(couponCount);
 
     const maintChk = $('chk-maintenance-mode');
@@ -378,6 +380,7 @@
     else if (activeTab === 'categories') renderCategoriesTab();
     else if (activeTab === 'home') renderHomeTab();
     else if (activeTab === 'settings') renderSettingsTab();
+    else if (activeTab === 'suggestions') renderSuggestionsTab();
     else if (activeTab === 'coupons') renderCouponsTab();
     else if (activeTab === 'policies') renderPoliciesTab();
   }
@@ -431,13 +434,17 @@
         });
       });
 
-      const activeFreeGift = data.freeGift && data.freeGift.enabled === true && String(data.freeGift.productId || '') === selected.id;
-      const freeGiftBanner = activeFreeGift
+      const matchingSugg = ensureSuggestionsArr().filter((r) => r.active !== false && String(r.productId || '') === selected.id);
+      const freeGiftBanner = matchingSugg.length
         ? `<div class="ed-info-note" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <span><strong>Cart Free-Gift Offer:</strong> Unlocked free on orders of ₹${Number(data.freeGift.minOrder || 500).toLocaleString('en-IN')}+.</span>
-            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-goto-coupons">Edit Offer Settings →</button>
+            <span><strong>Cart Suggestion Active:</strong> ${matchingSugg.map((r) => `${r.rewardType === 'discounted' ? `₹${Number(r.offerPrice || 0)} offer` : 'FREE'} on ₹${Number(r.minOrder || 0).toLocaleString('en-IN')}+`).join(' · ')}</span>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-goto-suggestions">Manage Cart Suggestions →</button>
           </div>`
         : '';
+
+      const OFFER_PRESETS = ['Best Value', 'New Launch', 'Best Seller', 'Limited Edition', 'Hand Pulled', 'Flagship', 'Special Offer', '2027 Edition', 'Save 20%'];
+      const curOfferTag = String(selected.offerTag || '');
+      const presetMatch = OFFER_PRESETS.includes(curOfferTag) ? curOfferTag : '';
 
       detailHtml = `
         <div class="ed-card">
@@ -485,12 +492,39 @@
               <input class="ed-input" id="prod-price" type="number" min="0" step="1" data-prod-field="price" value="${Number(selected.price || 0)}" />
             </div>
             <div class="ed-field">
+              <label for="prod-compare-price">Strike-out Price (INR ₹ · opt)</label>
+              <input class="ed-input" id="prod-compare-price" type="number" min="0" step="1" data-prod-field="compareAtPrice" value="${Number(selected.compareAtPrice || 0)}" placeholder="0" />
+            </div>
+            <div class="ed-field is-full">
+              <label class="ed-checkbox-row">
+                <input type="checkbox" data-prod-field="showCompareAtPrice" ${selected.showCompareAtPrice ? 'checked' : ''} />
+                <span>Show strike-out price near rate on cards &amp; product page</span>
+              </label>
+            </div>
+            <div class="ed-field">
               <label for="prod-cost-price">Production Cost (INR ₹ · for CRM profit)</label>
               <input class="ed-input" id="prod-cost-price" type="number" min="0" step="1" data-prod-field="costPrice" value="${Number(selected.costPrice || 0)}" placeholder="0" />
             </div>
             <div class="ed-field">
-              <label for="prod-badge">Badge Label</label>
+              <label for="prod-badge">Modal Meta Tag / Badge Label</label>
               <input class="ed-input" id="prod-badge" data-prod-field="badge" value="${esc(selected.badge || '')}" />
+            </div>
+            <div class="ed-field">
+              <label for="prod-offer-preset">Card Offer Tag Preset</label>
+              <select class="ed-select" id="prod-offer-preset">
+                <option value="">Custom tag…</option>
+                ${OFFER_PRESETS.map((tag) => `<option value="${esc(tag)}"${presetMatch === tag ? ' selected' : ''}>${esc(tag)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="ed-field">
+              <label for="prod-offer-tag">Card Offer Tag Text</label>
+              <input class="ed-input" id="prod-offer-tag" data-prod-field="offerTag" value="${esc(curOfferTag)}" placeholder="e.g. Best Value, New Launch" />
+            </div>
+            <div class="ed-field is-full">
+              <label class="ed-checkbox-row">
+                <input type="checkbox" data-prod-field="showOfferTag" ${selected.showOfferTag ? 'checked' : ''} />
+                <span>Show Offer Tag badge on Product Cards</span>
+              </label>
             </div>
             <div class="ed-field is-full">
               <label class="ed-checkbox-row">
@@ -578,6 +612,10 @@
                 <div class="ed-field">
                   <label>Rate (₹)</label>
                   <input class="ed-input" type="number" min="0" step="1" data-variant-field="price" value="${Number(v.price || 0)}" />
+                </div>
+                <div class="ed-field">
+                  <label>Strike (₹)</label>
+                  <input class="ed-input" type="number" min="0" step="1" data-variant-field="compareAtPrice" value="${v.compareAtPrice !== undefined ? Number(v.compareAtPrice) : ''}" placeholder="0" />
                 </div>
                 <div class="ed-field">
                   <label>Cost (₹)</label>
@@ -1372,6 +1410,41 @@
       <div class="ed-card">
         <div class="ed-card-header">
           <div>
+            <h2 class="ed-card-title">Bulk Corporate &amp; Party Order Banner</h2>
+            <p class="ed-help" style="margin:2px 0 0">Shown right above the About Halftoned pressroom story banner on the Home page.</p>
+          </div>
+          <label class="ed-checkbox-row">
+            <input type="checkbox" data-hs-field="bulkEnabled" ${hs.bulkEnabled !== false ? 'checked' : ''} />
+            <span>Show Banner</span>
+          </label>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>Banner Kicker Badge</label>
+            <input class="ed-input" data-hs-field="bulkKicker" value="${esc(hs.bulkKicker || 'Corporate · Weddings · Events')}" />
+          </div>
+          <div class="ed-field">
+            <label>Headline</label>
+            <input class="ed-input" data-hs-field="bulkHeading" value="${esc(hs.bulkHeading || 'Looking for a bulk corporate or party order?')}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Description</label>
+            <textarea class="ed-textarea" data-hs-field="bulkDesc">${esc(hs.bulkDesc || '')}</textarea>
+          </div>
+          <div class="ed-field">
+            <label>Quote Button Label</label>
+            <input class="ed-input" data-hs-field="bulkQuoteLabel" value="${esc(hs.bulkQuoteLabel || 'Request Quote')}" />
+          </div>
+          <div class="ed-field">
+            <label>Contact Button Label</label>
+            <input class="ed-input" data-hs-field="bulkContactLabel" value="${esc(hs.bulkContactLabel || 'Contact Us')}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
             <h2 class="ed-card-title">Pressroom Story Section</h2>
             <p class="ed-help" style="margin:2px 0 0">Wrap words in <code>**bold**</code> to highlight them.</p>
           </div>
@@ -1584,75 +1657,157 @@
     `;
   }
 
-  /* ---------------- 7. Coupons & Offers Tab ---------------- */
-  function ensureFreeGiftObj() {
-    if (!data.freeGift || typeof data.freeGift !== 'object') {
-      data.freeGift = {
-        enabled: false,
-        minOrder: 500,
-        productId: (data.products[0] && data.products[0].id) || '',
-        headline: 'Free Gift on Orders {min}+',
-        upsellText: 'Add {remaining} more to make {min} above and get {product} FREE!',
-        unlockedText: 'Order above {min} unlocked — add your {product} FREE!',
-      };
+  /* ---------------- 7. Cart Suggestions Tab ---------------- */
+  function ensureSuggestionsArr() {
+    if (!Array.isArray(data.cartSuggestions)) {
+      if (data.freeGift && data.freeGift.productId) {
+        data.cartSuggestions = [{
+          id: 'sg-card-cal-500',
+          active: data.freeGift.enabled === true,
+          productId: data.freeGift.productId,
+          variant: '',
+          matchMode: 'all',
+          triggerProductIds: [],
+          minOrder: Number(data.freeGift.minOrder || 500),
+          rewardType: 'free',
+          offerPrice: 0,
+          headline: data.freeGift.headline || 'Cart Offer · Orders {min}+',
+          upsellText: data.freeGift.upsellText || 'Add {remaining} more to make {min} above and get {product} FREE!',
+          unlockedText: data.freeGift.unlockedText || 'Cart reached {min}+ — get {product} FREE!',
+        }];
+      } else {
+        data.cartSuggestions = [];
+      }
     }
-    return data.freeGift;
+    return data.cartSuggestions;
   }
 
-  function renderCouponsTab() {
-    data.coupons = Array.isArray(data.coupons) ? data.coupons : [];
-    const coupons = data.coupons;
-    const fg = ensureFreeGiftObj();
-    const minOrder = Math.max(0, Math.round(Number(fg.minOrder) || 0));
-    const giftProd = data.products.find((p) => p.id === fg.productId) || null;
+  function renderSuggestionsTab() {
+    const rules = ensureSuggestionsArr();
     els.main.innerHTML = `
       <div class="ed-section-head">
         <div>
-          <p class="ed-kicker">Promotions, Free Gifts &amp; Discounts</p>
-          <h1 class="ed-title">Coupons &amp; Cart Offers</h1>
-          <p class="ed-subtitle">Configure the cart free-gift suggestion threshold and create promo codes verified server-side at checkout.</p>
+          <p class="ed-kicker">Cart Rewards &amp; Upsell Rules</p>
+          <h1 class="ed-title">Cart Suggestions</h1>
+          <p class="ed-subtitle">Select products to suggest below the customer cart based on cart product selection and minimum amount — offer them <strong>Free (₹0)</strong> or at a <strong>Minimized Rate</strong>. Claimed items are automatically removed if cart quantity drops below the rule requirement.</p>
         </div>
-        <button type="button" class="ed-btn ed-btn-primary" id="btn-add-coupon">+ Add Coupon Code</button>
+        <button type="button" class="ed-btn ed-btn-primary" id="btn-add-suggestion">+ Add Suggestion Rule</button>
       </div>
 
-      <div class="ed-card">
-        <div class="ed-card-header">
-          <div>
-            <p class="ed-kicker">Cart Threshold Reward</p>
-            <h2 class="ed-card-title">Free Gift on Orders Above ₹${minOrder.toLocaleString('en-IN')}</h2>
-            <p class="ed-help" style="margin:2px 0 0">Suggests the reward product in the cart drawer with a live remaining-amount progress bar and lets customers claim it for ₹0 once unlocked.</p>
+      ${rules.length ? rules.map((r, idx) => {
+        const rewardType = r.rewardType === 'discounted' ? 'discounted' : 'free';
+        const matchMode = r.matchMode === 'selected' ? 'selected' : 'all';
+        const triggerSet = new Set(Array.isArray(r.triggerProductIds) ? r.triggerProductIds : []);
+        const sugProd = data.products.find((p) => p.id === r.productId) || null;
+        const regPrice = sugProd ? Number(sugProd.price || 0) : 0;
+        return `
+        <div class="ed-card" data-sugg-idx="${idx}">
+          <div class="ed-card-header">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span class="ed-pill-tag">Rule #${idx + 1} · ${esc(sugProd ? sugProd.name : 'Select Product')}</span>
+              <label class="ed-checkbox-row" style="font-size:0.84rem">
+                <input type="checkbox" data-sugg-field="active" ${r.active !== false ? 'checked' : ''} />
+                <span>Active</span>
+              </label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-sugg-move="-1" ${idx === 0 ? 'disabled' : ''}>↑ Up</button>
+              <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-sugg-move="1" ${idx === rules.length - 1 ? 'disabled' : ''}>↓ Down</button>
+              <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" data-sugg-del>Delete</button>
+            </div>
           </div>
-          <label class="ed-checkbox-row" style="font-size:0.85rem">
-            <input type="checkbox" data-freegift-field="enabled" ${fg.enabled ? 'checked' : ''} />
-            <span>Enable Offer</span>
-          </label>
+
+          <div class="ed-form-grid">
+            <div class="ed-field">
+              <label>Suggested Product (shown in Cart)</label>
+              <select class="ed-select" data-sugg-field="productId">
+                <option value="">Choose a product…</option>
+                ${data.products.map((p) => `<option value="${esc(p.id)}"${p.id === r.productId ? ' selected' : ''}>${esc(p.name)} (${Number(p.price) > 0 ? `₹${Number(p.price)}` : 'Rate TBA'})</option>`).join('')}
+              </select>
+              ${sugProd ? `<div style="margin-top:6px"><button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-sugg-edit-prod="${esc(sugProd.id)}">Edit "${esc(sugProd.name)}" →</button></div>` : ''}
+            </div>
+            <div class="ed-field">
+              <label>Minimum Cart Value Trigger (INR ₹)</label>
+              <input class="ed-input" type="number" min="0" step="1" data-sugg-field="minOrder" value="${Number(r.minOrder || 0)}" />
+            </div>
+
+            <div class="ed-field">
+              <label>Offer Pricing Mode</label>
+              <select class="ed-select" data-sugg-field="rewardType">
+                <option value="free"${rewardType === 'free' ? ' selected' : ''}>Give for Free (₹0)</option>
+                <option value="discounted"${rewardType === 'discounted' ? ' selected' : ''}>Minimize Rate (Special Offer ₹)</option>
+              </select>
+            </div>
+            ${rewardType === 'discounted' ? `
+              <div class="ed-field">
+                <label>Minimized Offer Price (INR ₹${regPrice > 0 ? ` · Regular ₹${regPrice}` : ''})</label>
+                <input class="ed-input" type="number" min="1" step="1" data-sugg-field="offerPrice" value="${Math.max(1, Number(r.offerPrice || 1))}" />
+              </div>
+            ` : `
+              <div class="ed-field">
+                <label>Customer Pays</label>
+                <input class="ed-input" value="₹0 (FREE)" disabled />
+              </div>
+            `}
+
+            <div class="ed-field is-full">
+              <label>Cart Product Trigger Condition</label>
+              <select class="ed-select" data-sugg-field="matchMode">
+                <option value="all"${matchMode === 'all' ? ' selected' : ''}>Trigger for ANY products in cart once subtotal reaches minimum</option>
+                <option value="selected"${matchMode === 'selected' ? ' selected' : ''}>Trigger ONLY when selected product(s) below are in cart</option>
+              </select>
+            </div>
+
+            ${matchMode === 'selected' ? `
+              <div class="ed-field is-full">
+                <label>Select Required Products in Customer Cart (${triggerSet.size} selected)</label>
+                <div class="ed-trigger-grid">
+                  ${data.products.map((p) => `
+                    <label class="ed-checkbox-row" style="font-size:0.82rem">
+                      <input type="checkbox" data-sugg-trigger-id="${esc(p.id)}" ${triggerSet.has(p.id) ? 'checked' : ''} />
+                      <span>${esc(p.name)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="ed-field is-full">
+              <label>Suggestion Badge / Title</label>
+              <input class="ed-input" data-sugg-field="headline" value="${esc(r.headline || '')}" placeholder="Cart Offer · Orders {min}+" />
+            </div>
+            <div class="ed-field is-full">
+              <label>Message Before Reaching Minimum (<code>{remaining}</code>, <code>{min}</code>, <code>{product}</code>, <code>{offerPrice}</code>)</label>
+              <input class="ed-input" data-sugg-field="upsellText" value="${esc(r.upsellText || '')}" placeholder="Add {remaining} more to make {min} above and get {product} FREE!" />
+            </div>
+            <div class="ed-field is-full">
+              <label>Message When Unlocked</label>
+              <input class="ed-input" data-sugg-field="unlockedText" value="${esc(r.unlockedText || '')}" placeholder="Cart reached {min}+ — get {product} FREE!" />
+            </div>
+          </div>
+        </div>`;
+      }).join('') : `
+        <div class="ed-card">
+          <div class="ed-empty">
+            No cart suggestion rules yet. Click <strong>+ Add Suggestion Rule</strong> to set up a free or minimized-rate cart suggestion, then click <strong>Publish to Website</strong>.
+          </div>
         </div>
-        <div class="ed-form-grid">
-          <div class="ed-field">
-            <label>Free Gift Product</label>
-            <select class="ed-select" data-freegift-field="productId">
-              <option value="">Select a product…</option>
-              ${data.products.map((p) => `<option value="${esc(p.id)}"${p.id === fg.productId ? ' selected' : ''}>${esc(p.name)}${Number(p.price) > 0 ? ` (₹${Number(p.price)})` : ''}</option>`).join('')}
-            </select>
-            ${giftProd ? `<div style="margin-top:6px"><button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-jump-gift-product">Edit "${esc(giftProd.name)}" Details →</button></div>` : ''}
-          </div>
-          <div class="ed-field">
-            <label>Minimum Order Value to Unlock Free (INR ₹)</label>
-            <input class="ed-input" type="number" min="1" step="1" data-freegift-field="minOrder" value="${minOrder}" />
-          </div>
-          <div class="ed-field is-full">
-            <label>Offer Badge / Title</label>
-            <input class="ed-input" data-freegift-field="headline" value="${esc(fg.headline || '')}" placeholder="Free Gift on Orders {min}+" />
-          </div>
-          <div class="ed-field is-full">
-            <label>Suggestion Prompt Before Threshold (supports <code>{remaining}</code>, <code>{min}</code>, <code>{product}</code>)</label>
-            <input class="ed-input" data-freegift-field="upsellText" value="${esc(fg.upsellText || '')}" placeholder="Add {remaining} more to make {min} above and get {product} FREE!" />
-          </div>
-          <div class="ed-field is-full">
-            <label>Unlocked Message At / Above Threshold</label>
-            <input class="ed-input" data-freegift-field="unlockedText" value="${esc(fg.unlockedText || '')}" placeholder="Order above {min} unlocked — add your {product} FREE!" />
-          </div>
+      `}
+    `;
+  }
+
+  /* ---------------- 8. Coupons Tab ---------------- */
+  function renderCouponsTab() {
+    data.coupons = Array.isArray(data.coupons) ? data.coupons : [];
+    const coupons = data.coupons;
+    els.main.innerHTML = `
+      <div class="ed-section-head">
+        <div>
+          <p class="ed-kicker">Promotions &amp; Discounts</p>
+          <h1 class="ed-title">Coupon Codes</h1>
+          <p class="ed-subtitle">Create discount codes customers can apply in checkout Step 3 (verified server-side).</p>
         </div>
+        <button type="button" class="ed-btn ed-btn-primary" id="btn-add-coupon">+ Add Coupon Code</button>
       </div>
 
       ${coupons.length ? coupons.map((c, idx) => `
@@ -1820,24 +1975,38 @@
       return;
     }
 
+    // Offer tag preset selector
+    if (target.id === 'prod-offer-preset') {
+      const p = getSelectedProduct();
+      if (!p) return;
+      p.offerTag = target.value;
+      const input = $('prod-offer-tag');
+      if (input) input.value = target.value;
+      markDirty();
+      return;
+    }
+
     // Product fields
     if (target.dataset.prodField) {
       const p = getSelectedProduct();
       if (!p) return;
       const field = target.dataset.prodField;
-      if (field === 'price' || field === 'costPrice') {
+      if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
         p[field] = Math.max(0, Number(target.value || 0));
-      } else if (field === 'featured') {
-        p.featured = target.checked;
+      } else if (field === 'featured' || field === 'showCompareAtPrice' || field === 'showOfferTag') {
+        p[field] = target.checked;
       } else if (field === 'id') {
         const nextId = target.value.trim();
         if (nextId && !data.products.some((other) => other !== p && other.id === nextId)) {
           const prevId = p.id;
           p.id = nextId;
           selectedProductId = nextId;
-          if (data.freeGift && data.freeGift.productId === prevId) {
-            data.freeGift.productId = nextId;
-          }
+          ensureSuggestionsArr().forEach((rule) => {
+            if (rule.productId === prevId) rule.productId = nextId;
+            if (Array.isArray(rule.triggerProductIds)) {
+              rule.triggerProductIds = rule.triggerProductIds.map((id) => (id === prevId ? nextId : id));
+            }
+          });
         }
       } else {
         p[field] = target.value;
@@ -1890,8 +2059,8 @@
       const v = p.variants[Number(row.dataset.variantIdx)];
       if (!v) return;
       const field = target.dataset.variantField;
-      if (field === 'price' || field === 'costPrice') {
-        if (field === 'costPrice' && target.value.trim() === '') delete v.costPrice;
+      if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
+        if ((field === 'costPrice' || field === 'compareAtPrice') && target.value.trim() === '') delete v[field];
         else v[field] = Math.max(0, Number(target.value || 0));
       } else {
         v[field] = target.value;
@@ -2080,19 +2249,58 @@
       return;
     }
 
-    // Free Gift Threshold Offer
-    if (target.dataset.freegiftField) {
-      const fg = ensureFreeGiftObj();
-      const field = target.dataset.freegiftField;
-      if (field === 'enabled') {
-        fg.enabled = target.checked;
-      } else if (field === 'minOrder') {
-        fg.minOrder = Math.max(0, Math.round(Number(target.value || 0)));
+    // Cart Suggestions rules
+    if (target.dataset.suggField) {
+      const card = target.closest('[data-sugg-idx]');
+      if (!card) return;
+      const rule = ensureSuggestionsArr()[Number(card.dataset.suggIdx)];
+      if (!rule) return;
+      const field = target.dataset.suggField;
+      if (field === 'active') {
+        rule.active = target.checked;
+      } else if (field === 'minOrder' || field === 'offerPrice') {
+        rule[field] = Math.max(0, Math.round(Number(target.value || 0)));
+      } else if (field === 'rewardType') {
+        const prev = rule.rewardType;
+        rule.rewardType = target.value;
+        if (rule.rewardType === 'discounted' && prev !== 'discounted') {
+          if (!Number(rule.offerPrice)) rule.offerPrice = 29;
+          if (!rule.upsellText || rule.upsellText.includes('get {product} FREE')) {
+            rule.upsellText = 'Add {remaining} more to make {min} above and get {product} at {offerPrice}!';
+          }
+          if (!rule.unlockedText || rule.unlockedText.includes('get {product} FREE')) {
+            rule.unlockedText = 'Cart reached {min}+ — get {product} for {offerPrice}!';
+          }
+        } else if (rule.rewardType === 'free' && prev !== 'free') {
+          rule.offerPrice = 0;
+          if (!rule.upsellText || rule.upsellText.includes('at {offerPrice}')) {
+            rule.upsellText = 'Add {remaining} more to make {min} above and get {product} FREE!';
+          }
+          if (!rule.unlockedText || rule.unlockedText.includes('for {offerPrice}')) {
+            rule.unlockedText = 'Cart reached {min}+ — get {product} FREE!';
+          }
+        }
       } else {
-        fg[field] = target.value;
+        rule[field] = target.value;
       }
       markDirty();
-      if (field === 'enabled' || field === 'productId') renderCouponsTab();
+      if (field === 'productId' || field === 'rewardType' || field === 'matchMode' || field === 'active') {
+        renderSuggestionsTab();
+      }
+      return;
+    }
+
+    if (target.dataset.suggTriggerId) {
+      const card = target.closest('[data-sugg-idx]');
+      if (!card) return;
+      const rule = ensureSuggestionsArr()[Number(card.dataset.suggIdx)];
+      if (!rule) return;
+      const pid = target.dataset.suggTriggerId;
+      const set = new Set(Array.isArray(rule.triggerProductIds) ? rule.triggerProductIds : []);
+      if (target.checked) set.add(pid);
+      else set.delete(pid);
+      rule.triggerProductIds = Array.from(set);
+      markDirty();
       return;
     }
 
@@ -2725,18 +2933,67 @@
       return;
     }
 
-    if (target.id === 'btn-goto-coupons') {
-      activeTab = 'coupons';
+    if (target.id === 'btn-goto-suggestions') {
+      activeTab = 'suggestions';
       renderActiveTab();
       return;
     }
 
-    if (target.id === 'btn-jump-gift-product') {
-      const fg = ensureFreeGiftObj();
-      if (fg.productId) selectedProductId = fg.productId;
+    const editSuggProd = target.closest('[data-sugg-edit-prod]');
+    if (editSuggProd) {
+      selectedProductId = editSuggProd.dataset.suggEditProd;
       activeTab = 'products';
       renderActiveTab();
       return;
+    }
+
+    if (target.id === 'btn-add-suggestion') {
+      const rules = ensureSuggestionsArr();
+      let n = rules.length + 1;
+      let id = `sg-rule-${n}`;
+      while (rules.some((r) => r.id === id)) {
+        n += 1;
+        id = `sg-rule-${n}`;
+      }
+      rules.push({
+        id,
+        active: true,
+        productId: (data.products[0] && data.products[0].id) || '',
+        variant: '',
+        matchMode: 'all',
+        triggerProductIds: [],
+        minOrder: 500,
+        rewardType: 'free',
+        offerPrice: 29,
+        headline: 'Cart Offer · Orders {min}+',
+        upsellText: 'Add {remaining} more to make {min} above and get {product} FREE!',
+        unlockedText: 'Cart reached {min}+ — get {product} FREE!',
+      });
+      markDirty();
+      renderSuggestionsTab();
+      return;
+    }
+
+    const suggCard = target.closest('[data-sugg-idx]');
+    if (suggCard) {
+      const idx = Number(suggCard.dataset.suggIdx);
+      const rules = ensureSuggestionsArr();
+      if (target.closest('[data-sugg-del]')) {
+        rules.splice(idx, 1);
+        markDirty();
+        renderSuggestionsTab();
+        return;
+      }
+      const moveSugg = target.closest('[data-sugg-move]');
+      if (moveSugg) {
+        const nextIdx = idx + Number(moveSugg.dataset.suggMove);
+        if (nextIdx >= 0 && nextIdx < rules.length) {
+          [rules[idx], rules[nextIdx]] = [rules[nextIdx], rules[idx]];
+          markDirty();
+          renderSuggestionsTab();
+        }
+        return;
+      }
     }
 
     // Coupon add / delete
