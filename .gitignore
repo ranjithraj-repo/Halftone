@@ -1,3 +1,7 @@
 node_modules
 .env
+data/crm.json
+data/orders/*.json
+data/orders/orders.csv
+data/orders/.shiprocket_token.json
 

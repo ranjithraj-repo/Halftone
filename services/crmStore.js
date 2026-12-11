@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { config } from '../config/env.js';
 import { readJson, writeFileAtomic } from './fsUtil.js';
+import { isDbConfigured, kvGetJson, kvSetJson } from './db.js';
 
 const crmPath = () => path.join(config.paths.dataDir, 'crm.json');
 const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -17,7 +18,7 @@ function serialized(fn) {
 }
 
 async function readRaw() {
-  const raw = await readJson(crmPath());
+  const raw = isDbConfigured() ? await kvGetJson('crm_data') : await readJson(crmPath());
   if (!raw || typeof raw !== 'object') {
     return { _bootstrapped: false, customers: [], newsletters: [] };
   }
@@ -29,6 +30,10 @@ async function readRaw() {
 }
 
 async function writeRaw(data) {
+  if (isDbConfigured()) {
+    await kvSetJson('crm_data', data);
+    return;
+  }
   await writeFileAtomic(crmPath(), `${JSON.stringify(data, null, 2)}\n`);
 }
 
@@ -95,6 +100,18 @@ function mergeCustomerRecord(existing, incoming) {
 
 export function getCrmData() {
   return readRaw();
+}
+
+export function replaceCrmData(nextData) {
+  return serialized(async () => {
+    const clean = {
+      _bootstrapped: Boolean(nextData?._bootstrapped ?? true),
+      customers: Array.isArray(nextData?.customers) ? nextData.customers : [],
+      newsletters: Array.isArray(nextData?.newsletters) ? nextData.newsletters : [],
+    };
+    await writeRaw(clean);
+    return clean;
+  });
 }
 
 export function upsertCustomerFromOrder(order) {

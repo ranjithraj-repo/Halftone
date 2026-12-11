@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
 import { config } from './config/env.js';
+import { isDbConfigured, ensureDbReady, dbGetUpload, closeDbPool } from './services/db.js';
 import { getStoreData } from './services/storeData.js';
 import { assetUrl } from './services/assetVersion.js';
 import pagesRouter from './routes/pages.js';
@@ -57,6 +58,19 @@ app.use(
   }),
 );
 app.use('/uploads', express.static(config.paths.uploadsDir, { index: false, maxAge: '30d', immutable: true }));
+app.get('/uploads/:filename', async (req, res, next) => {
+  const filename = String(req.params.filename || '').trim();
+  if (!isDbConfigured() || !/^[A-Za-z0-9._-]+$/.test(filename)) return next();
+  try {
+    const file = await dbGetUpload(filename);
+    if (!file) return next();
+    res.setHeader('Content-Type', file.mimeType || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    return res.send(file.buffer);
+  } catch (err) {
+    return next(err);
+  }
+});
 app.get('/favicon.ico', (_req, res) => res.redirect(301, '/images/favicon.svg'));
 
 app.use(legacyRouter);
@@ -73,6 +87,12 @@ async function startServer() {
     fs.mkdir(config.paths.ordersDir, { recursive: true }),
     fs.mkdir(config.paths.uploadsDir, { recursive: true }),
   ]);
+  if (isDbConfigured()) {
+    await ensureDbReady();
+    console.log(`[storage] MySQL connected (${config.db.host}:${config.db.port}/${config.db.database}) — live editor, OMS & CRM persist across deploys.`);
+  } else {
+    console.log(`[storage] Using local JSON/file storage under ${config.paths.dataDir}`);
+  }
   await getStoreData();
 
   if (!config.admin.enabled) console.warn('[editor] ADMIN_PASSWORD is not set (min 8 chars) — /editor is disabled.');
@@ -82,7 +102,10 @@ async function startServer() {
     console.log(`Halftoned.in running on http://localhost:${config.port} (${config.env})`);
   });
 
-  const shutdown = () => server.close(() => process.exit(0));
+  const shutdown = () => server.close(async () => {
+    await closeDbPool();
+    process.exit(0);
+  });
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
 }

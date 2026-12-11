@@ -11,7 +11,13 @@ import {
   crmCustomerSchema,
   newsletterCampaignSchema,
 } from '../schemas/adminTools.js';
-import { getPublishedData, publishStoreData, uploadImage } from '../controllers/adminController.js';
+import {
+  getPublishedData,
+  publishStoreData,
+  exportLiveSnapshot,
+  importLiveSnapshot,
+  uploadImage,
+} from '../controllers/adminController.js';
 import {
   listOmsOrders,
   createManualOrder,
@@ -46,6 +52,8 @@ router.put(
   validate(storeDataSchema),
   publishStoreData,
 );
+router.get('/sync/snapshot', exportLiveSnapshot);
+router.post('/sync/import', express.json({ limit: '25mb' }), importLiveSnapshot);
 router.post('/uploads', upload.single('image'), uploadImage);
 
 // OMS

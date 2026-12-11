@@ -26,11 +26,52 @@ const dataDir = path.resolve(ROOT_DIR, str('DATA_DIR', 'data'));
 // Keep order records (including orders.csv) on a persistent host directory when configured.
 const ordersDir = path.resolve(dataDir, str('ORDERS_DIR', 'orders'));
 
+function parseDbConfig() {
+  const rawUrl = str('DATABASE_URL');
+  let host = str('DB_HOST');
+  let port = num('DB_PORT', 3306);
+  let user = str('DB_USER');
+  let password = str('DB_PASSWORD');
+  let database = str('DB_NAME');
+
+  if (rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      if (u.hostname) host = host || u.hostname;
+      if (u.port) port = Number(u.port) || port;
+      if (u.username) user = user || decodeURIComponent(u.username);
+      if (u.password) password = password || decodeURIComponent(u.password);
+      const dbPath = u.pathname.replace(/^\/+/, '');
+      if (dbPath) database = database || decodeURIComponent(dbPath);
+    } catch {
+      /* ignore malformed DATABASE_URL and fall back to DB_* fields */
+    }
+  }
+
+  // Hostinger MySQL accepts IPv4 127.0.0.1 rather than ::1 from localhost resolution.
+  if (host.toLowerCase() === 'localhost') {
+    host = '127.0.0.1';
+  }
+
+  return {
+    url: rawUrl,
+    host,
+    port,
+    user,
+    password,
+    database,
+    get configured() {
+      return Boolean(this.host && this.user && this.database);
+    },
+  };
+}
+
 export const config = {
   env: str('NODE_ENV', 'development'),
   isProd: str('NODE_ENV', 'development') === 'production',
   port: num('PORT', 3000),
   trustProxy: num('TRUST_PROXY', 1),
+  db: parseDbConfig(),
 
   paths: {
     root: ROOT_DIR,

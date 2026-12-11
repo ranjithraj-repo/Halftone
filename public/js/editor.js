@@ -196,6 +196,7 @@
         /* ignore */
       }
       dirty = false;
+      updateStorageBadge(out.storageMode);
       updateStatusUI();
       postPreviewData();
       showToast('Published! Your changes are now live on the website.');
@@ -3692,10 +3693,48 @@
     }
   });
 
+  function updateStorageBadge(mode) {
+    const noteEl = $('ed-storage-note-text');
+    if (!noteEl) return;
+    if (mode === 'mysql') {
+      noteEl.innerHTML = '<strong>Storage: Live MySQL</strong> — Published edits, OMS orders, CRM &amp; uploads stay saved across every code deploy. <br/>Run <code>npm run pull-live</code> locally whenever you want to copy live data down to your computer.';
+    } else {
+      noteEl.innerHTML = '<strong>Storage: Local JSON</strong> — Data is stored under <code>data/</code> locally. Use <em>Publish to Website</em> on live (MySQL) to persist across deploys.';
+    }
+  }
+
+  async function refreshStorageStatus() {
+    try {
+      const res = await fetch('/api/admin/store-data', { credentials: 'same-origin' });
+      const out = await res.json().catch(() => null);
+      if (res.ok && out?.storageMode) {
+        updateStorageBadge(out.storageMode);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
   $('btn-export-json').addEventListener('click', () => {
     downloadFile('halftoned-backup.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
-    showToast('Exported JSON backup.');
+    showToast('Exported storefront JSON backup.');
   });
+
+  if ($('btn-export-full-snapshot')) {
+    $('btn-export-full-snapshot').addEventListener('click', async () => {
+      try {
+        showToast('Preparing full snapshot…');
+        const res = await fetch('/api/admin/sync/snapshot', { credentials: 'same-origin' });
+        const out = await res.json().catch(() => null);
+        if (!res.ok || !out?.ok) throw new Error(out?.error || `HTTP ${res.status}`);
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadFile(`halftoned-full-snapshot-${stamp}.json`, JSON.stringify(out, null, 2), 'application/json;charset=utf-8');
+        showToast(`Downloaded full snapshot (${(out.orders || []).length} orders, ${(out.crm?.customers || []).length} CRM contacts).`);
+      } catch (err) {
+        showToast(`Snapshot failed: ${err.message || 'unknown error'}`);
+      }
+    });
+  }
 
   $('btn-import-json').addEventListener('click', () => {
     els.jsonImportInput.value = '';
@@ -3706,16 +3745,35 @@
     const file = els.jsonImportInput.files && els.jsonImportInput.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result));
+        if (parsed && typeof parsed === 'object' && parsed.storeData && (Array.isArray(parsed.orders) || parsed.crm)) {
+          if (!confirm(`Restore full snapshot (${(parsed.orders || []).length} OMS orders + CRM + Storefront)? This updates server data cleanly.`)) return;
+          const res = await fetch('/api/admin/sync/import', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(parsed),
+          });
+          const out = await res.json().catch(() => null);
+          if (!res.ok || !out?.ok) throw new Error(out?.error || `HTTP ${res.status}`);
+          data = store.normalizeData(out.storeData);
+          selectedProductId = data.products[0] ? data.products[0].id : null;
+          dirty = false;
+          updateStorageBadge(out.storageMode);
+          updateStatusUI();
+          renderActiveTab();
+          showToast(`Snapshot restored (${out.importedOrders || 0} orders imported)!`);
+          return;
+        }
         data = store.normalizeData(parsed);
         selectedProductId = data.products[0] ? data.products[0].id : null;
         markDirty();
         renderActiveTab();
-        showToast('Imported JSON backup! Click Save Changes to apply.');
-      } catch {
-        showToast('Invalid JSON backup file.');
+        showToast('Imported JSON backup! Click Publish to Website to apply.');
+      } catch (err) {
+        showToast(err?.message || 'Invalid JSON backup file.');
       }
     };
     reader.readAsText(file);
@@ -3800,4 +3858,5 @@
      Init
      ------------------------------------------------------------------------ */
   renderActiveTab();
+  refreshStorageStatus();
 })();

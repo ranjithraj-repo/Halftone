@@ -3,6 +3,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config/env.js';
 import { readJson, writeFileAtomic } from './fsUtil.js';
+import {
+  isDbConfigured,
+  dbSaveOrder,
+  dbOrderExists,
+  dbFindOrderByReceipt,
+  dbFindOrderByRazorpayId,
+  dbListOrders,
+  dbDeleteOrder,
+} from './db.js';
 
 const ordersDir = () => config.paths.ordersDir;
 const csvPath = () => path.join(ordersDir(), 'orders.csv');
@@ -27,13 +36,22 @@ export async function ensureOrdersDir() {
 }
 
 export async function saveOrder(order) {
+  if (isDbConfigured()) {
+    await dbSaveOrder(order);
+    return;
+  }
   await ensureOrdersDir();
   await writeFileAtomic(orderPath(order.receipt), JSON.stringify(order, null, 2));
 }
 
 export async function orderExists(receipt) {
+  const safe = sanitizeReceipt(receipt);
+  if (!safe) return false;
+  if (isDbConfigured()) {
+    return dbOrderExists(safe);
+  }
   try {
-    await fs.access(orderPath(receipt));
+    await fs.access(orderPath(safe));
     return true;
   } catch {
     return false;
@@ -43,10 +61,16 @@ export async function orderExists(receipt) {
 export async function findByReceipt(receipt) {
   const safe = sanitizeReceipt(receipt);
   if (!safe) return null;
+  if (isDbConfigured()) {
+    return dbFindOrderByReceipt(safe);
+  }
   return readJson(orderPath(safe));
 }
 
 export async function findByRazorpayOrderId(razorpayOrderId) {
+  if (isDbConfigured()) {
+    return dbFindOrderByRazorpayId(String(razorpayOrderId || '').trim());
+  }
   await ensureOrdersDir();
   const files = (await fs.readdir(ordersDir())).filter((f) => f.endsWith('.json') && !f.startsWith('.'));
   for (const file of files) {
@@ -91,6 +115,9 @@ export async function generateReceipt() {
 }
 
 export async function listOrders() {
+  if (isDbConfigured()) {
+    return dbListOrders();
+  }
   await ensureOrdersDir();
   const files = (await fs.readdir(ordersDir())).filter((f) => f.endsWith('.json') && !f.startsWith('.'));
   const orders = await Promise.all(files.map((file) => readJson(path.join(ordersDir(), file)).catch(() => null)));
@@ -102,6 +129,9 @@ export async function listOrders() {
 export async function deleteOrder(receipt) {
   const safe = sanitizeReceipt(receipt);
   if (!safe) return false;
+  if (isDbConfigured()) {
+    return dbDeleteOrder(safe);
+  }
   try {
     await fs.unlink(orderPath(safe));
     return true;
