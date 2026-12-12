@@ -1013,9 +1013,8 @@
     $('spec-ink').textContent = specs.ink || '';
     $('spec-stock').textContent = specs.stock || '';
 
-    const heroImg = slide.hero || { id: '', alt: '', caption: '' };
-    $('hero-visual').innerHTML = `${mediaImg(heroImg, { eager: true, width: 1200 })}
-      ${heroImg.caption ? `<span class="hero-visual-caption">${esc(heroImg.caption)}</span>` : ''}`;
+    const heroImg = slide.hero || { id: '', alt: '' };
+    $('hero-visual').innerHTML = mediaImg(heroImg, { eager: true, width: 1200 });
 
     if (direction) {
       const heroGrid = document.querySelector('.hero-grid');
@@ -1479,11 +1478,11 @@
           const revPhotos = (Array.isArray(r.images) ? r.images : []).filter((im) => resolveImage(im, 400));
           const photosHtml = revPhotos.length
             ? `<div class="review-photos">${revPhotos.map((im, iIdx) => {
-                const fullSrc = resolveImage(im, 1200);
-                const thumbSrc = resolveImage(im, 320);
-                const cap = `${r.author || 'Customer'} · ${product.name}`;
-                return `<button type="button" class="review-photo-thumb" data-review-photo="${esc(fullSrc)}" data-review-caption="${esc(cap)}" aria-label="View review photo ${iIdx + 1} by ${esc(r.author || 'Customer')}"><img src="${esc(thumbSrc)}" alt="${esc((im && im.alt) || cap)}" loading="lazy" decoding="async" /></button>`;
-              }).join('')}</div>`
+              const fullSrc = resolveImage(im, 1200);
+              const thumbSrc = resolveImage(im, 320);
+              const cap = `${r.author || 'Customer'} · ${product.name}`;
+              return `<button type="button" class="review-photo-thumb" data-review-photo="${esc(fullSrc)}" data-review-caption="${esc(cap)}" aria-label="View review photo ${iIdx + 1} by ${esc(r.author || 'Customer')}"><img src="${esc(thumbSrc)}" alt="${esc((im && im.alt) || cap)}" loading="lazy" decoding="async" /></button>`;
+            }).join('')}</div>`
             : '';
           return `
           <article class="review-card">
@@ -2328,8 +2327,8 @@
           <span class="meta-pill is-confirmed-pill">${tickSvg}<span>${isQaOrder ? 'QA Order Confirmed' : 'Payment Confirmed'}</span></span>
           <h3 class="cart-confirmed-title">Thank you, ${esc(c.name || 'Friend')}.</h3>
           <p class="modal-description">${isQaOrder
-            ? `QA Mode confirmed your order without opening the payment gateway. ${emailNote}`
-            : `Your payment was verified and your order is now queued at our pressroom. ${emailNote}`}</p>
+          ? `QA Mode confirmed your order without opening the payment gateway. ${emailNote}`
+          : `Your payment was verified and your order is now queued at our pressroom. ${emailNote}`}</p>
           <div class="cart-confirmed-meta">
             <div><span>Order Reference</span><strong>${esc(ord.receipt)}</strong></div>
             <div><span>${isQaOrder ? 'Checkout Mode' : 'Payment ID'}</span><strong>${esc(isQaOrder ? (ord.razorpay_payment_id || 'QA Direct → OMS') : ord.razorpay_payment_id)}</strong></div>
@@ -2423,8 +2422,8 @@
               </div>
               <div class="cart-item-bottom">
                 ${isOffer
-                  ? `<span class="cart-gift-qty">Unlocked offer · Qty 1</span>`
-                  : `<div class="cart-mini-qty" aria-label="Adjust quantity for ${esc(item.name)}">
+            ? `<span class="cart-gift-qty">Unlocked offer · Qty 1</span>`
+            : `<div class="cart-mini-qty" aria-label="Adjust quantity for ${esc(item.name)}">
                       <button type="button" data-cart-dec="${idx}" aria-label="Decrease quantity">−</button>
                       <span>${item.quantity}</span>
                       <button type="button" data-cart-inc="${idx}" aria-label="Increase quantity">+</button>
@@ -2457,8 +2456,8 @@
       <section class="cart-checkout-section" aria-label="Delivery details">
         <h3 class="cart-checkout-heading">Delivery Details</h3>
         <p class="cart-step-sub">${qaEnabled
-          ? 'QA Mode active: enter your email &amp; delivery address for OMS and confirmation email.'
-          : (rzpEnabled ? 'Enter your shipping address for Razorpay checkout and dispatch.' : 'Add your delivery details so we can include them in your order.')}</p>
+        ? 'QA Mode active: enter your email &amp; delivery address for OMS and confirmation email.'
+        : (rzpEnabled ? 'Enter your shipping address for Razorpay checkout and dispatch.' : 'Add your delivery details so we can include them in your order.')}</p>
         <div class="cart-form-grid" id="cart-customer-form">
           <div class="cart-field is-full">
             <label for="chk-name">Full Name${reqMark}</label>
@@ -2522,12 +2521,12 @@
         </div>
         <div class="cart-bill-lines">
           ${state.cart.map((item) => {
-            const isOffer = isOfferCartItem(item);
-            const isFree = isOffer && Number(item.price || 0) <= 0;
-            const itemSoldOut = isCartItemSoldOut(item);
-            const pricing = resolveCartLinePricing(item);
-            const amt = pricing.lineTotal;
-            return `
+      const isOffer = isOfferCartItem(item);
+      const isFree = isOffer && Number(item.price || 0) <= 0;
+      const itemSoldOut = isCartItemSoldOut(item);
+      const pricing = resolveCartLinePricing(item);
+      const amt = pricing.lineTotal;
+      return `
             <div class="cart-bill-line">
               <div>
                 <div class="cart-bill-item-name">${esc(item.name)} × ${item.quantity}${isFree ? ' <span class="cart-gift-pill">FREE</span>' : (isOffer ? ' <span class="cart-gift-pill">OFFER</span>' : (pricing.bulkApplied ? ` <span class="bulk-discount-pill">${esc(pricing.discountPercent)}% BULK OFF</span>` : ''))}${itemSoldOut ? ' <span class="cart-soldout-pill">Sold Out</span>' : ''}</div>
@@ -2535,7 +2534,7 @@
               </div>
               <span>${pricing.bulkApplied && pricing.regularTotal > amt ? `<s class="price-strike" style="margin-right:6px">${esc(formatINR(pricing.regularTotal))}</s>` : ''}${isFree ? 'FREE' : formatINR(amt)}</span>
             </div>`;
-          }).join('')}
+    }).join('')}
         </div>
         <div class="cart-bill-totals">
           <div class="cart-summary-row"><span>Subtotal</span><span>${formatINR(subtotal)}</span></div>
@@ -3378,6 +3377,25 @@
         openFromNotif(card);
       }
     });
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    homeReviewsGrid.addEventListener('touchstart', (e) => {
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      swipeStartX = t.clientX;
+      swipeStartY = t.clientY;
+    }, { passive: true });
+    homeReviewsGrid.addEventListener('touchend', (e) => {
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t || !swipeStartX) return;
+      const dx = t.clientX - swipeStartX;
+      const dy = t.clientY - swipeStartY;
+      swipeStartX = 0;
+      swipeStartY = 0;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+        stepHomeReview(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
   }
 
   els.modalCloseBtn.addEventListener('click', closeProductModal);
