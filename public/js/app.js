@@ -359,6 +359,38 @@
       .join('')}</ul>`;
   }
 
+  function renderFooterStoryHtml() {
+    const hs = DATA.homeSections || {};
+    const storyImg = hs.storyImage || {};
+    const hasImg = Boolean(resolveImage(storyImg, 1400));
+    const tags = Array.isArray(hs.storyTags)
+      ? hs.storyTags.filter((t) => String(t).trim())
+      : [];
+    const kicker = hs.storyKicker !== undefined ? hs.storyKicker : 'Half Tone · Stay Inked';
+    const heading = hs.storyHeading || 'Ordinary stationery ends in a drawer. Half Tone invites you to ink your moments.';
+    const p1 = hs.storyParagraph1 || '';
+    const p2 = hs.storyParagraph2 || '';
+
+    return `
+      <div class="footer-story-wrap" id="about" aria-labelledby="story-heading">
+        <div class="story-box footer-story-box${hasImg ? ' has-media' : ''}">
+          <div class="story-media" id="story-media"${hasImg ? '' : ' hidden'}>${hasImg ? mediaImg(storyImg, { width: 1400 }) : ''}</div>
+          <div class="story-col-left">
+            ${kicker ? `<span class="section-kicker" id="story-kicker">${esc(kicker)}</span>` : '<span class="section-kicker" id="story-kicker" hidden></span>'}
+            <h2 class="story-title" id="story-heading">${esc(heading)}</h2>
+          </div>
+          <div class="story-col-right">
+            ${p1 ? `<p id="story-p1">${formatInline(p1)}</p>` : ''}
+            ${p2 ? `<p id="story-p2">${formatInline(p2)}</p>` : ''}
+            ${tags.length ? `<div class="story-tags" id="story-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+            <div class="story-actions">
+              <a href="/about" class="btn btn-primary story-cta">About Us →</a>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
   function renderFooter() {
     const footerSlot = document.querySelector('[data-shell="footer"]');
     if (!footerSlot) return;
@@ -394,6 +426,9 @@
               <p class="footer-newsletter-msg" id="footer-newsletter-msg" hidden></p>
             </form>
           </div>
+          ${renderFooterStoryHtml()}
+        </div>
+        <div class="footer-nav-grid">
           <div class="footer-col">
             <h3 class="footer-heading">Shop</h3>
             <ul class="footer-links">
@@ -1291,25 +1326,7 @@
       if ($('bulk-contact-btn')) $('bulk-contact-btn').textContent = hs.bulkContactLabel || 'Contact Us';
     }
 
-    // Story section
-    const storyMedia = $('story-media');
-    if (storyMedia) {
-      const storyImg = hs.storyImage || {};
-      const hasImg = Boolean(resolveImage(storyImg, 1400));
-      storyMedia.hidden = !hasImg;
-      storyMedia.innerHTML = hasImg ? mediaImg(storyImg, { width: 1400 }) : '';
-      storyMedia.closest('.story-box').classList.toggle('has-media', hasImg);
-    }
-    if ($('story-kicker')) $('story-kicker').textContent = hs.storyKicker || '';
-    if ($('story-heading')) $('story-heading').textContent = hs.storyHeading || '';
-    if ($('story-p1')) $('story-p1').innerHTML = formatInline(hs.storyParagraph1 || '');
-    if ($('story-p2')) $('story-p2').innerHTML = formatInline(hs.storyParagraph2 || '');
-    if ($('story-tags')) {
-      $('story-tags').innerHTML = (hs.storyTags || [])
-        .filter((t) => String(t).trim())
-        .map((t) => `<span>${esc(t)}</span>`)
-        .join('');
-    }
+    if ($('story-tags')) $('story-tags').hidden = !(hs.storyTags || []).some((t) => String(t).trim());
   }
 
   /* ------------------------------------------------------------------------
