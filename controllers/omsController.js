@@ -14,9 +14,16 @@ import {
 } from '../services/orderStore.js';
 import { createShipment, isConfigured as isShiprocketConfigured } from '../services/shiprocket.js';
 import { sendOrderEmails, sendOrderInvoiceEmail } from '../services/mailer.js';
-import { createInvoicePdf, renderInvoicePrintDocument, renderStickerPrintDocument } from '../services/orderDocuments.js';
+import { createInvoicePdf, renderInvoicePrintDocument, renderStickerPrintDocument, renderPressroomSheetDocument } from '../services/orderDocuments.js';
 import { evaluateCoupon } from '../services/couponService.js';
 import { upsertCustomerFromOrder } from '../services/crmStore.js';
+import { getStagingData, addStagingBatch, removeStagingBatch, pruneProductFromBatches } from '../services/stagingStore.js';
+import {
+  getOrderItemKey,
+  getOrderStagingCounts,
+  buildStagingSnapshot,
+  allocateStagingProcess,
+} from '../services/stagingAggregator.js';
 import { httpError } from '../services/fsUtil.js';
 
 const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -27,9 +34,14 @@ function decorateOrder(order, catalog) {
   const cost = getOrderCost(order, catalog);
   const amountReceived = getOrderAmountReceived(order);
   const shipping = Math.max(0, Math.round(Number(order.shipping) || 0));
+  const stg = getOrderStagingCounts(order);
   return {
     ...order,
     trashed,
+    staged: Boolean(order.staged),
+    staged_at: order.staged_at || null,
+    staged_pending_qty: order.staged && !trashed ? stg.pendingQty : 0,
+    staged_processed_qty: stg.processedQty,
     qa_mode: isQaOrder(order),
     fulfillment_status: order.fulfillment_status || (order.status === 'paid' ? 'confirmed' : order.status === 'cancelled' ? 'cancelled' : 'new'),
     cost,
@@ -38,9 +50,7 @@ function decorateOrder(order, catalog) {
   };
 }
 
-/** GET /api/admin/oms/orders */
-export async function listOmsOrders(_req, res) {
-  const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
+function buildOmsListPayload(orders, storeData, stagingData) {
   const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
   const decorated = orders.map((o) => decorateOrder(o, catalog));
   const active = decorated.filter((o) => !o.trashed);
@@ -55,10 +65,21 @@ export async function listOmsOrders(_req, res) {
     trashedOrders: decorated.length - active.length,
   };
 
-  return res.json({
-    ok: true,
+  return {
     orders: decorated,
     summary,
+    staging: buildStagingSnapshot(orders, storeData, stagingData),
+  };
+}
+
+/** GET /api/admin/oms/orders */
+export async function listOmsOrders(_req, res) {
+  const [orders, storeData, stagingData] = await Promise.all([listOrders(), getStoreData(), getStagingData()]);
+  const payload = buildOmsListPayload(orders, storeData, stagingData);
+
+  return res.json({
+    ok: true,
+    ...payload,
     shiprocketConfigured: isShiprocketConfigured(),
     smtpConfigured: config.mail.enabled,
     textMessagingConfigured: config.messaging.configured,
@@ -240,6 +261,137 @@ export async function updateOmsOrder(req, res) {
   await upsertCustomerFromOrder(next).catch((err) => console.error('[crm] customer upsert failed:', err.message));
 
   return res.json({ ok: true, order: decorateOrder(next, catalog) });
+}
+
+/** POST /api/admin/oms/orders/:receipt/stage — manually toggle an order into/out of Staged Items print queue. */
+export async function toggleOrderStage(req, res) {
+  const existing = await findByReceipt(req.params.receipt);
+  if (!existing) throw httpError(404, 'Order not found.');
+  if (existing.trashed) {
+    return res.status(400).json({ ok: false, error: 'Restore this order from Trash before staging it.' });
+  }
+  const f = String(existing.fulfillment_status || '').toLowerCase();
+  if (existing.status === 'cancelled' || existing.status === 'refunded' || f === 'cancelled') {
+    return res.status(400).json({ ok: false, error: 'Cancelled or refunded orders cannot be staged for printing.' });
+  }
+
+  const desired = typeof req.body?.staged === 'boolean' ? req.body.staged : !Boolean(existing.staged);
+  if (!desired) {
+    const counts = getOrderStagingCounts(existing);
+    if (counts.processedQty > 0) {
+      return res.status(400).json({
+        ok: false,
+        error: `${counts.processedQty} unit(s) from ${existing.receipt} are already in Processed. Move them back from the Processed tab first to unstage.`,
+      });
+    }
+  }
+
+  const now = isoNow();
+  const next = {
+    ...existing,
+    staged: desired,
+    staged_at: desired ? (existing.staged_at || now) : null,
+    updated_at: now,
+  };
+  await saveOrder(next);
+
+  const [orders, storeData, stagingData] = await Promise.all([listOrders(), getStoreData(), getStagingData()]);
+  const payload = buildOmsListPayload(orders, storeData, stagingData);
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  return res.json({ ok: true, order: decorateOrder(next, catalog), ...payload });
+}
+
+/** POST /api/admin/oms/staging/process — moves selected staged product quantities to Processed batches. */
+export async function processStagedItems(req, res) {
+  const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
+  const result = allocateStagingProcess(orders, storeData, req.body.selections, {
+    markPrinting: req.body.markPrinting === true,
+    note: req.body.note || '',
+  });
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, error: result.error });
+  }
+
+  await Promise.all(result.modifiedOrders.map((o) => saveOrder(o)));
+  const stagingData = await addStagingBatch(result.batch);
+  const latestOrders = await listOrders();
+  const payload = buildOmsListPayload(latestOrders, storeData, stagingData);
+  return res.json({ ok: true, batch: result.batch, ...payload });
+}
+
+/** POST /api/admin/oms/staging/batches/:batchId/revert — returns a Processed batch back into Staged Items. */
+export async function revertStagingBatch(req, res) {
+  const { data: stagingData, removed } = await removeStagingBatch(req.params.batchId);
+  if (!removed) throw httpError(404, 'Processed batch not found.');
+
+  const byReceipt = new Map();
+  for (const alloc of removed.allocations || []) {
+    const receipt = String(alloc.receipt || '');
+    if (!receipt) continue;
+    if (!byReceipt.has(receipt)) byReceipt.set(receipt, []);
+    byReceipt.get(receipt).push(alloc);
+  }
+
+  const now = isoNow();
+  for (const [receipt, allocs] of byReceipt.entries()) {
+    const order = await findByReceipt(receipt);
+    if (!order || !Array.isArray(order.items)) continue;
+    for (const alloc of allocs) {
+      const idx = Number(alloc.itemIdx);
+      const item = order.items[idx] || order.items.find((it) => String(it.name || '') === String(alloc.name || ''));
+      if (!item) continue;
+      item.processed_qty = Math.max(0, (Number(item.processed_qty) || 0) - (Number(alloc.qty) || 0));
+    }
+    order.staged = true;
+    order.updated_at = now;
+    await saveOrder(order);
+  }
+
+  const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
+  const payload = buildOmsListPayload(orders, storeData, stagingData);
+  return res.json({ ok: true, revertedBatchId: removed.id, ...payload });
+}
+
+/** POST /api/admin/oms/staging/revert-product — moves all processed units of one product back to Staged Items. */
+export async function revertProcessedProduct(req, res) {
+  const targetKey = String(req.body.key || '').trim();
+  const [orders, storeData] = await Promise.all([listOrders(), getStoreData()]);
+  const catalog = new Map((storeData?.products || []).filter((p) => p?.id).map((p) => [String(p.id), p]));
+  const now = isoNow();
+
+  const modified = [];
+  for (const order of orders) {
+    if (!Array.isArray(order.items)) continue;
+    let changed = false;
+    const nextItems = order.items.map((item) => {
+      if (getOrderItemKey(item, catalog) === targetKey && Number(item.processed_qty) > 0) {
+        changed = true;
+        return { ...item, processed_qty: 0 };
+      }
+      return item;
+    });
+    if (changed) {
+      modified.push({ ...order, items: nextItems, staged: true, updated_at: now });
+    }
+  }
+
+  await Promise.all(modified.map((o) => saveOrder(o)));
+  const stagingData = await pruneProductFromBatches(targetKey);
+  const latestOrders = await listOrders();
+  const payload = buildOmsListPayload(latestOrders, storeData, stagingData);
+  return res.json({ ok: true, ...payload });
+}
+
+/** GET /oms/print-staging — printable A4 Pressroom Job Sheet for Staged Items. */
+export async function printPressroomSheet(req, res) {
+  const [orders, storeData, stagingData] = await Promise.all([listOrders(), getStoreData(), getStagingData()]);
+  const stagingSnapshot = buildStagingSnapshot(orders, storeData, stagingData);
+  const modeFilter = String(req.query.mode || 'all').trim() || 'all';
+  const assetUrl = req.app.locals.assetUrl || ((p) => p);
+  const scriptHref = assetUrl('/js/oms-print.js');
+  const html = renderPressroomSheetDocument(stagingSnapshot, storeData, { modeFilter, scriptHref });
+  res.set('Cache-Control', 'no-store');
+  return res.type('html').send(html);
 }
 
 /** POST /api/admin/oms/orders/:receipt/shiprocket */

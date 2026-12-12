@@ -30,9 +30,12 @@
     cancelled: 'Cancelled',
   };
 
+  const QUICK_FULFILLMENT_STEPS = ['new', 'confirmed', 'printing', 'packed', 'shipped', 'delivered'];
+
   let state = {
     orders: [],
     summary: {},
+    staging: { summary: {}, products: [], batches: [] },
     shiprocketConfigured: false,
     smtpConfigured: false,
     textMessagingConfigured: false,
@@ -46,6 +49,16 @@
     bulkMenuOpen: false,
     dirtyOrder: false,
     saving: false,
+    stagingBusyReceipts: new Set(),
+    stageSubTab: 'staged',
+    stageModeFilter: 'all',
+    stageSearch: '',
+    stageShowZero: true,
+    stageMarkPrinting: false,
+    stageNote: '',
+    selectedStageKeys: new Set(),
+    stageMoveQty: {},
+    stageActionBusy: false,
     newItems: [],
   };
 
@@ -90,6 +103,46 @@
     if (status === 'shipped' || status === 'printing' || status === 'packed') return 'is-info';
     if (status === 'cancelled') return 'is-danger';
     return 'is-warn';
+  }
+
+  function fulfillmentPillClass(status) {
+    const clean = String(status || 'new').toLowerCase();
+    return ['new', 'confirmed', 'printing', 'packed', 'shipped', 'delivered', 'cancelled'].includes(clean)
+      ? `is-${clean}`
+      : 'is-new';
+  }
+
+  function canStageOrder(order) {
+    if (!order || order.trashed) return false;
+    const f = String(order.fulfillment_status || '').toLowerCase();
+    return order.status !== 'cancelled' && order.status !== 'refunded' && f !== 'cancelled';
+  }
+
+  const STAGE_TICK_SVG = '<svg class="oms-stage-tick" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M3.2 8.4l3.1 3.1L12.8 4.6"/></svg>';
+
+  function renderStageButtonHtml(order, { compact = false, id = '' } = {}) {
+    if (!order) return '';
+    const staged = Boolean(order.staged);
+    const busy = state.stagingBusyReceipts.has(order.receipt);
+    const eligible = canStageOrder(order);
+    const title = staged
+      ? `Staged${order.staged_pending_qty > 0 ? ` (${order.staged_pending_qty} to print)` : ' (processed)'} — click to unstage`
+      : 'Stage items from this order into Staged Items print queue';
+    return `
+      <button
+        type="button"
+        ${id ? `id="${esc(id)}"` : ''}
+        class="oms-stage-btn${staged ? ' is-staged' : ''}${compact ? ' is-compact' : ''}"
+        data-stage-toggle="${esc(order.receipt)}"
+        title="${esc(title)}"
+        aria-pressed="${staged ? 'true' : 'false'}"
+        ${busy || (!eligible && !staged) ? 'disabled' : ''}
+      >${staged ? `${STAGE_TICK_SVG}<span>Staged</span>` : '<span>Stage</span>'}</button>`;
+  }
+
+  function resolveCatalogThumb(imgObj) {
+    if (!imgObj || !store || typeof store.resolveImageUrl !== 'function') return '';
+    return store.resolveImageUrl(imgObj, 140);
   }
 
   function formatDate(iso) {
@@ -286,12 +339,14 @@
   function updateSidebarCounts() {
     const activeOrders = state.orders.filter((o) => !o.trashed);
     const trashCount = state.orders.length - activeOrders.length;
+    const pendingPrintUnits = Number(state.staging?.summary?.pendingUnits || 0);
     $('oms-count-all').textContent = String(activeOrders.length);
     $('oms-count-new').textContent = String(state.orders.filter((o) => inQueue(o, 'new')).length);
     $('oms-count-production').textContent = String(state.orders.filter((o) => inQueue(o, 'production')).length);
     $('oms-count-shipped').textContent = String(state.orders.filter((o) => inQueue(o, 'shipped')).length);
     $('oms-count-cancelled').textContent = String(state.orders.filter((o) => inQueue(o, 'cancelled')).length);
     if ($('oms-count-qa')) $('oms-count-qa').textContent = String(state.orders.filter((o) => inQueue(o, 'qa')).length);
+    if ($('oms-count-staged')) $('oms-count-staged').textContent = String(pendingPrintUnits);
     if ($('oms-count-trash')) $('oms-count-trash').textContent = String(trashCount);
 
     document.querySelectorAll('#oms-nav [data-queue]').forEach((btn) => {
@@ -356,20 +411,43 @@
               </p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              ${!order.trashed ? renderStageButtonHtml(order, { id: 'btn-inspector-stage' }) : ''}
               ${order.trashed ? '<span class="adm-badge is-danger">In Trash</span>' : ''}
               ${isQaOrder(order) ? '<span class="adm-badge is-info">QA Mode</span>' : ''}
               <span class="adm-badge ${paymentBadgeClass(order.status)}">${esc(PAYMENT_LABELS[order.status] || order.status)}</span>
-              <span class="adm-badge ${fulfillmentBadgeClass(order.fulfillment_status)}">${esc(FULFILLMENT_LABELS[order.fulfillment_status] || order.fulfillment_status)}</span>
+              <span class="oms-fulfill-pill ${fulfillmentPillClass(order.fulfillment_status)}">${esc(FULFILLMENT_LABELS[order.fulfillment_status] || order.fulfillment_status)}</span>
+            </div>
+          </div>
+
+          <div class="oms-fulfillment-spotlight ${fulfillmentPillClass(order.fulfillment_status)}">
+            <div class="oms-fulfillment-spotlight-head">
+              <div class="oms-fulfillment-spotlight-title">
+                <span>Fulfillment Status *</span>
+                <span class="oms-fulfill-pill ${fulfillmentPillClass(order.fulfillment_status)}" id="ord-fulfill-live-pill">${esc(FULFILLMENT_LABELS[order.fulfillment_status] || order.fulfillment_status)}</span>
+              </div>
+              <span class="ed-help" style="margin:0;font-weight:600">
+                ${order.staged
+        ? (order.staged_pending_qty > 0
+          ? `Staged for printing (${order.staged_pending_qty} unit${order.staged_pending_qty === 1 ? '' : 's'} pending in Staged Items)`
+          : 'Staged & all items processed')
+        : 'Click Stage to add items to pressroom Staged Items queue'}
+              </span>
+            </div>
+            <div class="ed-form-grid" style="grid-template-columns:minmax(220px, 1fr)">
+              <div class="ed-field">
+                <label for="ord-fulfillment">Update Fulfillment Status</label>
+                <select class="ed-select oms-fulfillment-select" id="ord-fulfillment" name="fulfillment_status">
+                  ${Object.entries(FULFILLMENT_LABELS).map(([k, label]) => `<option value="${esc(k)}"${order.fulfillment_status === k ? ' selected' : ''}>${esc(label)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="oms-fulfillment-chips" role="group" aria-label="Quick fulfillment status">
+              ${QUICK_FULFILLMENT_STEPS.map((k) => `
+                <button type="button" class="oms-fulfillment-chip${order.fulfillment_status === k ? ' is-active' : ''}" data-quick-fulfillment="${esc(k)}">${esc(FULFILLMENT_LABELS[k])}</button>`).join('')}
             </div>
           </div>
 
           <div class="ed-form-grid">
-            <div class="ed-field">
-              <label for="ord-fulfillment">Fulfillment Status</label>
-              <select class="ed-select" id="ord-fulfillment" name="fulfillment_status">
-                ${Object.entries(FULFILLMENT_LABELS).map(([k, label]) => `<option value="${esc(k)}"${order.fulfillment_status === k ? ' selected' : ''}>${esc(label)}</option>`).join('')}
-              </select>
-            </div>
             <div class="ed-field">
               <label for="ord-payment">Payment Status</label>
               <select class="ed-select" id="ord-payment" name="status">
@@ -533,10 +611,310 @@
     `;
   }
 
+  function getReadyStageProducts() {
+    const q = state.stageSearch.trim().toLowerCase();
+    const list = Array.isArray(state.staging?.products) ? state.staging.products : [];
+    return list.filter((p) => {
+      if (state.stageModeFilter !== 'all' && p.mode !== state.stageModeFilter) return false;
+      if (!state.stageShowZero && p.stagedQty <= 0) return false;
+      if (q) {
+        const specsHay = (p.stagedSpecs || []).map((s) => `${s.variant} ${s.color} ${s.texture}`).join(' ');
+        const ordersHay = (p.stagedOrders || []).map((o) => `${o.receipt} ${o.customerName}`).join(' ');
+        const hay = `${p.name} ${p.sku} ${p.modeLabel} ${p.categoryLabel} ${specsHay} ${ordersHay}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderStagedSpecsHtml(specs = []) {
+    if (!specs.length) return '<span class="ed-help">—</span>';
+    return `
+      <div class="oms-spec-list">
+        ${specs.map((sp) => `
+          <span class="oms-spec-chip">
+            <strong>${sp.qty}×</strong>
+            <span>${esc(sp.variant || 'Standard')}</span>
+            <span style="opacity:0.6">·</span>
+            <span>${esc(sp.color)}</span>
+            <span style="opacity:0.6">·</span>
+            <span>${esc(sp.texture)}</span>
+          </span>`).join('')}
+      </div>`;
+  }
+
+  function renderStageOrdersHtml(orders = []) {
+    if (!orders.length) return '<span class="ed-help">—</span>';
+    return orders
+      .map((o) => `<button type="button" class="oms-order-chip" data-jump-order="${esc(o.receipt)}" title="${esc(o.customerName)} (${esc(FULFILLMENT_LABELS[o.fulfillment_status] || o.fulfillment_status)})">${esc(o.receipt)} (×${o.qty})</button>`)
+      .join('');
+  }
+
+  function renderStagedWorkspace() {
+    const staging = state.staging || { summary: {}, products: [], batches: [] };
+    const stSum = staging.summary || {};
+    const filteredProducts = getReadyStageProducts();
+    const selectableRows = filteredProducts.filter((p) => p.stagedQty > 0);
+    const selectedReady = selectableRows.filter((p) => state.selectedStageKeys.has(p.key));
+    const allReadySelected = selectableRows.length > 0 && selectedReady.length === selectableRows.length;
+    const processedProducts = (staging.products || [])
+      .filter((p) => p.processedQty > 0)
+      .filter((p) => {
+        if (state.stageModeFilter !== 'all' && p.mode !== state.stageModeFilter) return false;
+        const q = state.stageSearch.trim().toLowerCase();
+        if (!q) return true;
+        return `${p.name} ${p.sku} ${p.modeLabel}`.toLowerCase().includes(q);
+      });
+    const batches = Array.isArray(staging.batches) ? staging.batches : [];
+    const modeEntries = Object.entries(storeData.modes || {});
+
+    const kpiHtml = `
+      <div class="ed-section-head">
+        <div>
+          <p class="ed-kicker">Pressroom Print Queue</p>
+          <h1 class="ed-title">Staged Items &amp; Processed Runs</h1>
+          <p class="ed-subtitle">Click the black <strong>Stage</strong> button on orders to total exact quantities to print across your entire catalog, print a pressroom run sheet, and move completed quantities to <strong>Processed</strong>.</p>
+        </div>
+        <button type="button" class="ed-btn ed-btn-secondary" id="btn-print-pressroom-sheet">Print Pressroom Sheet ↗</button>
+      </div>
+
+      ${Number(stSum.unstagedOpenOrdersCount || 0) > 0 ? `
+        <div class="adm-notice" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <span><strong>${Number(stSum.unstagedOpenOrdersCount)}</strong> active order(s) have not been staged yet. Review them in Orders and click <strong>Stage</strong> manually when ready to include them in your print batch.</span>
+          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-jump-unstaged-orders">View Orders →</button>
+        </div>` : ''}
+
+      <div class="adm-kpi-grid">
+        <div class="adm-kpi-card">
+          <span class="adm-kpi-label">Units To Print</span>
+          <span class="adm-kpi-val">${Number(stSum.pendingUnits || 0)}</span>
+          <span class="adm-kpi-sub">Across ${Number(stSum.pendingProductsCount || 0)} product(s)</span>
+        </div>
+        <div class="adm-kpi-card">
+          <span class="adm-kpi-label">Staged Orders</span>
+          <span class="adm-kpi-val">${Number(stSum.stagedOrdersCount || 0)}</span>
+          <span class="adm-kpi-sub">${Number(stSum.unstagedOpenOrdersCount || 0)} open orders unstaged</span>
+        </div>
+        <div class="adm-kpi-card">
+          <span class="adm-kpi-label">Processed Units</span>
+          <span class="adm-kpi-val">${Number(stSum.processedUnits || 0)}</span>
+          <span class="adm-kpi-sub">${Number(stSum.todayProcessedUnits || 0)} moved today</span>
+        </div>
+        <div class="adm-kpi-card">
+          <span class="adm-kpi-label">Processed Batches</span>
+          <span class="adm-kpi-val">${Number(stSum.batchesCount || 0)}</span>
+          <span class="adm-kpi-sub">${Number(stSum.processedProductsCount || 0)} product(s) completed</span>
+        </div>
+      </div>
+
+      <div class="oms-stage-tabs" role="tablist" aria-label="Pressroom stage views">
+        <button type="button" class="oms-stage-tab-btn${state.stageSubTab === 'staged' ? ' is-active' : ''}" data-stage-subtab="staged" role="tab" aria-selected="${state.stageSubTab === 'staged'}">
+          <span>Staged Items (To Print)</span>
+          <span class="oms-stage-tab-count">${Number(stSum.pendingUnits || 0)}</span>
+        </button>
+        <button type="button" class="oms-stage-tab-btn${state.stageSubTab === 'processed' ? ' is-active' : ''}" data-stage-subtab="processed" role="tab" aria-selected="${state.stageSubTab === 'processed'}">
+          <span>Processed</span>
+          <span class="oms-stage-tab-count">${Number(stSum.processedUnits || 0)}</span>
+        </button>
+      </div>`;
+
+    if (state.stageSubTab === 'staged') {
+      const totalSelectedUnits = selectedReady.reduce((sum, p) => {
+        const raw = state.stageMoveQty[p.key];
+        const qty = raw !== undefined && raw !== '' ? Math.min(p.stagedQty, Math.max(1, Math.round(Number(raw) || 0))) : p.stagedQty;
+        return sum + qty;
+      }, 0);
+
+      els.main.innerHTML = `
+        ${kpiHtml}
+        <div class="oms-stage-toolbar">
+          <div class="oms-stage-filters">
+            <input class="ed-input" id="stage-search" type="search" style="min-width:210px" placeholder="Search product, SKU, variant, order..." value="${esc(state.stageSearch)}" />
+            <select class="ed-select" id="stage-mode-filter" style="width:auto">
+              <option value="all"${state.stageModeFilter === 'all' ? ' selected' : ''}>All Craft Modes</option>
+              ${modeEntries.map(([k, m]) => `<option value="${esc(k)}"${state.stageModeFilter === k ? ' selected' : ''}>${esc(m.label || k)}</option>`).join('')}
+            </select>
+            <label class="ed-checkbox-row" style="font-size:0.8rem">
+              <input type="checkbox" id="chk-stage-show-zero"${state.stageShowZero ? ' checked' : ''} />
+              <span>Show all website products (${(staging.products || []).length})</span>
+            </label>
+          </div>
+          <div class="oms-stage-filters">
+            <label class="ed-checkbox-row" style="font-size:0.78rem" title="Also advance touched New/Confirmed orders to Printing">
+              <input type="checkbox" id="chk-stage-mark-printing"${state.stageMarkPrinting ? ' checked' : ''} />
+              <span>Mark orders "Printing"</span>
+            </label>
+            <input class="ed-input" id="stage-batch-note" style="width:185px" placeholder="Batch note (optional)..." value="${esc(state.stageNote)}" />
+            <button type="button" class="ed-btn ed-btn-primary" id="btn-move-to-processed"${selectedReady.length && !state.stageActionBusy ? '' : ' disabled'}>
+              ${state.stageActionBusy ? 'Moving…' : `Move Selected to Processed (${totalSelectedUnits}) →`}
+            </button>
+          </div>
+        </div>
+
+        <div class="ed-card" style="padding:0;overflow:hidden">
+          <div class="adm-list-toolbar">
+            <label class="adm-select-all-label">
+              <input type="checkbox" id="chk-stage-select-all"${allReadySelected ? ' checked' : ''}${selectableRows.length ? '' : ' disabled'} />
+              <span>Select all ready to print (${selectableRows.length})</span>
+            </label>
+            <span class="ed-help" style="margin:0">Showing ${filteredProducts.length} product(s)</span>
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th style="width:36px"></th>
+                  <th>Product</th>
+                  <th>Variant / Colour / Stock Breakdown</th>
+                  <th>Orders</th>
+                  <th class="is-num">To Print</th>
+                  <th class="is-num">Move Qty</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredProducts.length ? filteredProducts.map((p) => {
+                  const thumb = resolveCatalogThumb(p.image);
+                  const isReady = p.stagedQty > 0;
+                  const checked = isReady && state.selectedStageKeys.has(p.key);
+                  const moveVal = state.stageMoveQty[p.key] !== undefined ? state.stageMoveQty[p.key] : (isReady ? p.stagedQty : 0);
+                  return `
+                    <tr class="${isReady ? '' : 'oms-stage-row-empty'}">
+                      <td>
+                        <input type="checkbox" class="adm-list-check" data-stage-select="${esc(p.key)}" aria-label="Select ${esc(p.name)}"${checked ? ' checked' : ''}${isReady ? '' : ' disabled'} />
+                      </td>
+                      <td>
+                        <div class="oms-stage-prod-cell">
+                          ${thumb ? `<img class="oms-stage-thumb" src="${esc(thumb)}" alt="" />` : '<div class="oms-stage-thumb"></div>'}
+                          <div>
+                            <strong>${esc(p.name)}</strong>${p.soldOut ? ' <span class="adm-badge is-danger">Sold Out</span>' : ''}
+                            <div class="ed-help" style="margin:2px 0 0">${esc(p.sku || 'No SKU')} · ${esc(p.modeLabel || p.categoryLabel || 'Catalog')}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>${renderStagedSpecsHtml(p.stagedSpecs)}</td>
+                      <td>${renderStageOrdersHtml(p.stagedOrders)}</td>
+                      <td class="is-num">
+                        <span class="oms-qty-badge${isReady ? '' : ' is-zero'}">${p.stagedQty}</span>
+                      </td>
+                      <td class="is-num">
+                        ${isReady ? `
+                          <div class="oms-move-qty-wrap">
+                            <input type="number" class="ed-input oms-move-qty-input" min="1" max="${p.stagedQty}" step="1" data-stage-qty="${esc(p.key)}" value="${esc(String(moveVal))}" aria-label="Move quantity for ${esc(p.name)}" />
+                            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" data-quick-process="${esc(p.key)}"${state.stageActionBusy ? ' disabled' : ''}>Move →</button>
+                          </div>` : '<span class="ed-help">—</span>'}
+                      </td>
+                    </tr>`;
+                }).join('') : '<tr><td colspan="6" class="ed-empty">No products match your filter.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // Processed Sub-Tab
+    els.main.innerHTML = `
+      ${kpiHtml}
+      <div class="oms-stage-toolbar">
+        <div class="oms-stage-filters">
+          <input class="ed-input" id="stage-search" type="search" style="min-width:210px" placeholder="Search processed products..." value="${esc(state.stageSearch)}" />
+          <select class="ed-select" id="stage-mode-filter" style="width:auto">
+            <option value="all"${state.stageModeFilter === 'all' ? ' selected' : ''}>All Craft Modes</option>
+            ${modeEntries.map(([k, m]) => `<option value="${esc(k)}"${state.stageModeFilter === k ? ' selected' : ''}>${esc(m.label || k)}</option>`).join('')}
+          </select>
+        </div>
+        <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" data-stage-subtab="staged">← Back to Staged Items</button>
+      </div>
+
+      <div class="ed-card" style="margin-bottom:16px">
+        <div class="ed-card-header">
+          <div>
+            <h2 class="ed-card-title">Processed Products Summary (${processedProducts.length})</h2>
+            <p class="ed-help" style="margin:2px 0 0">Total quantities moved into Processed from your staged orders. Use Move Back if a batch needs re-printing.</p>
+          </div>
+        </div>
+        <div class="adm-table-wrap">
+          <table class="adm-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Processed Specs</th>
+                <th>Orders</th>
+                <th class="is-num">Processed Qty</th>
+                <th class="is-num">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${processedProducts.length ? processedProducts.map((p) => {
+                const thumb = resolveCatalogThumb(p.image);
+                return `
+                  <tr>
+                    <td>
+                      <div class="oms-stage-prod-cell">
+                        ${thumb ? `<img class="oms-stage-thumb" src="${esc(thumb)}" alt="" />` : '<div class="oms-stage-thumb"></div>'}
+                        <div>
+                          <strong>${esc(p.name)}</strong>
+                          <div class="ed-help" style="margin:2px 0 0">${esc(p.sku || 'No SKU')} · ${esc(p.modeLabel || p.categoryLabel || 'Catalog')}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>${renderStagedSpecsHtml(p.processedSpecs)}</td>
+                    <td>${renderStageOrdersHtml(p.processedOrders)}</td>
+                    <td class="is-num"><span class="oms-qty-badge is-processed">${p.processedQty}</span></td>
+                    <td class="is-num">
+                      <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-revert-product="${esc(p.key)}"${state.stageActionBusy ? ' disabled' : ''}>Move Back to Staged</button>
+                    </td>
+                  </tr>`;
+              }).join('') : '<tr><td colspan="5" class="ed-empty">No processed items yet. Select ready products in <strong>Staged Items</strong> and click <strong>Move Selected to Processed</strong>.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h2 class="ed-card-title">Processed Batch History (${batches.length})</h2>
+            <p class="ed-help" style="margin:2px 0 0">Timestamped production runs moved to Processed.</p>
+          </div>
+        </div>
+        <div class="ed-repeat-list">
+          ${batches.length ? batches.map((b) => {
+            const allocs = Array.isArray(b.allocations) ? b.allocations : [];
+            return `
+              <div class="oms-batch-card">
+                <div class="oms-batch-head">
+                  <div>
+                    <strong>${esc(b.id)}</strong> · <span class="adm-badge is-ok">${Number(b.totalQty || 0)} unit(s)</span>
+                    <span class="ed-help" style="margin-left:8px">${formatDate(b.createdAt)}${b.note ? ` · Note: <em>${esc(b.note)}</em>` : ''}</span>
+                  </div>
+                  <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-revert-batch="${esc(b.id)}"${state.stageActionBusy ? ' disabled' : ''}>Revert Batch to Staged</button>
+                </div>
+                <div class="oms-spec-list">
+                  ${allocs.map((a) => `
+                    <span class="oms-spec-chip">
+                      <strong>${a.qty}×</strong>
+                      <span>${esc(a.name)}</span>
+                      ${a.variant ? `<span style="opacity:0.75">(${esc(a.variant)})</span>` : ''}
+                      <span style="opacity:0.6">· ${esc(a.color)} · ${esc(a.texture)} ·</span>
+                      <button type="button" class="oms-order-chip" style="margin:0" data-jump-order="${esc(a.receipt)}">${esc(a.receipt)}</button>
+                    </span>`).join('')}
+                </div>
+              </div>`;
+          }).join('') : '<div class="ed-empty">No print batches recorded yet.</div>'}
+        </div>
+      </div>`;
+  }
+
   function render() {
     updateSidebarCounts();
     if (state.loading && !state.orders.length) {
       els.main.innerHTML = '<div class="ed-card"><div class="ed-empty">Loading orders…</div></div>';
+      return;
+    }
+
+    if (state.queue === 'staged') {
+      renderStagedWorkspace();
       return;
     }
 
@@ -634,9 +1012,10 @@
                       <span class="adm-list-item-amount">${inr(o.total)}</span>
                     </div>
                     <div class="adm-list-item-meta">
-                      ${esc((o.customer && o.customer.name) || 'Unknown')} · ${esc(FULFILLMENT_LABELS[o.fulfillment_status] || o.fulfillment_status)} · ${esc(PAYMENT_LABELS[o.status] || o.status)}
+                      ${esc((o.customer && o.customer.name) || 'Unknown')} · <span class="oms-fulfill-pill ${fulfillmentPillClass(o.fulfillment_status)}">${esc(FULFILLMENT_LABELS[o.fulfillment_status] || o.fulfillment_status)}</span> · ${esc(PAYMENT_LABELS[o.status] || o.status)}
                     </div>
                   </button>
+                  ${!o.trashed ? `<div class="adm-list-row-stage">${renderStageButtonHtml(o, { compact: true })}</div>` : ''}
                 </div>`;
     }).join('') : `<div class="ed-empty">${isTrashView ? 'Trash is empty.' : (state.queue === 'qa' ? 'No QA Mode orders found.' : 'No orders found.')}</div>`}
           </div>
@@ -658,6 +1037,11 @@
       const validReceipts = new Set(state.orders.map((o) => o.receipt));
       state.selectedReceipts = new Set([...state.selectedReceipts].filter((r) => validReceipts.has(r)));
       state.summary = out.summary || {};
+      if (out.staging) {
+        state.staging = out.staging;
+        const readyKeys = new Set((out.staging.products || []).filter((p) => p.stagedQty > 0).map((p) => p.key));
+        state.selectedStageKeys = new Set([...state.selectedStageKeys].filter((k) => readyKeys.has(k)));
+      }
       state.shiprocketConfigured = Boolean(out.shiprocketConfigured);
       state.smtpConfigured = Boolean(out.smtpConfigured);
       state.textMessagingConfigured = Boolean(out.textMessagingConfigured);
@@ -893,10 +1277,42 @@
       return;
     }
 
+    if (t.id === 'stage-search') {
+      state.stageSearch = t.value;
+      render();
+      const next = $('stage-search');
+      if (next) {
+        next.focus();
+        next.setSelectionRange(next.value.length, next.value.length);
+      }
+      return;
+    }
+    if (t.id === 'stage-batch-note') {
+      state.stageNote = t.value;
+      return;
+    }
+    if (t.dataset && t.dataset.stageQty) {
+      state.stageMoveQty[t.dataset.stageQty] = t.value;
+      return;
+    }
+
     const form = t.closest('#oms-order-form');
     if (form) {
       state.dirtyOrder = true;
       updateSidebarCounts();
+      if (t.name === 'fulfillment_status') {
+        const spot = form.querySelector('.oms-fulfillment-spotlight');
+        const pill = $('ord-fulfill-live-pill');
+        const pillCls = fulfillmentPillClass(t.value);
+        if (spot) spot.className = `oms-fulfillment-spotlight ${pillCls}`;
+        if (pill) {
+          pill.className = `oms-fulfill-pill ${pillCls}`;
+          pill.textContent = FULFILLMENT_LABELS[t.value] || t.value;
+        }
+        form.querySelectorAll('[data-quick-fulfillment]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.quickFulfillment === t.value);
+        });
+      }
       const order = getSelectedOrder();
       if (order && (t.name === 'discount' || t.name === 'shipping')) {
         const sub = Number(order.subtotal || 0);
@@ -924,6 +1340,39 @@
   });
 
   els.main.addEventListener('change', (e) => {
+    if (e.target.id === 'stage-mode-filter') {
+      state.stageModeFilter = e.target.value;
+      render();
+      return;
+    }
+
+    if (e.target.id === 'chk-stage-show-zero') {
+      state.stageShowZero = e.target.checked;
+      render();
+      return;
+    }
+
+    if (e.target.id === 'chk-stage-mark-printing') {
+      state.stageMarkPrinting = e.target.checked;
+      return;
+    }
+
+    if (e.target.id === 'chk-stage-select-all') {
+      const readyKeys = getReadyStageProducts().filter((p) => p.stagedQty > 0).map((p) => p.key);
+      if (e.target.checked) readyKeys.forEach((k) => state.selectedStageKeys.add(k));
+      else readyKeys.forEach((k) => state.selectedStageKeys.delete(k));
+      render();
+      return;
+    }
+
+    const stageSelKey = e.target.dataset && e.target.dataset.stageSelect;
+    if (stageSelKey) {
+      if (e.target.checked) state.selectedStageKeys.add(stageSelKey);
+      else state.selectedStageKeys.delete(stageSelKey);
+      render();
+      return;
+    }
+
     if (e.target.id === 'oms-pay-filter') {
       state.paymentFilter = e.target.value;
       render();
@@ -983,7 +1432,218 @@
     }
   }
 
+  async function toggleOrderStage(receipt) {
+    if (!receipt || state.stagingBusyReceipts.has(receipt)) return;
+    state.stagingBusyReceipts.add(receipt);
+    render();
+    try {
+      const res = await fetch(`/api/admin/oms/orders/${encodeURIComponent(receipt)}/stage`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not update staging status.');
+      if (out.orders) state.orders = out.orders;
+      if (out.summary) state.summary = out.summary;
+      if (out.staging) state.staging = out.staging;
+      showToast(out.order?.staged
+        ? `Staged ${receipt} — items added to Staged Items.`
+        : `Unstaged ${receipt} — removed from Staged Items.`);
+    } catch (err) {
+      showToast(err.message || 'Could not stage order.');
+    } finally {
+      state.stagingBusyReceipts.delete(receipt);
+      render();
+    }
+  }
+
+  async function processStageSelections(selections) {
+    if (!selections.length || state.stageActionBusy) return;
+    state.stageActionBusy = true;
+    render();
+    try {
+      const res = await fetch('/api/admin/oms/staging/process', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          selections,
+          markPrinting: state.stageMarkPrinting,
+          note: state.stageNote,
+        }),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not move items to Processed.');
+      if (out.orders) state.orders = out.orders;
+      if (out.summary) state.summary = out.summary;
+      if (out.staging) state.staging = out.staging;
+      selections.forEach((s) => {
+        delete state.stageMoveQty[s.key];
+        state.selectedStageKeys.delete(s.key);
+      });
+      state.stageNote = '';
+      showToast(`Moved ${out.batch?.totalQty || 0} unit(s) to Processed (${out.batch?.id || ''}).`);
+    } catch (err) {
+      showToast(err.message || 'Failed to process staged items.');
+    } finally {
+      state.stageActionBusy = false;
+      render();
+    }
+  }
+
+  async function quickUpdateFulfillment(receipt, fulfillmentStatus) {
+    if (!receipt || !fulfillmentStatus) return;
+    if (state.dirtyOrder) {
+      const sel = $('ord-fulfillment');
+      if (sel) {
+        sel.value = fulfillmentStatus;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      showToast(`Selected "${FULFILLMENT_LABELS[fulfillmentStatus] || fulfillmentStatus}" — click Save Order Changes below.`);
+      return;
+    }
+    state.saving = true;
+    render();
+    try {
+      const res = await fetch(`/api/admin/oms/orders/${encodeURIComponent(receipt)}`, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fulfillment_status: fulfillmentStatus }),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not update fulfillment status.');
+      state.saving = false;
+      await fetchOrders({ silent: true });
+      showToast(`Fulfillment updated to ${FULFILLMENT_LABELS[fulfillmentStatus] || fulfillmentStatus}.`);
+    } catch (err) {
+      state.saving = false;
+      render();
+      showToast(err.message);
+    }
+  }
+
   els.main.addEventListener('click', async (e) => {
+    const stageToggleBtn = e.target.closest('[data-stage-toggle]');
+    if (stageToggleBtn) {
+      await toggleOrderStage(stageToggleBtn.dataset.stageToggle);
+      return;
+    }
+
+    const quickFulfillBtn = e.target.closest('[data-quick-fulfillment]');
+    if (quickFulfillBtn) {
+      const order = getSelectedOrder();
+      if (order) await quickUpdateFulfillment(order.receipt, quickFulfillBtn.dataset.quickFulfillment);
+      return;
+    }
+
+    const subTabBtn = e.target.closest('[data-stage-subtab]');
+    if (subTabBtn) {
+      state.stageSubTab = subTabBtn.dataset.stageSubtab === 'processed' ? 'processed' : 'staged';
+      render();
+      return;
+    }
+
+    const jumpOrderBtn = e.target.closest('[data-jump-order]');
+    if (jumpOrderBtn) {
+      state.queue = 'all';
+      state.selectedReceipt = jumpOrderBtn.dataset.jumpOrder;
+      state.dirtyOrder = false;
+      render();
+      return;
+    }
+
+    if (e.target.id === 'btn-jump-unstaged-orders') {
+      state.queue = 'all';
+      state.dirtyOrder = false;
+      render();
+      return;
+    }
+
+    if (e.target.id === 'btn-print-pressroom-sheet') {
+      const mode = state.stageModeFilter || 'all';
+      window.open(`/oms/print-staging?mode=${encodeURIComponent(mode)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (e.target.id === 'btn-move-to-processed') {
+      const ready = getReadyStageProducts().filter((p) => p.stagedQty > 0 && state.selectedStageKeys.has(p.key));
+      const selections = ready.map((p) => {
+        const raw = state.stageMoveQty[p.key];
+        const qty = raw !== undefined && raw !== '' ? Math.min(p.stagedQty, Math.max(1, Math.round(Number(raw) || p.stagedQty))) : p.stagedQty;
+        return { key: p.key, qty };
+      });
+      await processStageSelections(selections);
+      return;
+    }
+
+    const quickProcessBtn = e.target.closest('[data-quick-process]');
+    if (quickProcessBtn) {
+      const key = quickProcessBtn.dataset.quickProcess;
+      const p = (state.staging?.products || []).find((item) => item.key === key);
+      if (!p || p.stagedQty <= 0) return;
+      const raw = state.stageMoveQty[key];
+      const qty = raw !== undefined && raw !== '' ? Math.min(p.stagedQty, Math.max(1, Math.round(Number(raw) || p.stagedQty))) : p.stagedQty;
+      await processStageSelections([{ key, qty }]);
+      return;
+    }
+
+    const revertBatchBtn = e.target.closest('[data-revert-batch]');
+    if (revertBatchBtn) {
+      const batchId = revertBatchBtn.dataset.revertBatch;
+      if (!confirm(`Move batch ${batchId} back into Staged Items?`)) return;
+      state.stageActionBusy = true;
+      render();
+      try {
+        const res = await fetch(`/api/admin/oms/staging/batches/${encodeURIComponent(batchId)}/revert`, {
+          method: 'POST',
+          credentials: 'same-origin',
+        });
+        const out = await res.json().catch(() => null);
+        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not revert batch.');
+        if (out.orders) state.orders = out.orders;
+        if (out.summary) state.summary = out.summary;
+        if (out.staging) state.staging = out.staging;
+        showToast(`Moved batch ${batchId} back to Staged Items.`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        state.stageActionBusy = false;
+        render();
+      }
+      return;
+    }
+
+    const revertProdBtn = e.target.closest('[data-revert-product]');
+    if (revertProdBtn) {
+      const key = revertProdBtn.dataset.revertProduct;
+      if (!confirm('Move all processed units for this product back into Staged Items?')) return;
+      state.stageActionBusy = true;
+      render();
+      try {
+        const res = await fetch('/api/admin/oms/staging/revert-product', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key }),
+        });
+        const out = await res.json().catch(() => null);
+        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not revert product.');
+        if (out.orders) state.orders = out.orders;
+        if (out.summary) state.summary = out.summary;
+        if (out.staging) state.staging = out.staging;
+        showToast('Moved processed quantities back to Staged Items.');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        state.stageActionBusy = false;
+        render();
+      }
+      return;
+    }
+
     if (e.target.id === 'btn-oms-retry') {
       fetchOrders({ silent: false });
       return;
@@ -1224,9 +1884,9 @@
     }
   });
 
-  // Auto-refresh every 30s if not currently editing an order
+  // Auto-refresh every 30s if not currently editing an order or selecting stage rows
   setInterval(() => {
-    if (!state.dirtyOrder && !state.saving && els.modalBackdrop.hidden) {
+    if (!state.dirtyOrder && !state.saving && !state.stageActionBusy && state.selectedStageKeys.size === 0 && els.modalBackdrop.hidden) {
       render();
       fetchOrders({ silent: true });
     }

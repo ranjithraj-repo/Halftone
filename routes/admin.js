@@ -8,6 +8,9 @@ import {
   createManualOrderSchema,
   updateOmsOrderSchema,
   orderBatchSchema,
+  toggleStageOrderSchema,
+  processStagedItemsSchema,
+  revertProcessedProductSchema,
   crmCustomerSchema,
   newsletterCampaignSchema,
 } from '../schemas/adminTools.js';
@@ -22,6 +25,10 @@ import {
   listOmsOrders,
   createManualOrder,
   updateOmsOrder,
+  toggleOrderStage,
+  processStagedItems,
+  revertStagingBatch,
+  revertProcessedProduct,
   pushOrderToShiprocket,
   resendOrderEmails,
   sendOrderInvoice,
@@ -60,6 +67,10 @@ router.post('/uploads', upload.single('image'), uploadImage);
 router.get('/oms/orders', listOmsOrders);
 router.post('/oms/orders', jsonBody, validate(createManualOrderSchema), createManualOrder);
 router.patch('/oms/orders/:receipt', jsonBody, validate(updateOmsOrderSchema), updateOmsOrder);
+router.post('/oms/orders/:receipt/stage', jsonBody, validate(toggleStageOrderSchema), toggleOrderStage);
+router.post('/oms/staging/process', jsonBody, validate(processStagedItemsSchema), processStagedItems);
+router.post('/oms/staging/batches/:batchId/revert', revertStagingBatch);
+router.post('/oms/staging/revert-product', jsonBody, validate(revertProcessedProductSchema), revertProcessedProduct);
 router.post('/oms/orders/:receipt/shiprocket', pushOrderToShiprocket);
 router.post('/oms/orders/:receipt/resend-email', resendOrderEmails);
 router.post('/oms/orders/:receipt/send-invoice', sendOrderInvoice);

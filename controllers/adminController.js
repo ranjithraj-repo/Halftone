@@ -5,6 +5,7 @@ import { config } from '../config/env.js';
 import { getStoreData, saveStoreData } from '../services/storeData.js';
 import { listOrders, saveOrder, sanitizeReceipt } from '../services/orderStore.js';
 import { getCrmData, replaceCrmData } from '../services/crmStore.js';
+import { getStagingData, replaceStagingData } from '../services/stagingStore.js';
 import { isDbConfigured, dbSaveUpload } from '../services/db.js';
 import { storeDataSchema } from '../schemas/storeData.js';
 import { detectImageSignature } from '../services/imageSignatures.js';
@@ -29,9 +30,14 @@ export async function publishStoreData(req, res) {
   });
 }
 
-/** GET /api/admin/sync/snapshot — exports full live snapshot (Editor + OMS Orders + CRM). */
+/** GET /api/admin/sync/snapshot — exports full live snapshot (Editor + OMS Orders + CRM + Staging). */
 export async function exportLiveSnapshot(_req, res) {
-  const [storeData, orders, crm] = await Promise.all([getStoreData(), listOrders(), getCrmData()]);
+  const [storeData, orders, crm, staging] = await Promise.all([
+    getStoreData(),
+    listOrders(),
+    getCrmData(),
+    getStagingData(),
+  ]);
   res.json({
     ok: true,
     exportedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
@@ -39,6 +45,7 @@ export async function exportLiveSnapshot(_req, res) {
     storeData,
     orders,
     crm,
+    staging,
   });
 }
 
@@ -69,6 +76,10 @@ export async function importLiveSnapshot(req, res) {
 
   if (body.crm && typeof body.crm === 'object') {
     await replaceCrmData(body.crm);
+  }
+
+  if (body.staging && typeof body.staging === 'object') {
+    await replaceStagingData(body.staging);
   }
 
   return res.json({

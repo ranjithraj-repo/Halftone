@@ -295,6 +295,14 @@ const PRINT_STYLES = `
   .stk-from-text { font-size: 7.8pt; line-height: 1.3; }
   .stk-care-tag { border: 1pt solid #111111; padding: 2.5px 5px; font-size: 6.8pt; font-weight: 700; text-align: center; line-height: 1.2; flex-shrink: 0; }
 
+  /* A4 Pressroom Staged Sheet */
+  .doc-pressroom { width: 210mm; min-height: 297mm; padding: 12mm 14mm; display: flex; flex-direction: column; }
+  .prs-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .prs-kpi { border: 1px solid #C8C2B5; background: #FAF8F4; padding: 7px 9px; }
+  .prs-kpi-l { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: #55524B; font-weight: 600; }
+  .prs-kpi-v { font-size: 14pt; font-weight: 700; margin-top: 2px; }
+  .prs-box { width: 15px; height: 15px; border: 1.5pt solid #111111; display: inline-block; }
+
   @media print {
     html, body { background: #FFFFFF; }
     .no-print { display: none !important; }
@@ -357,6 +365,92 @@ export function renderStickerPrintDocument(orders, storeData, { scriptHref = '/j
     toolbarTitle: `${brand} · Delivery Box Sticker`,
     sizeTag: 'A6 · 105 × 148 mm',
     sections,
+    scriptHref,
+  });
+}
+
+export function renderPressroomSheetDocument(stagingSnapshot, storeData, { modeFilter = 'all', scriptHref = '/js/oms-print.js' } = {}) {
+  const brand = String(storeData?.settings?.brandName || 'Halftoned.in');
+  const s = storeData?.settings || {};
+  const logoSvg = getLogoSvg();
+  const ready = (stagingSnapshot?.products || [])
+    .filter((p) => p.stagedQty > 0 && (modeFilter === 'all' || p.mode === modeFilter));
+  const totalUnits = ready.reduce((sum, p) => sum + p.stagedQty, 0);
+  const nowStr = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const rowsHtml = ready.length
+    ? ready.map((p, idx) => {
+        const specsHtml = (p.stagedSpecs || [])
+          .map((sp) => `<div><strong>${sp.qty}×</strong> ${esc(sp.variant || 'Standard')} · ${esc(sp.color)} · ${esc(sp.texture)}</div>`)
+          .join('');
+        const ordersHtml = (p.stagedOrders || [])
+          .map((o) => `${esc(o.receipt)} (×${o.qty})`)
+          .join(', ');
+        return `
+          <tr>
+            <td class="is-center">${idx + 1}</td>
+            <td>
+              <strong>${esc(p.name)}</strong>
+              <div class="inv-item-sub">${esc(p.sku || 'No SKU')} · ${esc(p.modeLabel || 'Studio')}</div>
+            </td>
+            <td><div class="inv-item-sub" style="margin:0;color:#111111">${specsHtml || 'Standard stock'}</div></td>
+            <td><div class="inv-item-sub" style="margin:0">${ordersHtml}</div></td>
+            <td class="is-right" style="font-size:12pt;font-weight:700">${p.stagedQty}</td>
+            <td class="is-center"><span class="prs-box" aria-hidden="true"></span></td>
+          </tr>`;
+      }).join('')
+    : '<tr><td colspan="6" class="is-center" style="padding:20px;color:#55524B">No staged items waiting to print.</td></tr>';
+
+  const sectionHtml = `
+    <section class="doc-sheet doc-pressroom">
+      <header class="inv-header">
+        <div class="inv-brand-block">
+          <div class="inv-logo-row">
+            ${logoSvg ? `<div class="inv-logo">${logoSvg}</div>` : ''}
+            <span class="inv-brand-name">${esc(brand)}</span>
+          </div>
+          <div class="inv-seller-meta">${esc(s.addressLine1 || 'Umamaheswari Prints')} · ${esc(s.addressLine2 || 'Chennai')}</div>
+        </div>
+        <div class="inv-title-block">
+          <div class="inv-kicker">Pressroom Production</div>
+          <h1 class="inv-heading">PRINT RUN SHEET</h1>
+          <table class="inv-meta-table">
+            <tr><th>Generated:</th><td><strong>${esc(nowStr)}</strong></td></tr>
+            <tr><th>Craft Filter:</th><td>${esc(modeFilter === 'all' ? 'All Modes' : modeFilter)}</td></tr>
+          </table>
+        </div>
+      </header>
+      <div class="prs-kpis">
+        <div class="prs-kpi"><div class="prs-kpi-l">Products to Print</div><div class="prs-kpi-v">${ready.length}</div></div>
+        <div class="prs-kpi"><div class="prs-kpi-l">Total Units</div><div class="prs-kpi-v">${totalUnits}</div></div>
+        <div class="prs-kpi"><div class="prs-kpi-l">Staged Orders</div><div class="prs-kpi-v">${Number(stagingSnapshot?.summary?.stagedOrdersCount || 0)}</div></div>
+        <div class="prs-kpi"><div class="prs-kpi-l">Operator Check</div><div class="prs-kpi-v" style="font-size:10pt;color:#55524B">Initial: ________</div></div>
+      </div>
+      <table class="inv-items">
+        <thead>
+          <tr>
+            <th class="is-center" style="width:28px">#</th>
+            <th>Product</th>
+            <th>Print Spec / Ink / Board</th>
+            <th>Staged Orders</th>
+            <th class="is-right">Qty to Print</th>
+            <th class="is-center" style="width:52px">Done</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <footer class="inv-footer">
+        <div>Printed from Halftoned.in OMS Staged Items queue.</div>
+        <div class="inv-sign">${esc(brand)} Pressroom</div>
+      </footer>
+    </section>`;
+
+  return wrapPrintableDocument({
+    title: `Pressroom Run Sheet — ${brand}`,
+    pageRuleCss: '@media print { @page { size: A4 portrait; margin: 12mm; } }',
+    toolbarTitle: `${brand} · Pressroom Print Run Sheet`,
+    sizeTag: 'A4 Portrait',
+    sections: [sectionHtml],
     scriptHref,
   });
 }

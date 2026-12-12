@@ -704,3 +704,407 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+/* OMS Highlighted Fulfillment Status & Manual Stage Buttons */
+@media (min-width: 1081px) {
+  #oms-shell .ed-products-layout {
+    grid-template-columns: 385px minmax(0, 1fr);
+  }
+}
+
+.adm-list-item.is-selected .adm-list-item-meta {
+  opacity: 0.95;
+}
+
+.oms-fulfill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.oms-fulfill-pill.is-new {
+  background: #FFF4DB;
+  color: #8A4B00;
+  border-color: #D98A1C;
+}
+
+.oms-fulfill-pill.is-confirmed {
+  background: #E8F0FE;
+  color: #1A4E8A;
+  border-color: #4A82C4;
+}
+
+.oms-fulfill-pill.is-printing {
+  background: #EFE9FE;
+  color: #4D2599;
+  border-color: #7D55D6;
+}
+
+.oms-fulfill-pill.is-packed {
+  background: #E4F5F3;
+  color: #0F5C54;
+  border-color: #2A9287;
+}
+
+.oms-fulfill-pill.is-shipped {
+  background: #E6F3FF;
+  color: #0D4B8C;
+  border-color: #2A79C7;
+}
+
+.oms-fulfill-pill.is-delivered {
+  background: #E6F7ED;
+  color: #165B38;
+  border-color: #1D6B43;
+}
+
+.oms-fulfill-pill.is-cancelled {
+  background: #FCECEB;
+  color: #9E1E17;
+  border-color: #B3261E;
+}
+
+.adm-list-item.is-selected @media (min-width: 1081px) {
+  #oms-shell .ed-products-layout {
+    grid-template-columns: 385px minmax(0, 1fr);
+  }
+}
+
+.adm-list-item.is-selected .adm-list-item-meta {
+  opacity: 0.95;
+}
+
+.oms-fulfill-pill {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.oms-fulfillment-spotlight {
+  border: 2px solid #D98A1C;
+  border-left-width: 6px;
+  background: #FFFBF2;
+  padding: 13px 15px;
+  margin-bottom: 14px;
+}
+
+.oms-fulfillment-spotlight.is-confirmed {
+  border-color: #2B6CB0;
+  background: #F4F8FF;
+}
+
+.oms-fulfillment-spotlight.is-printing {
+  border-color: #6B46C1;
+  background: #F8F5FF;
+}
+
+.oms-fulfillment-spotlight.is-packed {
+  border-color: #1D7A70;
+  background: #F2FAF9;
+}
+
+.oms-fulfillment-spotlight.is-shipped {
+  border-color: #1A5FB4;
+  background: #F2F7FF;
+}
+
+.oms-fulfillment-spotlight.is-delivered {
+  border-color: #1D6B43;
+  background: #F2FAF5;
+}
+
+.oms-fulfillment-spotlight.is-cancelled {
+  border-color: #B3261E;
+  background: #FEF4F3;
+}
+
+.oms-fulfillment-spotlight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.oms-fulfillment-spotlight-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink, #111111);
+}
+
+.oms-fulfillment-select {
+  font-weight: 700;
+  border: 1.5px solid var(--ink, #111111);
+  background: #FFFFFF;
+}
+
+.oms-fulfillment-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.oms-fulfillment-chip {
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong, rgba(0, 0, 0, 0.28));
+  background: #FFFFFF;
+  color: var(--ink, #111111);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.oms-fulfillment-chip:hover:not(:disabled) {
+  background: var(--paper-alt, #ECE8DF);
+}
+
+.oms-fulfillment-chip.is-active {
+  background: var(--ink, #111111);
+  border-color: var(--ink, #111111);
+  color: #FFFFFF;
+}
+
+/* Black -> Green Tick Stage Button */
+.adm-list-row-stage {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 4px;
+  flex-shrink: 0;
+}
+
+.oms-stage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 78px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1.5px solid #111111;
+  background-color: #111111;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.oms-stage-btn:hover:not(:disabled) {
+  background-color: #2B2B2B;
+}
+
+.oms-stage-btn.is-staged {
+  background-color: #1D6B43;
+  border-color: #1D6B43;
+  color: #FFFFFF;
+}
+
+.oms-stage-btn.is-staged:hover:not(:disabled) {
+  background-color: #165535;
+  border-color: #165535;
+}
+
+.oms-stage-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.oms-stage-btn.is-compact {
+  min-width: 72px;
+  height: 28px;
+  padding: 0 9px;
+  font-size: 0.7rem;
+}
+
+.oms-stage-tick {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+/* Staged Items & Processed Pressroom View */
+.oms-stage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 1.5px solid var(--ink, #111111);
+  padding-bottom: 10px;
+}
+
+.oms-stage-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border: 1.5px solid var(--ink, #111111);
+  background: var(--paper-card, #FAF8F4);
+  color: var(--ink, #111111);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oms-stage-tab-btn.is-active {
+  background: var(--ink, #111111);
+  color: #FFFFFF;
+}
+
+.oms-stage-tab-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.1);
+  font-size: 0.74rem;
+}
+
+.oms-stage-tab-btn.is-active .oms-stage-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.oms-stage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--paper-alt, #ECE8DF);
+  border: 1px solid var(--line-strong, rgba(0, 0, 0, 0.28));
+  margin-bottom: 14px;
+}
+
+.oms-stage-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.oms-stage-prod-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+}
+
+.oms-stage-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong, rgba(0, 0, 0, 0.28));
+  background: var(--off-white, #F5F3EE);
+  flex-shrink: 0;
+}
+
+.oms-spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oms-spec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 2px 7px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.16));
+  background: #FFFFFF;
+  font-size: 0.74rem;
+}
+
+.oms-qty-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  padding: 4px 10px;
+  background: #111111;
+  color: #FFFFFF;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.oms-qty-badge.is-zero {
+  background: var(--off-white, #F5F3EE);
+  color: var(--ink-muted, #55524B);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.16));
+}
+
+.oms-qty-badge.is-processed {
+  background: #1D6B43;
+}
+
+.oms-order-chip {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong, rgba(0, 0, 0, 0.28));
+  background: #FFFFFF;
+  color: var(--ink, #111111);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.oms-order-chip:hover {
+  background: var(--ink, #111111);
+  color: #FFFFFF;
+}
+
+.oms-stage-row-empty {
+  opacity: 0.62;
+}
+
+.oms-move-qty-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oms-move-qty-input {
+  width: 68px;
+  padding: 5px 7px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.oms-batch-card {
+  border: 1px solid var(--line-strong, rgba(0, 0, 0, 0.28));
+  background: #FFFFFF;
+  padding: 12px 14px;
+}
+
+.oms-batch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+}

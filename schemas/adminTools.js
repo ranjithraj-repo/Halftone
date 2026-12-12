@@ -82,3 +82,25 @@ export const newsletterCampaignSchema = z.object({
 export const orderBatchSchema = z.object({
   receipts: z.array(z.string().trim().min(1).max(80)).min(1, 'Select at least one order.').max(500),
 });
+
+export const toggleStageOrderSchema = z.object({
+  staged: z.boolean().optional(),
+});
+
+export const processStagedItemsSchema = z.object({
+  selections: z
+    .array(
+      z.object({
+        key: z.string().trim().min(1).max(200),
+        qty: z.coerce.number().int().min(1).max(100_000).optional(),
+      }),
+    )
+    .min(1, 'Select at least one staged product to move to Processed.')
+    .max(200),
+  markPrinting: z.boolean().optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const revertProcessedProductSchema = z.object({
+  key: z.string().trim().min(1).max(200),
+});
