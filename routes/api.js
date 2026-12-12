@@ -17,7 +17,7 @@ router.post('/newsletter', trackLimiter, validate(newsletterSchema), subscribeNe
 router.post('/quote', orderLimiter, quoteUpload.single('image'), submitQuoteRequest);
 router.post('/orders', orderLimiter, blockDuringMaintenance, validate(createOrderSchema), createOrder);
 router.post('/orders/qa', orderLimiter, blockDuringMaintenance, validate(createOrderSchema), createQaOrder);
-router.post('/orders/verify', validate(verifyPaymentSchema), verifyPayment);
+router.post('/orders/verify', trackLimiter, validate(verifyPaymentSchema), verifyPayment);
 router.get('/orders/track', trackLimiter, trackOrder);
 router.post('/orders/track', trackLimiter, trackOrder);
 

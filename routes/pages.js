@@ -1,19 +1,21 @@
 import { Router } from 'express';
+import { config } from '../config/env.js';
 import { renderPage } from '../controllers/pageController.js';
 import { printOmsDocuments, downloadInvoicePdf, printPressroomSheet } from '../controllers/omsController.js';
 import { adminAuth } from '../middleware/adminAuth.js';
 import { adminLimiter } from '../middleware/rateLimits.js';
 
 const router = Router();
+const { editor: editorPath, oms: omsPath, crm: crmPath } = config.admin.paths;
 
 router.get('/', renderPage('home'));
 router.get('/shop', renderPage('shop'));
 router.get('/about', renderPage('about'));
-router.get('/editor', adminLimiter, adminAuth, renderPage('editor'));
-router.get('/oms', adminLimiter, adminAuth, renderPage('oms'));
-router.get('/oms/print', adminLimiter, adminAuth, printOmsDocuments);
-router.get('/oms/print-staging', adminLimiter, adminAuth, printPressroomSheet);
-router.get('/oms/invoice/:receipt', adminLimiter, adminAuth, downloadInvoicePdf);
-router.get('/crm', adminLimiter, adminAuth, renderPage('crm'));
+router.get(editorPath, adminLimiter, adminAuth, renderPage('editor'));
+router.get(omsPath, adminLimiter, adminAuth, renderPage('oms'));
+router.get(`${omsPath}/print`, adminLimiter, adminAuth, printOmsDocuments);
+router.get(`${omsPath}/print-staging`, adminLimiter, adminAuth, printPressroomSheet);
+router.get(`${omsPath}/invoice/:receipt`, adminLimiter, adminAuth, downloadInvoicePdf);
+router.get(crmPath, adminLimiter, adminAuth, renderPage('crm'));
 
 export default router;

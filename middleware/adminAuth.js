@@ -6,6 +6,8 @@ const safeEqual = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
 
 /** HTTP Basic auth for the editor and admin API (credentials from ADMIN_USERNAME / ADMIN_PASSWORD). */
 export function adminAuth(req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Robots-Tag', 'noindex, nofollow');
   if (!config.admin.enabled) {
     return res
       .status(503)

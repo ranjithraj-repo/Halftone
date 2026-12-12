@@ -1,4 +1,31 @@
+import { config } from '../config/env.js';
 import { getStoreData, toEmbeddedJson } from '../services/storeData.js';
+
+function sanitizePublicStoreData(data) {
+  const settings = data?.settings && typeof data.settings === 'object'
+    ? { ...data.settings, orderNotifyEmail: '' }
+    : { orderNotifyEmail: '' };
+  const products = Array.isArray(data?.products)
+    ? data.products.map((prod) => {
+        if (!prod || typeof prod !== 'object') return prod;
+        const { costPrice: _c, ...publicProd } = prod;
+        if (Array.isArray(publicProd.variants)) {
+          publicProd.variants = publicProd.variants.map((variant) => {
+            if (!variant || typeof variant !== 'object') return variant;
+            const { costPrice: _vc, ...publicVariant } = variant;
+            return publicVariant;
+          });
+        }
+        return publicProd;
+      })
+    : [];
+  return {
+    ...data,
+    settings,
+    coupons: [],
+    products,
+  };
+}
 
 const PAGES = {
   home: {
@@ -43,13 +70,17 @@ export const renderPage = (key) => async (_req, res) => {
   const data = await getStoreData();
   const settings = data.settings || {};
   const isAdminPage = ['editor', 'oms', 'crm'].includes(key);
-  const embeddedData = isAdminPage || !settings.orderNotifyEmail
-    ? data
-    : { ...data, settings: { ...settings, orderNotifyEmail: '' } };
-  res.set('Cache-Control', 'no-cache');
+  const embeddedData = isAdminPage ? data : sanitizePublicStoreData(data);
+  if (isAdminPage) {
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+  } else {
+    res.set('Cache-Control', 'no-cache');
+  }
   res.render(page.view, {
     title: page.title(settings),
     description: page.description(settings),
     storeDataJson: toEmbeddedJson(embeddedData),
+    adminPaths: isAdminPage ? config.admin.paths : null,
   });
 };

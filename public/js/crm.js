@@ -10,6 +10,7 @@
   const storeData = store ? store.load() : { coupons: [], settings: {} };
   const esc = store ? store.escapeHtml : (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (id) => document.getElementById(id);
+  const omsBasePath = (document.body.dataset.omsPath || '').replace(/\/+$/, '');
   const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
   let state = {
@@ -186,7 +187,7 @@
       <div class="ed-card">
         <div class="ed-card-header">
           <h2 class="ed-card-title">Order Profit Breakdown (${orders.length})</h2>
-          <a href="/oms" class="ed-btn ed-btn-secondary ed-btn-sm">Open OMS →</a>
+          <a href="${esc(omsBasePath)}" class="ed-btn ed-btn-secondary ed-btn-sm">Open OMS →</a>
         </div>
         ${orders.length ? `
           <div class="adm-table-wrap">
@@ -314,7 +315,7 @@
       <div class="ed-card">
         <div class="ed-card-header">
           <h3 class="ed-card-title">Order History (${orders.length})</h3>
-          <a href="/oms" class="ed-btn ed-btn-secondary ed-btn-sm">Manage in OMS →</a>
+          <a href="${esc(omsBasePath)}" class="ed-btn ed-btn-secondary ed-btn-sm">Manage in OMS →</a>
         </div>
         ${orders.length ? `
           <div class="adm-table-wrap">

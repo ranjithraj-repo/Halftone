@@ -10,6 +10,7 @@
   const storeData = store ? store.load() : { products: [], settings: {} };
   const esc = store ? store.escapeHtml : (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (id) => document.getElementById(id);
+  const omsBasePath = (document.body.dataset.omsPath || '').replace(/\/+$/, '');
   const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
   const PAYMENT_LABELS = {
@@ -1406,7 +1407,11 @@
       showToast('Select at least one order first.');
       return;
     }
-    const url = `/oms/print?type=${encodeURIComponent(type)}&receipts=${encodeURIComponent(receipts.join(','))}`;
+    if (!omsBasePath) {
+      showToast('OMS print path is unavailable.');
+      return;
+    }
+    const url = `${omsBasePath}/print?type=${encodeURIComponent(type)}&receipts=${encodeURIComponent(receipts.join(','))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
@@ -1563,8 +1568,9 @@
     }
 
     if (e.target.id === 'btn-print-pressroom-sheet') {
+      if (!omsBasePath) return;
       const mode = state.stageModeFilter || 'all';
-      window.open(`/oms/print-staging?mode=${encodeURIComponent(mode)}`, '_blank', 'noopener,noreferrer');
+      window.open(`${omsBasePath}/print-staging?mode=${encodeURIComponent(mode)}`, '_blank', 'noopener,noreferrer');
       return;
     }
 
@@ -1736,8 +1742,8 @@
 
     if (e.target.id === 'btn-download-invoice-pdf') {
       const order = getSelectedOrder();
-      if (order) {
-        window.open(`/oms/invoice/${encodeURIComponent(order.receipt)}.pdf`, '_blank', 'noopener,noreferrer');
+      if (order && omsBasePath) {
+        window.open(`${omsBasePath}/invoice/${encodeURIComponent(order.receipt)}.pdf`, '_blank', 'noopener,noreferrer');
       }
       return;
     }

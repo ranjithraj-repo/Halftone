@@ -62,6 +62,7 @@
     packedIdx: 0,
     cartStep: 1,
     couponCode: '',
+    appliedCoupon: null,
     couponError: '',
   };
 
@@ -69,6 +70,21 @@
      Helpers
      ------------------------------------------------------------------------ */
   const categoryHref = (key) => `/shop?category=${encodeURIComponent(key)}`;
+  function safeHref(rawUrl, fallback = '#') {
+    const raw = String(rawUrl ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim();
+    if (!raw || raw.startsWith('//')) return fallback;
+    if (raw.startsWith('#')) return raw;
+    if (raw.startsWith('/') && !raw.startsWith('/\\')) return raw;
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      if (['https:', 'http:', 'mailto:', 'tel:'].includes(parsed.protocol)) {
+        return raw;
+      }
+    } catch {
+      /* invalid URL */
+    }
+    return fallback;
+  }
   const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
   const formatRate = (amount) => (Number(amount || 0) > 0 ? formatINR(amount) : 'Rate TBA');
   function renderPriceDisplayHtml(amount, product = null, variant = null) {
@@ -169,8 +185,9 @@
         ? ' is-boxed'
         : '';
     const badgeHtml = ann.badge ? `<span class="announcement-badge">${esc(ann.badge)}</span>` : '';
-    const ctaHtml = ann.ctaLabel && ann.ctaHref
-      ? `<a class="announcement-cta" href="${esc(ann.ctaHref)}">${esc(ann.ctaLabel)}</a>`
+    const safeCtaHref = safeHref(ann.ctaHref, '');
+    const ctaHtml = ann.ctaLabel && safeCtaHref
+      ? `<a class="announcement-cta" href="${esc(safeCtaHref)}">${esc(ann.ctaLabel)}</a>`
       : '';
     slot.innerHTML = `
       <div class="announcement-bar${lightClass}${layoutClass}" role="region" aria-label="Store announcement">
@@ -364,9 +381,9 @@
             </a>
             <p class="footer-tagline">${esc(s.footerTagline || '')}</p>
             <div class="footer-socials">
-              ${s.instagramUrl ? `<a href="${esc(s.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>` : ''}
+              ${safeHref(s.instagramUrl, '') ? `<a href="${esc(safeHref(s.instagramUrl, ''))}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>` : ''}
               <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
-              ${s.facebookUrl ? `<a href="${esc(s.facebookUrl)}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
+              ${safeHref(s.facebookUrl, '') ? `<a href="${esc(safeHref(s.facebookUrl, ''))}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
             </div>
             <form class="footer-newsletter" id="footer-newsletter-form">
               <label for="footer-newsletter-email" class="footer-newsletter-label">Pressroom notes &amp; offers</label>
@@ -842,9 +859,10 @@
             ${mediaImg(leadImg, { eager: index < 2 })}
             <span class="product-card-tag">${esc(catLabel)}</span>
             <span class="product-card-rating">★ ${getAverageRating(product.reviews)}</span>
-            ${soldOut ? '<span class="product-card-soldout">Sold Out</span>' : (offerTagText ? `<span class="product-card-offer">${esc(offerTagText)}</span>` : '')}
+            ${offerTagText ? `<span class="product-card-offer">${esc(offerTagText)}</span>` : ''}
           </div>
           <div class="product-card-body">
+            ${soldOut ? '<span class="product-card-soldout">Sold Out</span>' : ''}
             <div class="product-card-top">
               <h3 class="product-card-name">${esc(product.name)}</h3>
               <span class="product-card-price">${priceHtml}</span>
@@ -978,12 +996,12 @@
     const secondaryCta = $('hero-secondary-cta');
     if (primaryCta) {
       primaryCta.textContent = slide.primaryCtaLabel || 'Explore Collection';
-      primaryCta.setAttribute('href', slide.primaryCtaHref || '#suggested');
+      primaryCta.setAttribute('href', safeHref(slide.primaryCtaHref, '#suggested'));
       primaryCta.hidden = slide.primaryCtaLabel === '';
     }
     if (secondaryCta) {
       secondaryCta.textContent = slide.secondaryCtaLabel || 'Browse Categories';
-      secondaryCta.setAttribute('href', slide.secondaryCtaHref || '#categories');
+      secondaryCta.setAttribute('href', safeHref(slide.secondaryCtaHref, '#categories'));
       secondaryCta.hidden = slide.secondaryCtaLabel === '';
     }
 
@@ -1064,6 +1082,82 @@
     }, { passive: true });
   }
 
+  let homeReviewIdx = 0;
+  let homeReviewTotal = 0;
+  let homeReviewTimer = 0;
+  let homeReviewPaused = false;
+
+  function applyHomeReviewDeckPositions() {
+    const grid = $('home-reviews-grid');
+    if (!grid) return;
+    const cards = [...grid.querySelectorAll('.review-notif-card[data-review-idx]')];
+    const total = cards.length;
+    homeReviewTotal = total;
+    if (!total) return;
+
+    const active = ((homeReviewIdx % total) + total) % total;
+    homeReviewIdx = active;
+    const prevIdx = (active - 1 + total) % total;
+    const nextIdx = (active + 1) % total;
+
+    cards.forEach((card, i) => {
+      let slot = 'idle';
+      if (i === active) slot = 'center';
+      else if (total === 2) slot = 'right';
+      else if (total >= 3 && i === prevIdx) slot = 'left';
+      else if (total >= 3 && i === nextIdx) slot = 'right';
+      card.dataset.slot = slot;
+      card.setAttribute('aria-hidden', slot === 'idle' ? 'true' : 'false');
+      card.tabIndex = slot === 'idle' ? -1 : 0;
+    });
+
+    const prevBtn = $('home-reviews-prev');
+    const nextBtn = $('home-reviews-next');
+    if (prevBtn) prevBtn.hidden = total < 2;
+    if (nextBtn) nextBtn.hidden = total < 2;
+  }
+
+  function stopHomeReviewTimer() {
+    if (homeReviewTimer) {
+      clearInterval(homeReviewTimer);
+      homeReviewTimer = 0;
+    }
+  }
+
+  function startHomeReviewTimer() {
+    stopHomeReviewTimer();
+    if (PAGE !== 'home' || homeReviewTotal < 2) return;
+    homeReviewTimer = setInterval(() => {
+      if (homeReviewPaused || document.hidden || els.body.classList.contains('no-scroll')) return;
+      if ($('home-reviews')?.hidden) return;
+      homeReviewIdx = (homeReviewIdx + 1) % homeReviewTotal;
+      applyHomeReviewDeckPositions();
+    }, 3000);
+  }
+
+  function stepHomeReview(delta) {
+    if (homeReviewTotal < 2) return;
+    homeReviewIdx = (homeReviewIdx + delta + homeReviewTotal) % homeReviewTotal;
+    applyHomeReviewDeckPositions();
+    startHomeReviewTimer();
+  }
+
+  function syncExplainerChatConfig() {
+    const chatEl = $('explainer-chat');
+    if (!chatEl) return;
+    const packedEnabled = DATA.settings.showHowItsPacked !== false;
+    const pg = DATA.packedGuide || {};
+    chatEl.dataset.packedEnabled = String(packedEnabled);
+    chatEl.dataset.packedKicker = String(pg.kicker || "How it's packed").trim() || "How it's packed";
+    chatEl.dataset.packedTitle = 'Want to see how every order is packed?';
+    chatEl.dataset.packedCaption = 'Rigid boards, sleeves & studio dispatch boxes.';
+    if (!packedEnabled) {
+      document.dispatchEvent(new CustomEvent('halftoned:reset-chat-topic'));
+    } else {
+      document.dispatchEvent(new CustomEvent('halftoned:sync-chat-topic'));
+    }
+  }
+
   function renderHome(animate) {
     applyMeta();
     const cfg = DATA.modes[state.mode] || {};
@@ -1132,17 +1226,14 @@
         .join('');
     }
 
-    // Explainer floating button & How It's Packed visibility
+    // Explainer floating button & How It's Packed dialogue switcher
     const explainerFab = $('explainer-fab-wrap');
     if (explainerFab) {
       explainerFab.hidden = DATA.settings.showExplainer === false;
     }
-    const arrowDownBtn = $('explainer-arrow-down');
-    if (arrowDownBtn) {
-      arrowDownBtn.hidden = DATA.settings.showHowItsPacked === false;
-    }
+    syncExplainerChatConfig();
 
-    // Selected homepage reviews (notification cards)
+    // Selected homepage reviews (3-card stacked carousel deck)
     const homeReviewsSection = $('home-reviews');
     const homeReviewsGrid = $('home-reviews-grid');
     if (homeReviewsSection && homeReviewsGrid) {
@@ -1164,8 +1255,8 @@
           $('home-reviews-count').textContent = `${pad2(selectedReviews.length)} ${selectedReviews.length === 1 ? 'review' : 'reviews'}`;
         }
         homeReviewsGrid.innerHTML = selectedReviews
-          .map(({ product, review }) => `
-            <article class="review-notif-card" tabindex="0" role="button" data-review-product-id="${esc(product.id)}" aria-label="Read review by ${esc(review.author)} on ${esc(product.name)}">
+          .map(({ product, review }, rIdx) => `
+            <article class="review-notif-card" tabindex="0" role="button" data-review-idx="${rIdx}" data-review-product-id="${esc(product.id)}" aria-label="Read review by ${esc(review.author)} on ${esc(product.name)}">
               <div class="review-notif-head">
                 <span class="review-notif-app">
                   <span class="review-notif-dot" aria-hidden="true"></span>
@@ -1182,6 +1273,11 @@
               </div>
             </article>`)
           .join('');
+        homeReviewIdx = 0;
+        applyHomeReviewDeckPositions();
+        startHomeReviewTimer();
+      } else {
+        stopHomeReviewTimer();
       }
     }
 
@@ -1463,9 +1559,10 @@
           <button type="button" class="suggested-card${spSoldOut ? ' is-soldout' : ''}" data-modal-suggest-id="${esc(sp.id)}" aria-label="View ${esc(sp.name)}${spSoldOut ? ', Sold Out' : ''}">
             <div class="suggested-card-media">
               ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc((leadImg && leadImg.alt) || sp.name)}" loading="lazy" decoding="async" />` : '<div class="media-img media-img-empty" style="width:100%;height:100%"></div>'}
-              ${spSoldOut ? '<span class="suggested-card-soldout">Sold Out</span>' : (offerTagText ? `<span class="suggested-card-offer">${esc(offerTagText)}</span>` : '')}
+              ${offerTagText ? `<span class="suggested-card-offer">${esc(offerTagText)}</span>` : ''}
             </div>
             <div class="suggested-card-body">
+              ${spSoldOut ? '<span class="suggested-card-soldout">Sold Out</span>' : ''}
               <span class="suggested-card-meta">${esc(catLabel)}</span>
               <h4 class="suggested-card-title">${esc(sp.name)}</h4>
               <div class="suggested-card-foot">
@@ -2173,7 +2270,10 @@
     const code = String(rawCode || '').trim().toUpperCase();
     if (!code) return { ok: false, discount: 0, code: '', error: '' };
     const coupons = Array.isArray(DATA.coupons) ? DATA.coupons : [];
-    const coupon = coupons.find((c) => String(c?.code || '').trim().toUpperCase() === code);
+    const fromValidated = state.appliedCoupon && String(state.appliedCoupon.code || '').trim().toUpperCase() === code
+      ? state.appliedCoupon
+      : null;
+    const coupon = fromValidated || coupons.find((c) => String(c?.code || '').trim().toUpperCase() === code);
     if (!coupon || coupon.active === false) {
       return { ok: false, discount: 0, code, error: 'Invalid or inactive coupon code.' };
     }
@@ -2823,10 +2923,10 @@
      Info dialog
      ------------------------------------------------------------------------ */
   function openInfoModal(key) {
-    const data = DATA.infoContent[key];
-    if (!data) return;
-    $('info-modal-kicker').textContent = data.kicker || '';
-    $('info-modal-title').textContent = data.title || '';
+    const data = (DATA.infoContent && DATA.infoContent[key]) || null;
+    if (!data && key !== 'bulk-quote' && key !== 'contact') return;
+    $('info-modal-kicker').textContent = (data && data.kicker) || '';
+    $('info-modal-title').textContent = (data && data.title) || '';
 
     if (key === 'bulk-quote') {
       const hs = DATA.homeSections || {};
@@ -3085,8 +3185,13 @@
       return;
     }
 
-    if (e.target.closest('#explainer-arrow-up')) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (e.target.closest('#home-reviews-prev')) {
+      stepHomeReview(-1);
+      return;
+    }
+
+    if (e.target.closest('#home-reviews-next')) {
+      stepHomeReview(1);
       return;
     }
 
@@ -3144,9 +3249,11 @@
         .then(({ ok, d }) => {
           if (!ok || !d?.ok) {
             state.couponCode = '';
+            state.appliedCoupon = null;
             state.couponError = d?.error || 'Invalid coupon code.';
           } else {
             state.couponCode = d.coupon.code;
+            state.appliedCoupon = d.coupon;
             state.couponError = '';
           }
           renderCart();
@@ -3160,6 +3267,7 @@
 
     if (e.target.closest('#cart-coupon-clear')) {
       state.couponCode = '';
+      state.appliedCoupon = null;
       state.couponError = '';
       renderCart();
       return;
@@ -3231,9 +3339,26 @@
     });
   }
 
+  document.addEventListener('halftoned:open-packed', () => openPackedModal());
+
+  const homeReviewsWrap = $('home-reviews-wrap');
   const homeReviewsGrid = $('home-reviews-grid');
+  if (homeReviewsWrap) {
+    homeReviewsWrap.addEventListener('pointerenter', () => { homeReviewPaused = true; });
+    homeReviewsWrap.addEventListener('pointerleave', () => { homeReviewPaused = false; });
+    homeReviewsWrap.addEventListener('focusin', () => { homeReviewPaused = true; });
+    homeReviewsWrap.addEventListener('focusout', () => { homeReviewPaused = false; });
+  }
   if (homeReviewsGrid) {
     const openFromNotif = (card) => {
+      if (card.dataset.slot === 'left') {
+        stepHomeReview(-1);
+        return;
+      }
+      if (card.dataset.slot === 'right') {
+        stepHomeReview(1);
+        return;
+      }
       openProductModal(card.dataset.reviewProductId);
       requestAnimationFrame(() => {
         if (els.modalReviewsSection) {
@@ -3600,7 +3725,7 @@
           </div>
           ${timelineHtml}
           <div class="track-actions">
-            ${t.track_url ? `<a href="${esc(t.track_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Live Courier Link ↗</a>` : ''}
+            ${safeHref(t.track_url, '') ? `<a href="${esc(safeHref(t.track_url, ''))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Live Courier Link ↗</a>` : ''}
             <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Ask on WhatsApp ↗</a>
           </div>`;
       }
@@ -3669,8 +3794,7 @@
     renderFooter();
     const explainerFab = $('explainer-fab-wrap');
     if (explainerFab) explainerFab.hidden = DATA.settings.showExplainer === false;
-    const arrowDownBtn = $('explainer-arrow-down');
-    if (arrowDownBtn) arrowDownBtn.hidden = DATA.settings.showHowItsPacked === false;
+    syncExplainerChatConfig();
     const allowed = getAllowedModes();
     setMode(allowed.includes(state.mode) ? state.mode : allowed[0], { animate: false });
     renderMaintenance();

@@ -1,5 +1,5 @@
 <%- include('../partials/head', { styles: ["/css/editor.css","/css/admin-suite.css"], noindex: true }) %>
-<body>
+<body data-editor-path="<%= adminPaths.editor %>" data-oms-path="<%= adminPaths.oms %>" data-crm-path="<%= adminPaths.crm %>">
   <header class="ed-topbar">
     <div class="ed-topbar-left">
       <a href="/" class="ed-brand" title="Open storefront">
@@ -9,9 +9,9 @@
       </a>
       <span class="ed-pill-tag">CRM &amp; Revenue</span>
       <nav class="ed-suite-nav" aria-label="Admin tools">
-        <a href="/editor" class="ed-suite-link">Editor</a>
-        <a href="/oms" class="ed-suite-link">OMS</a>
-        <a href="/crm" class="ed-suite-link is-active">CRM</a>
+        <a href="<%= adminPaths.editor %>" class="ed-suite-link">Editor</a>
+        <a href="<%= adminPaths.oms %>" class="ed-suite-link">OMS</a>
+        <a href="<%= adminPaths.crm %>" class="ed-suite-link is-active">CRM</a>
       </nav>
       <span class="ed-status-pill" id="crm-status-pill" data-state="saved">Synced</span>
     </div>
@@ -42,7 +42,7 @@
 
       <div class="ed-sidebar-note">
         <strong>Profit Calculation</strong>
-        <p>Net Profit = Amount Received − Order Production Cost − Shipping. Set product Cost Prices in <a href="/editor">Editor</a> or per order in <a href="/oms">OMS</a>.</p>
+        <p>Net Profit = Amount Received − Order Production Cost − Shipping. Set product Cost Prices in <a href="<%= adminPaths.editor %>">Editor</a> or per order in <a href="<%= adminPaths.oms %>">OMS</a>.</p>
       </div>
     </aside>
 

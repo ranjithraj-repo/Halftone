@@ -948,10 +948,9 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .product-card-soldout {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
   padding: 5px 11px;
   background-color: #111111;
   color: #FFFFFF;
@@ -965,8 +964,7 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .product-card.is-soldout .product-card-media img {
-  opacity: 0.72;
-  filter: grayscale(28%);
+  opacity: 0.78;
 }
 
 .product-card-body {
@@ -1149,6 +1147,23 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-muted);
+}
+
+.bulk-quote-field .track-input {
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.bulk-quote-field textarea.track-input {
+  padding: 10px 12px;
+  min-height: 82px;
+  resize: vertical;
+}
+
+.bulk-quote-field input[type="file"].track-input {
+  padding: 10px 12px;
+  min-height: 46px;
 }
 
 .bulk-quote-actions {
@@ -2059,9 +2074,9 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .suggested-card-soldout {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
   padding: 3px 8px;
   border: 1px solid #B91C1C;
   background-color: #111111;
@@ -2074,8 +2089,7 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .suggested-card.is-soldout .suggested-card-media img {
-  opacity: 0.72;
-  filter: grayscale(28%);
+  opacity: 0.78;
 }
 
 .search-soldout-tag,
@@ -5164,46 +5178,129 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 /* ==========================================================================
-   Homepage Reviews — Notification Cards
+   Homepage Reviews — 3-Card Stacked Carousel Deck
    ========================================================================== */
 .home-reviews-section {
   padding-top: 28px;
-  padding-bottom: 44px;
+  padding-bottom: 54px;
+  overflow: hidden;
 }
 
 .home-reviews-section[hidden] {
   display: none;
 }
 
-.review-notif-grid {
+.review-deck-wrap {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding-top: 14px;
+}
+
+.review-deck-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--black);
+  background-color: var(--off-white);
+  color: var(--black);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 6;
+  box-shadow: 3px 3px 0 var(--black);
+  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.review-deck-arrow[hidden] {
+  display: none;
+}
+
+.review-deck-arrow:hover,
+.review-deck-arrow:focus-visible {
+  background-color: var(--black);
+  color: var(--off-white);
+  box-shadow: 4px 4px 0 #C63626;
+  transform: translate(-1px, -1px);
+  outline: none;
+}
+
+.review-deck-stage {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
 }
 
 .review-notif-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(280px, 39%, 415px);
+  min-height: 205px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 18px;
+  padding: 18px 20px;
   border: 1.5px solid var(--black);
-  background-color: var(--off-white);
+  background-color: #ffffff;
+  color: var(--black);
   cursor: pointer;
   text-align: left;
-  transition: transform 180ms var(--ease-out-expo), box-shadow 180ms var(--ease-out-expo), background-color 160ms ease;
+  transition:
+    transform 480ms var(--ease-out-expo),
+    opacity 360ms ease,
+    background-color 320ms ease,
+    color 320ms ease,
+    box-shadow 360ms ease,
+    border-color 320ms ease;
+  will-change: transform, opacity;
 }
 
-.review-notif-card:hover,
-.review-notif-card:focus-visible {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 var(--black);
+.review-notif-card[data-slot="left"] {
+  z-index: 2;
+  opacity: 0.5;
+  transform: translate3d(-118%, -42%, 0) scale(0.92);
+  box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.25);
+}
+
+.review-notif-card[data-slot="right"] {
+  z-index: 2;
+  opacity: 0.5;
+  transform: translate3d(18%, -42%, 0) scale(0.92);
+  box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.25);
+}
+
+.review-notif-card[data-slot="center"] {
+  z-index: 5;
+  opacity: 1;
+  transform: translate3d(-50%, -53%, 0) scale(1.02);
   background-color: #ffffff;
+  color: var(--black);
+  border-color: var(--black);
+  box-shadow: 6px 6px 0 var(--black);
+}
+
+.review-notif-card[data-slot="idle"] {
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, -30%, 0) scale(0.84);
+}
+
+.review-notif-card[data-slot="left"]:hover,
+.review-notif-card[data-slot="right"]:hover {
+  opacity: 0.8;
 }
 
 .review-notif-card:focus-visible {
   outline: 2px solid var(--black);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .review-notif-head {
@@ -5278,8 +5375,8 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 .review-notif-quote {
   margin: 0;
   color: rgba(255, 255, 255, 0.94);
-  font-size: 0.94rem;
-  line-height: 1.55;
+  font-size: 0.93rem;
+  line-height: 1.52;
 }
 
 .review-notif-foot {
@@ -5308,9 +5405,53 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   color: var(--ink-muted);
 }
 
+@media (max-width: 960px) {
+  .review-notif-card {
+    width: clamp(240px, 44%, 340px);
+  }
+
+  .review-notif-card[data-slot="left"] {
+    transform: translate3d(-108%, -42%, 0) scale(0.88);
+  }
+
+  .review-notif-card[data-slot="right"] {
+    transform: translate3d(8%, -42%, 0) scale(0.88);
+  }
+}
+
 @media (max-width: 760px) {
-  .review-notif-grid {
-    grid-template-columns: 1fr;
+  .review-deck-wrap {
+    gap: 8px;
+  }
+
+  .review-deck-arrow {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+
+  .review-deck-stage {
+    min-height: 270px;
+  }
+
+  .review-notif-card {
+    width: min(86%, 320px);
+    min-height: 190px;
+    padding: 15px;
+  }
+
+  .review-notif-card[data-slot="left"] {
+    opacity: 0.5;
+    transform: translate3d(-66%, -40%, 0) scale(0.84);
+  }
+
+  .review-notif-card[data-slot="right"] {
+    opacity: 0.5;
+    transform: translate3d(-34%, -40%, 0) scale(0.84);
+  }
+
+  .review-notif-card[data-slot="center"] {
+    transform: translate3d(-50%, -52%, 0) scale(1);
   }
 }
 
@@ -5914,6 +6055,23 @@ body.is-search-open .site-header .header-inner::after {
   color: var(--ink-muted);
 }
 
+.bulk-quote-field .track-input {
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.bulk-quote-field textarea.track-input {
+  padding: 10px 12px;
+  min-height: 82px;
+  resize: vertical;
+}
+
+.bulk-quote-field input[type="file"].track-input {
+  padding: 10px 12px;
+  min-height: 46px;
+}
+
 .bulk-quote-actions {
   grid-column: 1 / -1;
   display: flex;
@@ -6139,51 +6297,57 @@ body.is-search-open .site-header .header-inner::after {
   pointer-events: auto;
 }
 
-.explainer-fab-row {
+/* Inside-dialogue How it's made / How it's packed icon switcher */
+.explainer-chat-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  margin-bottom: 6px;
 }
 
-.explainer-fab-arrows {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.explainer-chat-head .explainer-chat-kicker {
+  margin: 0;
 }
 
-.explainer-arrow-btn {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 28px;
-  padding: 0;
-  border: 1.5px solid var(--black);
-  background-color: var(--off-white);
-  color: var(--black);
-  box-shadow: 2px 2px 0 var(--black);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+.explainer-chat-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.explainer-arrow-btn[hidden] {
+.explainer-chat-arrows[hidden] {
   display: none;
 }
 
-.explainer-arrow-btn:hover,
-.explainer-arrow-btn:focus-visible {
-  background-color: var(--black);
-  color: var(--off-white);
-  transform: translate3d(-1px, -1px, 0);
-  box-shadow: 3px 3px 0 #C63626;
+.explainer-chat-arrow-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(245, 243, 238, 0.35);
+  background: transparent;
+  color: rgba(245, 243, 238, 0.82);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.explainer-chat-arrow-btn:hover,
+.explainer-chat-arrow-btn:focus-visible {
+  background-color: rgba(245, 243, 238, 0.16);
+  border-color: #ffffff;
+  color: #ffffff;
   outline: none;
 }
 
-.explainer-arrow-btn:active {
-  transform: none;
-  box-shadow: none;
+.explainer-chat-arrow-btn.is-active {
+  background-color: var(--off-white);
+  border-color: var(--off-white);
+  color: var(--black);
 }
 
 /* How It's Packed carousel modal */

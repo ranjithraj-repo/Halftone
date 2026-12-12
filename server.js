@@ -95,7 +95,7 @@ async function startServer() {
   }
   await getStoreData();
 
-  if (!config.admin.enabled) console.warn('[editor] ADMIN_PASSWORD is not set (min 8 chars) — /editor is disabled.');
+  if (!config.admin.enabled) console.warn('[admin] ADMIN_PASSWORD is not set (min 8 chars) — admin portal is disabled.');
   if (!config.mail.enabled) console.warn('[mailer] SMTP is not configured — order emails will be skipped.');
 
   const server = app.listen(config.port, () => {

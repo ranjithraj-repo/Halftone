@@ -1143,12 +1143,74 @@
   }
 
   if (fab && chat) {
+    const chatKicker = document.getElementById('explainer-chat-kicker');
+    const chatTitle = document.getElementById('explainer-chat-title');
+    const chatCaption = document.getElementById('explainer-chat-caption');
+    const chatArrows = document.getElementById('explainer-chat-arrows');
+    const chatUp = document.getElementById('explainer-chat-up');
+    const chatDown = document.getElementById('explainer-chat-down');
+    let chatTopic = chat.dataset.topic === 'packed' ? 'packed' : 'made';
+
+    const syncChatTopic = () => {
+      if (chat.dataset.packedEnabled === 'false') chatTopic = 'made';
+      chat.dataset.topic = chatTopic;
+      if (chatArrows) chatArrows.hidden = chat.dataset.packedEnabled === 'false';
+      if (chatUp) chatUp.classList.toggle('is-active', chatTopic === 'made');
+      if (chatDown) chatDown.classList.toggle('is-active', chatTopic === 'packed');
+      if (chatTopic === 'packed') {
+        if (chatKicker) chatKicker.textContent = chat.dataset.packedKicker || "How it's packed";
+        if (chatTitle) chatTitle.textContent = chat.dataset.packedTitle || 'Want to see how every order is packed?';
+        if (chatCaption) chatCaption.textContent = chat.dataset.packedCaption || 'Rigid boards, sleeves & studio boxes.';
+      } else {
+        if (chatKicker) chatKicker.textContent = "How it's made";
+        if (chatTitle) chatTitle.textContent = 'Want to know how screen printing works?';
+        if (chatCaption) chatCaption.textContent = 'A 30-second interactive walkthrough.';
+      }
+    };
+
+    const toggleChatTopic = (preferredTopic = null) => {
+      if (chat.dataset.packedEnabled === 'false') {
+        chatTopic = 'made';
+      } else if (preferredTopic && preferredTopic !== chatTopic) {
+        chatTopic = preferredTopic;
+      } else {
+        chatTopic = chatTopic === 'made' ? 'packed' : 'made';
+      }
+      syncChatTopic();
+    };
+
+    if (chatUp) {
+      chatUp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleChatTopic();
+      });
+    }
+    if (chatDown) {
+      chatDown.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleChatTopic();
+      });
+    }
+    document.addEventListener('halftoned:sync-chat-topic', syncChatTopic);
+    document.addEventListener('halftoned:reset-chat-topic', () => {
+      chatTopic = 'made';
+      syncChatTopic();
+    });
+    syncChatTopic();
+
     fab.addEventListener('click', () => {
       if (chat.hidden) showChat({ focus: true });
       else hideChat();
     });
 
-    document.getElementById('explainer-chat-yes').addEventListener('click', open);
+    document.getElementById('explainer-chat-yes').addEventListener('click', () => {
+      if (chatTopic === 'packed' && chat.dataset.packedEnabled !== 'false') {
+        hideChat();
+        document.dispatchEvent(new CustomEvent('halftoned:open-packed'));
+      } else {
+        open();
+      }
+    });
 
     document.getElementById('explainer-chat-no').addEventListener('click', () => {
       try {

@@ -1,5 +1,5 @@
 <%- include('../partials/head', { styles: ["/css/editor.css","/css/admin-suite.css"], noindex: true }) %>
-<body>
+<body data-editor-path="<%= adminPaths.editor %>" data-oms-path="<%= adminPaths.oms %>" data-crm-path="<%= adminPaths.crm %>">
   <header class="ed-topbar">
     <div class="ed-topbar-left">
       <a href="/" class="ed-brand" title="Open storefront">
@@ -9,9 +9,9 @@
       </a>
       <span class="ed-pill-tag">Storefront Editor</span>
       <nav class="ed-suite-nav" aria-label="Admin tools">
-        <a href="/editor" class="ed-suite-link is-active">Editor</a>
-        <a href="/oms" class="ed-suite-link">OMS</a>
-        <a href="/crm" class="ed-suite-link">CRM</a>
+        <a href="<%= adminPaths.editor %>" class="ed-suite-link is-active">Editor</a>
+        <a href="<%= adminPaths.oms %>" class="ed-suite-link">OMS</a>
+        <a href="<%= adminPaths.crm %>" class="ed-suite-link">CRM</a>
       </nav>
       <span class="ed-status-pill" id="ed-status-pill" data-state="saved">Synced</span>
     </div>

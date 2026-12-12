@@ -84,13 +84,28 @@ export const config = {
     viewsDir: path.join(ROOT_DIR, 'views'),
   },
 
-  admin: {
-    username: str('ADMIN_USERNAME', 'admin'),
-    password: str('ADMIN_PASSWORD'),
-    get enabled() {
-      return !isPlaceholder(this.password) && this.password.length >= 8;
-    },
-  },
+  admin: (() => {
+    const normalizePath = (raw, fallback) => {
+      const cleaned = String(raw || '').trim().replace(/^\/+|\/+$/g, '');
+      if (!cleaned || !/^[a-zA-Z0-9_-]{4,64}$/.test(cleaned)) return fallback;
+      const candidate = `/${cleaned}`;
+      if (['/shop', '/about', '/api', '/uploads'].includes(candidate.toLowerCase())) return fallback;
+      return candidate;
+    };
+    const paths = Object.freeze({
+      editor: normalizePath(str('ADMIN_EDITOR_PATH'), '/h-bb34a42b21d6abe0'),
+      oms: normalizePath(str('ADMIN_OMS_PATH'), '/h-c18e00da70e68ba3'),
+      crm: normalizePath(str('ADMIN_CRM_PATH'), '/h-e2db7e97106e0077'),
+    });
+    return {
+      username: str('ADMIN_USERNAME', 'admin'),
+      password: str('ADMIN_PASSWORD'),
+      paths,
+      get enabled() {
+        return !isPlaceholder(this.password) && this.password.length >= 8;
+      },
+    };
+  })(),
 
   razorpay: {
     keyId: str('RAZORPAY_KEY_ID'),
