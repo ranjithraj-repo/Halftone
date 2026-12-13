@@ -315,6 +315,10 @@
       description: String(p?.description || ''),
       specs: Array.isArray(p?.specs) ? store.clone(p.specs) : [],
       images: baseImgs,
+      useCustomThumbnail: p?.useCustomThumbnail === true,
+      thumbnailImage: p?.thumbnailImage && typeof p.thumbnailImage === 'object'
+        ? store.clone(p.thumbnailImage)
+        : { id: '', alt: p?.name || label },
       colors: Array.isArray(p?.colors) ? store.clone(p.colors) : [],
       textures: Array.isArray(p?.textures) ? store.clone(p.textures) : [],
       bulkDiscount: p?.bulkDiscount && typeof p.bulkDiscount === 'object'
@@ -345,6 +349,10 @@
       } else {
         v.images = Array.isArray(p.images) ? store.clone(p.images) : [];
       }
+    }
+    if (v.useCustomThumbnail === undefined) v.useCustomThumbnail = false;
+    if (!v.thumbnailImage || typeof v.thumbnailImage !== 'object') {
+      v.thumbnailImage = { id: '', alt: v.name || p.name || v.label || '' };
     }
     if (!Array.isArray(v.colors)) v.colors = Array.isArray(p.colors) ? store.clone(p.colors) : [];
     if (!Array.isArray(v.textures)) v.textures = Array.isArray(p.textures) ? store.clone(p.textures) : [];
@@ -486,6 +494,8 @@
       images: [
         { id: 'photo-1543168256-4ae2229821f1', alt: 'New stationery piece', caption: 'Front view' },
       ],
+      useCustomThumbnail: false,
+      thumbnailImage: { id: '', alt: 'New stationery piece' },
       colors: store.clone(mode === 'tech-crafted' ? TECH_COLOR_PRESETS.slice(0, 2) : HAND_COLOR_PRESETS.slice(0, 2)),
       textures: store.clone(mode === 'tech-crafted' ? TECH_TEXTURE_PRESETS.slice(0, 2) : HAND_TEXTURE_PRESETS.slice(0, 2)),
       shipping: { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 },
@@ -666,12 +676,46 @@
     const bd = model.bulkDiscount && typeof model.bulkDiscount === 'object' ? model.bulkDiscount : {};
     const ship = model.shipping && typeof model.shipping === 'object' ? model.shipping : {};
 
+    const useCustomThumb = model.useCustomThumbnail === true;
+    const thumbObj = model.thumbnailImage && typeof model.thumbnailImage === 'object'
+      ? model.thumbnailImage
+      : { id: '', alt: model.name || '' };
+
     return `
       <!-- ${scopeLabel}Images -->
       <div class="ed-card">
         <div class="ed-card-header">
-          <h3 class="ed-card-title">${scopeLabel}Images (${imgs.length})</h3>
+          <div>
+            <h3 class="ed-card-title">${scopeLabel}Images (${imgs.length})</h3>
+            <p class="ed-help" style="margin:2px 0 0">${useCustomThumb ? 'Custom thumbnail image is active on cards &amp; previews; gallery stack below opens inside the product page.' : 'First uploaded image in the stack (#1) is used as the product thumbnail.'}</p>
+          </div>
           <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-prod-img">+ Add Image</button>
+        </div>
+        <div style="margin-bottom:14px">
+          <label class="ed-checkbox-row">
+            <input type="checkbox" data-thumb-toggle ${useCustomThumb ? 'checked' : ''} />
+            <span>Use custom thumbnail image <small style="font-weight:400;opacity:0.75">(unchecked = first image in the stack is the thumbnail)</small></span>
+          </label>
+          ${useCustomThumb ? `
+            <div class="ed-image-row ed-thumb-custom-row" style="margin-top:10px;border:1.5px solid var(--ink,#111111);background:var(--paper-alt,#FAF8F4)">
+              ${renderImageThumbnailHtml(thumbObj, 240)}
+              <div class="ed-image-fields">
+                <div class="ed-field is-full">
+                  <label>Thumbnail Image URL / Photo ID / Upload</label>
+                  <div class="ed-url-upload-wrap">
+                    <input class="ed-input" data-thumb-field="id" value="${esc(thumbObj.id || '')}" placeholder="photo-... or https://..." />
+                    <label class="ed-upload-label">
+                      Upload
+                      <input type="file" accept="image/*" data-thumb-upload hidden />
+                    </label>
+                  </div>
+                </div>
+                <div class="ed-field is-full">
+                  <label>Thumbnail Alt Text</label>
+                  <input class="ed-input" data-thumb-field="alt" value="${esc(thumbObj.alt || '')}" placeholder="Describe thumbnail image" />
+                </div>
+              </div>
+            </div>` : ''}
         </div>
         <div class="ed-repeat-list">
           ${imgs.map((img, i) => `
@@ -679,7 +723,7 @@
               ${renderImageThumbnailHtml(img, 240)}
               <div class="ed-image-fields">
                 <div class="ed-field is-full">
-                  <label>Image URL / Unsplash Photo ID / Upload</label>
+                  <label>Image #${i + 1}${i === 0 && !useCustomThumb ? ' <span class="adm-badge" style="margin-left:6px">Active Thumbnail</span>' : ''} · URL / Photo ID / Upload</label>
                   <div class="ed-url-upload-wrap">
                     <input class="ed-input" data-img-field="id" value="${esc(img.id || '')}" placeholder="photo-... or https://..." />
                     <label class="ed-upload-label">
@@ -2540,6 +2584,38 @@
       return;
     }
 
+    // Product or Variant custom thumbnail toggle & fields
+    if (target.dataset.thumbToggle !== undefined) {
+      const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      model.useCustomThumbnail = target.checked;
+      if (!model.thumbnailImage || typeof model.thumbnailImage !== 'object') {
+        model.thumbnailImage = { id: '', alt: model.name || p?.name || '' };
+      }
+      markDirty();
+      renderProductsTab();
+      return;
+    }
+
+    if (target.dataset.thumbField) {
+      const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
+      const row = target.closest('.ed-thumb-custom-row');
+      if (!model) return;
+      if (!model.thumbnailImage || typeof model.thumbnailImage !== 'object') {
+        model.thumbnailImage = { id: '', alt: model.name || p?.name || '' };
+      }
+      model.thumbnailImage[target.dataset.thumbField] = target.value;
+      if (target.dataset.thumbField === 'id' && row) {
+        const prev = row.querySelector('.ed-image-preview');
+        const nextSrc = resolveImage(model.thumbnailImage, 240);
+        if (prev && prev.tagName === 'IMG') prev.src = nextSrc;
+      }
+      markDirty();
+      return;
+    }
+
     // Product or Variant image fields
     if (target.dataset.imgField) {
       const p = getSelectedProduct();
@@ -3057,6 +3133,28 @@
         pendingQuickReviewImages.push({ id: dataUrl, alt: 'Customer review photo' });
         renderReviewsTab();
         showToast('Photo attached to draft review.');
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    // Product or Variant custom thumbnail upload
+    if (target.dataset.thumbUpload !== undefined && target.files && target.files[0]) {
+      const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      try {
+        const dataUrl = await uploadImage(target.files[0]);
+        if (!model.thumbnailImage || typeof model.thumbnailImage !== 'object') {
+          model.thumbnailImage = { id: dataUrl, alt: model.name || p?.name || '' };
+        } else {
+          model.thumbnailImage.id = dataUrl;
+        }
+        model.useCustomThumbnail = true;
+        markDirty();
+        renderProductsTab();
+        showToast('Custom thumbnail image uploaded!');
       } catch (err) {
         showToast(err.message);
       }

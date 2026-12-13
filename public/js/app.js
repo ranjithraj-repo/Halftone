@@ -342,7 +342,7 @@
       .map((p) => {
         const cat = DATA.categories[p.category];
         const mode = DATA.modes[p.mode];
-        const img = (p.images && p.images[0]) || { id: '', alt: p.name };
+        const img = getProductLeadImage(p);
         const pAvail = getProductAvailability(p);
         const availTag = pAvail === 'sold_out'
           ? '<span class="search-soldout-tag">Sold Out</span>'
@@ -791,6 +791,7 @@
         description: '',
         specs: [],
         images: [],
+        thumbnailImage: null,
         colors: [],
         textures: [],
         bulkDiscount: null,
@@ -802,6 +803,9 @@
     const baseTextures = Array.isArray(product.textures) ? product.textures : [];
 
     if (!variant) {
+      const prodCustomThumb = product.useCustomThumbnail === true && resolveImage(product.thumbnailImage, 1200)
+        ? product.thumbnailImage
+        : null;
       return {
         name: String(product.name || ''),
         sku: String(product.sku || ''),
@@ -817,6 +821,7 @@
         description: String(product.description || product.shortDesc || ''),
         specs: baseSpecs,
         images: baseImages,
+        thumbnailImage: prodCustomThumb || baseImages[0] || { id: '', alt: product.name || '' },
         colors: baseColors,
         textures: baseTextures,
         bulkDiscount: product.bulkDiscount && typeof product.bulkDiscount === 'object' ? product.bulkDiscount : null,
@@ -841,6 +846,17 @@
       resolvedImages = baseImages;
     }
 
+    const varCustomThumb = variant.useCustomThumbnail === true && resolveImage(variant.thumbnailImage, 1200)
+      ? variant.thumbnailImage
+      : null;
+    const prodFallbackThumb = !varCustomThumb
+      && product.useCustomThumbnail === true
+      && resolveImage(product.thumbnailImage, 1200)
+      && !varGallery.length
+      && !(variant.image && resolveImage(variant.image, 1200))
+      ? product.thumbnailImage
+      : null;
+
     return {
       name: String(variant.name || '').trim() || String(product.name || ''),
       sku: String(variant.sku !== undefined && String(variant.sku).trim() ? variant.sku : (product.sku || '')),
@@ -860,6 +876,7 @@
         : String(product.description || product.shortDesc || ''),
       specs: Array.isArray(variant.specs) ? variant.specs : baseSpecs,
       images: resolvedImages,
+      thumbnailImage: varCustomThumb || prodFallbackThumb || resolvedImages[0] || { id: '', alt: variant.name || product.name || '' },
       colors: Array.isArray(variant.colors) ? variant.colors : baseColors,
       textures: Array.isArray(variant.textures) ? variant.textures : baseTextures,
       bulkDiscount: (variant.bulkDiscount && typeof variant.bulkDiscount === 'object')
@@ -871,8 +888,8 @@
   function getProductLeadImage(product, variant = null) {
     const variants = getProductVariants(product);
     const chosenVar = variant || (variants.length ? variants[getDefaultVariantIdx(variants)] : null);
-    const imgs = resolveVariantDetails(product, chosenVar).images;
-    return (imgs && imgs[0]) || { id: '', alt: product?.name || '' };
+    const details = resolveVariantDetails(product, chosenVar);
+    return details.thumbnailImage || (details.images && details.images[0]) || { id: '', alt: product?.name || '' };
   }
 
   function productCardHTML(product, index, animate) {
@@ -1685,8 +1702,10 @@
     const product = state.activeProduct;
     const activeVar = getActiveProductVariant(product);
     const details = resolveVariantDetails(product, activeVar);
-    const imgs = Array.isArray(details.images) ? details.images : [];
-    return imgs.length ? imgs : [{ id: '', alt: details.name || product.name, caption: (activeVar && activeVar.label) || 'Preview' }];
+    const imgs = (Array.isArray(details.images) ? details.images : []).filter((im) => im && resolveImage(im, 1200));
+    if (imgs.length) return imgs;
+    if (details.thumbnailImage && resolveImage(details.thumbnailImage, 1200)) return [details.thumbnailImage];
+    return [{ id: '', alt: details.name || product.name, caption: (activeVar && activeVar.label) || 'Preview' }];
   }
 
   function renderCarousel() {
@@ -2267,7 +2286,8 @@
         const { rule, product: p, regularPrice, minOrder, rewardType, offerPrice, remaining, eligible } = ev;
         const claimed = state.cart.find((i) => isOfferCartItem(i) && String(i.offerRuleId) === String(rule.id));
         const pct = minOrder > 0 ? Math.min(100, Math.round((paidSubtotal / minOrder) * 100)) : 100;
-        const thumbSrc = p.images && p.images[0] ? resolveImage(p.images[0], 160) : '';
+        const leadThumb = getProductLeadImage(p, ev.chosenVar);
+        const thumbSrc = resolveImage(leadThumb, 160);
         const thumbHtml = thumbSrc ? `<img src="${esc(thumbSrc)}" alt="" />` : '';
         const defaultHeadline = rewardType === 'free' ? 'Free Gift on Orders {min}+' : 'Special Offer on Orders {min}+';
         const defaultUpsell = rewardType === 'free'

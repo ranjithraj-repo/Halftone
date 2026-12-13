@@ -44,10 +44,12 @@ function getLeadImageObj(product) {
     const vars = product.variants.filter((v) => v && String(v.label || '').trim());
     const def = vars.find((v) => v.isDefault) || vars[0];
     if (def) {
+      if (def.useCustomThumbnail === true && def.thumbnailImage?.id) return def.thumbnailImage;
       if (Array.isArray(def.images) && def.images[0]?.id) return def.images[0];
       if (def.image?.id) return def.image;
     }
   }
+  if (product.useCustomThumbnail === true && product.thumbnailImage?.id) return product.thumbnailImage;
   return Array.isArray(product.images) && product.images[0]?.id ? product.images[0] : null;
 }
 
