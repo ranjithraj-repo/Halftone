@@ -19,11 +19,17 @@ const shippingDimsSchema = z.looseObject({
   heightCm: z.coerce.number().min(0.5).max(1000).optional(),
 });
 
+const bulkTierSchema = z.looseObject({
+  minQty: z.coerce.number().int().min(2).max(10_000),
+  discountPercent: z.coerce.number().min(0).max(99),
+});
+
 const bulkDiscountSchema = z.looseObject({
   enabled: z.boolean().optional(),
   minQty: z.coerce.number().int().min(2).max(10_000).optional(),
   discountPercent: z.coerce.number().min(0).max(99).optional(),
   label: z.string().trim().max(200).optional(),
+  tiers: z.array(bulkTierSchema).max(20).optional(),
 });
 
 const variantSchema = z.looseObject({
@@ -35,6 +41,7 @@ const variantSchema = z.looseObject({
   offerTag: z.string().trim().max(80).optional(),
   showOfferTag: z.boolean().optional(),
   soldOut: z.boolean().optional(),
+  launchingSoon: z.boolean().optional(),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   sku: z.string().trim().max(80).optional(),
   badge: z.string().trim().max(120).optional(),
@@ -61,6 +68,7 @@ const productSchema = z.looseObject({
   offerTag: z.string().trim().max(80).optional(),
   showOfferTag: z.boolean().optional(),
   soldOut: z.boolean().optional(),
+  launchingSoon: z.boolean().optional(),
   bulkDiscount: bulkDiscountSchema.optional(),
   costPrice: z.coerce.number().min(0).max(10_000_000).optional(),
   variantLabel: z.string().max(120).optional(),

@@ -166,6 +166,115 @@
       ].join('\n');
     }
 
+    function normalizeBulkTiers(rawBd, { preserveEmpty = false } = {}) {
+      if (!rawBd || typeof rawBd !== 'object') return [];
+      const rawList = Array.isArray(rawBd.tiers) && rawBd.tiers.length
+        ? rawBd.tiers
+        : (rawBd.minQty !== undefined || rawBd.discountPercent !== undefined
+          ? [{ minQty: rawBd.minQty ?? 10, discountPercent: rawBd.discountPercent ?? 0 }]
+          : []);
+      if (preserveEmpty) {
+        return rawList
+          .filter((row) => row && typeof row === 'object')
+          .map((row) => ({
+            minQty: Math.max(2, Math.min(10000, Math.round(Number(row.minQty) || 2))),
+            discountPercent: Math.min(99, Math.max(0, Number(row.discountPercent ?? 0))),
+          }));
+      }
+      const byMinQty = new Map();
+      rawList.forEach((row) => {
+        if (!row || typeof row !== 'object') return;
+        const minQty = Math.max(2, Math.min(10000, Math.round(Number(row.minQty) || 0)));
+        const pct = Math.min(99, Math.max(0, Number(row.discountPercent) || 0));
+        if (pct <= 0) return;
+        const prev = byMinQty.get(minQty) || 0;
+        if (pct > prev) byMinQty.set(minQty, pct);
+      });
+      return [...byMinQty.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([minQty, discountPercent]) => ({ minQty, discountPercent }));
+    }
+
+    function normalizeBulkDiscount(rawBd, { preserveEmpty = false } = {}) {
+      const tiers = normalizeBulkTiers(rawBd, { preserveEmpty });
+      const first = tiers[0] || { minQty: 10, discountPercent: 50 };
+      return {
+        enabled: Boolean(rawBd && rawBd.enabled === true && (preserveEmpty || tiers.length > 0)),
+        minQty: first.minQty,
+        discountPercent: tiers[0] ? first.discountPercent : 0,
+        label: String((rawBd && rawBd.label) || ''),
+        tiers,
+      };
+    }
+
+    function evaluateBulkDiscount(rawBd, baseUnitPrice, quantity = 1) {
+      const tiers = normalizeBulkTiers(rawBd, { preserveEmpty: false });
+      const enabled = Boolean(rawBd && rawBd.enabled === true && tiers.length > 0);
+      const qty = Math.max(1, Math.round(Number(quantity) || 1));
+      const base = Number(baseUnitPrice || 0);
+      if (!enabled) {
+        return {
+          enabled: false,
+          applied: false,
+          minQty: tiers[0]?.minQty || 10,
+          discountPercent: 0,
+          tiers,
+          nextTier: null,
+          discountedUnit: base,
+          unitPrice: base,
+          regularUnit: base,
+          label: String((rawBd && rawBd.label) || '').trim(),
+        };
+      }
+      let matched = null;
+      let nextTier = null;
+      for (let i = 0; i < tiers.length; i += 1) {
+        if (qty >= tiers[i].minQty) matched = tiers[i];
+        else if (!nextTier) nextTier = tiers[i];
+      }
+      const applied = Boolean(matched);
+      const discountPercent = matched ? matched.discountPercent : 0;
+      const minQty = matched ? matched.minQty : tiers[0].minQty;
+      const discountedUnit = base > 0
+        ? Math.max(1, Math.round((base * (100 - discountPercent)) / 100))
+        : 0;
+      return {
+        enabled: true,
+        applied,
+        minQty,
+        discountPercent,
+        tiers,
+        nextTier,
+        discountedUnit,
+        unitPrice: applied ? discountedUnit : base,
+        regularUnit: base,
+        label: String((rawBd && rawBd.label) || '').trim(),
+      };
+    }
+
+    function getAvailabilityStatus(product, variant = null, variants = null) {
+      if (!product) return 'available';
+      const list = Array.isArray(variants)
+        ? variants
+        : (product.productType === 'standalone'
+          ? []
+          : (Array.isArray(product.variants) ? product.variants.filter((v) => v && String(v.label || '').trim()) : []));
+      if (product.soldOut === true) return 'sold_out';
+      if (variant && variant.soldOut === true) return 'sold_out';
+      if (list.length > 0 && list.every((v) => v.soldOut === true)) return 'sold_out';
+
+      if (product.launchingSoon === true) return 'launching_soon';
+      if (variant && variant.launchingSoon === true) return 'launching_soon';
+      if (
+        list.length > 0
+        && list.every((v) => v.soldOut === true || v.launchingSoon === true)
+        && list.some((v) => v.launchingSoon === true)
+      ) {
+        return 'launching_soon';
+      }
+      return 'available';
+    }
+
     window.HalftonedStore = {
       STORAGE_KEY,
       DEFAULTS: clone(defaultData),
@@ -179,6 +288,10 @@
       escapeHtml,
       formatInlineText,
       serializeAsJs,
+      normalizeBulkTiers,
+      normalizeBulkDiscount,
+      evaluateBulkDiscount,
+      getAvailabilityStatus,
     };
   }
 

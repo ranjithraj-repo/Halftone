@@ -5,6 +5,11 @@ import { saveOrder, generateReceipt } from '../services/orderStore.js';
 import { markOrderPaid, finalizeConfirmedOrder } from '../services/orderProcessing.js';
 import { evaluateCoupon } from '../services/couponService.js';
 import { upsertCustomerFromOrder } from '../services/crmStore.js';
+import {
+  getValidVariants,
+  getSelectionAvailability,
+  evaluateBulkDiscountForQty,
+} from '../services/catalogHelpers.js';
 
 const isoNow = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 const round = (n, digits) => Number(n.toFixed(digits));
@@ -17,13 +22,6 @@ export async function validateCoupon(req, res) {
     return res.status(400).json({ ok: false, error: result.error });
   }
   return res.json({ ok: true, coupon: result.coupon, discount: result.discount });
-}
-
-function getValidVariants(prod) {
-  if (!prod || prod.productType === 'standalone') return [];
-  return Array.isArray(prod.variants)
-    ? prod.variants.filter((v) => v && String(v.label || '').trim())
-    : [];
 }
 
 function resolveProductVariant(prod, requestedVariant) {
@@ -42,13 +40,14 @@ function resolveProductVariant(prod, requestedVariant) {
   return { ok: true, variant: fallback };
 }
 
-function isProductOrVariantSoldOut(prod, variant = null) {
-  if (!prod) return false;
-  if (prod.soldOut === true) return true;
-  if (variant && variant.soldOut === true) return true;
-  const variants = getValidVariants(prod);
-  if (variants.length > 0 && variants.every((v) => v.soldOut === true)) return true;
-  return false;
+function getAvailabilityBlockError(prod, variant = null) {
+  const status = getSelectionAvailability(prod, variant);
+  if (status === 'available') return '';
+  const itemName = (variant && variant.name && variant.name.trim()) || prod.name || prod.id;
+  const optNote = variant ? ` (${variant.label})` : '';
+  return status === 'sold_out'
+    ? `"${itemName}${optNote}" is currently sold out and cannot be ordered.`
+    : `"${itemName}${optNote}" is launching soon and cannot be ordered yet.`;
 }
 
 function resolveShipDims(prod, defaults, variant = null) {
@@ -109,10 +108,9 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
       return { ok: false, status: 400, error: variantRes.error };
     }
     const selectedVar = variantRes.variant;
-    if (isProductOrVariantSoldOut(prod, selectedVar)) {
-      const soldName = (selectedVar && selectedVar.name && selectedVar.name.trim()) || prod.name || prod.id;
-      const optNote = selectedVar ? ` (${selectedVar.label})` : '';
-      return { ok: false, status: 400, error: `"${soldName}${optNote}" is currently sold out and cannot be ordered.` };
+    const availErr = getAvailabilityBlockError(prod, selectedVar);
+    if (availErr) {
+      return { ok: false, status: 400, error: availErr };
     }
     const baseUnitPrice = Math.round(Number(selectedVar ? selectedVar.price : prod.price) || 0);
     if (baseUnitPrice <= 0) {
@@ -122,13 +120,11 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     const rawBd = (selectedVar && selectedVar.bulkDiscount && typeof selectedVar.bulkDiscount === 'object')
       ? selectedVar.bulkDiscount
       : prod.bulkDiscount;
-    const bd = rawBd && typeof rawBd === 'object' ? rawBd : null;
-    const bulkMin = Math.max(2, Math.round(Number(bd?.minQty) || 10));
-    const bulkPct = Math.min(99, Math.max(0, Number(bd?.discountPercent) || 0));
-    const bulkApplied = Boolean(bd && bd.enabled === true && bulkPct > 0 && qty >= bulkMin);
-    const unitPrice = bulkApplied
-      ? Math.max(1, Math.round((baseUnitPrice * (100 - bulkPct)) / 100))
-      : baseUnitPrice;
+    const bulk = evaluateBulkDiscountForQty(rawBd, baseUnitPrice, qty);
+    const bulkApplied = bulk.applied;
+    const bulkMin = bulk.minQty;
+    const bulkPct = bulk.discountPercent;
+    const unitPrice = bulk.unitPrice;
     const lineTotal = unitPrice * qty;
     const rawCost = selectedVar && selectedVar.costPrice !== undefined ? selectedVar.costPrice : prod.costPrice;
     const unitCost = Math.max(0, Math.round(Number(rawCost) || 0));
@@ -202,8 +198,9 @@ export function buildServerOrderDraft(rawItems, rawCouponCode, storeData) {
     const chosenVar = rule.variant
       ? variants.find((v) => String(v.label).trim().toLowerCase() === String(rule.variant).trim().toLowerCase())
       : (variants.find((v) => v.isDefault) || variants[0] || null);
-    if (isProductOrVariantSoldOut(prod, chosenVar)) {
-      return { ok: false, status: 400, error: `"${prod.name || prod.id}" is currently sold out.` };
+    const availErr = getAvailabilityBlockError(prod, chosenVar);
+    if (availErr) {
+      return { ok: false, status: 400, error: availErr };
     }
     const regularPrice = Math.round(Number(chosenVar ? chosenVar.price : prod.price || 0));
     const rewardType = rule.rewardType === 'discounted' ? 'discounted' : 'free';

@@ -947,24 +947,36 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   box-shadow: 2px 2px 0 var(--black);
 }
 
-.product-card-soldout {
+.product-card-soldout,
+.product-card-launching {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
   padding: 5px 11px;
-  background-color: #111111;
-  color: #FFFFFF;
-  border: 1.5px solid #B91C1C;
   font-family: var(--font-body);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.product-card-soldout {
+  background-color: #111111;
+  color: #FFFFFF;
+  border: 1.5px solid #B91C1C;
   box-shadow: 2px 2px 0 #B91C1C;
 }
 
-.product-card.is-soldout .product-card-media img {
-  opacity: 0.78;
+.product-card-launching {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1.5px solid #B45309;
+  box-shadow: 2px 2px 0 #B45309;
+}
+
+.product-card.is-soldout .product-card-media img,
+.product-card.is-launching .product-card-media img {
+  opacity: 0.82;
 }
 
 .product-card-body {
@@ -1596,6 +1608,12 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   text-transform: uppercase;
 }
 
+.modal-soldout-tag.is-launching {
+  border-color: #B45309;
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
 .modal-soldout-tag[hidden] {
   display: none;
 }
@@ -1697,20 +1715,31 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   color: var(--off-white);
 }
 
-.option-btn.is-soldout {
-  opacity: 0.72;
+.option-btn.is-soldout,
+.option-btn.is-launching {
+  opacity: 0.78;
   border-style: dashed;
 }
 
-.option-soldout-pill {
+.option-soldout-pill,
+.option-launching-pill {
   display: inline-block;
   padding: 2px 6px;
-  background-color: #991B1B;
-  color: #FFFFFF;
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.option-soldout-pill {
+  background-color: #991B1B;
+  color: #FFFFFF;
+}
+
+.option-launching-pill {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #B45309;
 }
 
 .swatch-pair {
@@ -1766,6 +1795,7 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .add-to-cart-btn.is-soldout,
+.add-to-cart-btn.is-launching,
 .add-to-cart-btn:disabled {
   background-color: #3F3B36;
   border-color: #3F3B36;
@@ -1773,6 +1803,12 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   opacity: 0.88;
   cursor: not-allowed;
   justify-content: center;
+}
+
+.add-to-cart-btn.is-launching {
+  background-color: #78350F;
+  border-color: #78350F;
+  color: #FEF3C7;
 }
 
 .qty-btn:disabled {
@@ -1802,6 +1838,13 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 10px;
+}
+
+.modal-bulk-tiers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .modal-bulk-btn {
@@ -2073,14 +2116,12 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   text-transform: uppercase;
 }
 
-.suggested-card-soldout {
+.suggested-card-soldout,
+.suggested-card-launching {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
   padding: 3px 8px;
-  border: 1px solid #B91C1C;
-  background-color: #111111;
-  color: #FFFFFF;
   font-family: var(--font-body);
   font-size: 9px;
   font-weight: 700;
@@ -2088,23 +2129,49 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   text-transform: uppercase;
 }
 
-.suggested-card.is-soldout .suggested-card-media img {
-  opacity: 0.78;
+.suggested-card-soldout {
+  border: 1px solid #B91C1C;
+  background-color: #111111;
+  color: #FFFFFF;
+}
+
+.suggested-card-launching {
+  border: 1px solid #B45309;
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+.suggested-card.is-soldout .suggested-card-media img,
+.suggested-card.is-launching .suggested-card-media img {
+  opacity: 0.82;
 }
 
 .search-soldout-tag,
-.cart-soldout-pill {
+.cart-soldout-pill,
+.search-launching-tag,
+.cart-launching-pill {
   display: inline-block;
   margin-left: 6px;
   padding: 2px 6px;
-  background-color: #991B1B;
-  color: #FFFFFF;
   font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: middle;
+}
+
+.search-soldout-tag,
+.cart-soldout-pill {
+  background-color: #991B1B;
+  color: #FFFFFF;
+}
+
+.search-launching-tag,
+.cart-launching-pill {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #B45309;
 }
 
 .cart-item.is-soldout {

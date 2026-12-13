@@ -307,6 +307,7 @@
       offerTag: String(p?.offerTag || ''),
       showOfferTag: p?.showOfferTag === true,
       soldOut: false,
+      launchingSoon: false,
       costPrice: Math.max(0, Number(p?.costPrice || 0)),
       sku: String(p?.sku || ''),
       badge: String(p?.badge || ''),
@@ -318,7 +319,7 @@
       textures: Array.isArray(p?.textures) ? store.clone(p.textures) : [],
       bulkDiscount: p?.bulkDiscount && typeof p.bulkDiscount === 'object'
         ? store.clone(p.bulkDiscount)
-        : { enabled: true, minQty: 10, discountPercent: 50, label: '' },
+        : { enabled: true, minQty: 10, discountPercent: 50, label: '', tiers: [{ minQty: 10, discountPercent: 50 }] },
       shipping: p?.shipping && typeof p.shipping === 'object'
         ? store.clone(p.shipping)
         : { weightKg: 0.25, lengthCm: 22, breadthCm: 16, heightCm: 2 },
@@ -333,6 +334,7 @@
     if (v.offerTag === undefined) v.offerTag = String(p.offerTag || '');
     if (v.showOfferTag === undefined) v.showOfferTag = p.showOfferTag === true;
     if (v.soldOut === undefined) v.soldOut = false;
+    if (v.launchingSoon === undefined) v.launchingSoon = false;
     if (v.showCompareAtPrice === undefined) v.showCompareAtPrice = p.showCompareAtPrice === true;
     if (v.shortDesc === undefined) v.shortDesc = String(p.shortDesc || '');
     if (v.description === undefined) v.description = String(p.description || '');
@@ -349,7 +351,7 @@
     if (!v.bulkDiscount || typeof v.bulkDiscount !== 'object') {
       v.bulkDiscount = p.bulkDiscount && typeof p.bulkDiscount === 'object'
         ? store.clone(p.bulkDiscount)
-        : { enabled: false, minQty: 10, discountPercent: 50, label: '' };
+        : { enabled: false, minQty: 10, discountPercent: 50, label: '', tiers: [{ minQty: 10, discountPercent: 50 }] };
     }
     if (!v.shipping || typeof v.shipping !== 'object') {
       v.shipping = p.shipping && typeof p.shipping === 'object'
@@ -378,12 +380,31 @@
     return false;
   }
 
+  function isProductLaunchingSoon(p) {
+    if (!p || isProductSoldOut(p)) return false;
+    if (p.launchingSoon === true) return true;
+    if (isVariantModeProduct(p)) {
+      const vars = Array.isArray(p.variants) ? p.variants.filter((v) => v && String(v.label || '').trim()) : [];
+      if (
+        vars.length > 0
+        && vars.every((v) => v.soldOut === true || v.launchingSoon === true)
+        && vars.some((v) => v.launchingSoon === true)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function renderProductListNameHtml(p) {
-    return `${esc(p.name)}${isProductSoldOut(p) ? ' <span class="adm-badge is-danger ed-soldout-mini">Sold Out</span>' : ''}`;
+    if (isProductSoldOut(p)) return `${esc(p.name)} <span class="adm-badge is-danger ed-soldout-mini">Sold Out</span>`;
+    if (isProductLaunchingSoon(p)) return `${esc(p.name)} <span class="adm-badge is-warn ed-launching-mini">Launching Soon</span>`;
+    return esc(p.name);
   }
 
   function renderVariantTabInnerHtml(v, idx) {
-    return `<span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${idx + 1}`)}${v.soldOut ? ' · Sold Out' : ''}</span> <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>`;
+    const tag = v.soldOut ? ' · Sold Out' : (v.launchingSoon ? ' · Launching Soon' : '');
+    return `<span>${v.isDefault ? '★ ' : ''}${esc(v.label || `Variant ${idx + 1}`)}${tag}</span> <small style="opacity:0.8">· ${Number(v.price || 0) > 0 ? `₹${Number(v.price).toLocaleString('en-IN')}` : 'Rate TBA'}</small>`;
   }
 
   function getProductDisplayPrice(p) {
@@ -451,7 +472,8 @@
       offerTag: '',
       showOfferTag: false,
       soldOut: false,
-      bulkDiscount: { enabled: true, minQty: 10, discountPercent: 50, label: '' },
+      launchingSoon: false,
+      bulkDiscount: { enabled: true, minQty: 10, discountPercent: 50, label: '', tiers: [{ minQty: 10, discountPercent: 50 }] },
       costPrice: 0,
       badge: mode === 'tech-crafted' ? 'Full-colour print' : 'Hand screen-printed',
       featured: false,
@@ -613,10 +635,14 @@
             </label>
           </div>
           ${isVar ? `
-            <div class="ed-field is-full">
+            <div class="ed-field is-full" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
               <label class="ed-checkbox-row ed-soldout-toggle">
                 <input type="checkbox" ${fieldAttr('soldOut')} ${model.soldOut ? 'checked' : ''} />
-                <span>Sold Out (mark this variant out of stock &amp; disable ordering)</span>
+                <span>Sold Out (out of stock &amp; disable ordering)</span>
+              </label>
+              <label class="ed-checkbox-row ed-launching-toggle">
+                <input type="checkbox" ${fieldAttr('launchingSoon')} ${model.launchingSoon ? 'checked' : ''} />
+                <span>Launching Soon (coming soon &amp; disable ordering)</span>
               </label>
             </div>` : ''}
           <div class="ed-field is-full">
@@ -682,35 +708,52 @@
       </div>
 
       <!-- ${scopeLabel}Bulk Quantity Discount -->
-      <div class="ed-card">
-        <div class="ed-card-header">
-          <div>
-            <h3 class="ed-card-title">${scopeLabel}Bulk Order Discount</h3>
-            <p class="ed-help" style="margin:2px 0 0">Shown in Product Description &amp; auto-applied when ordering the minimum quantity or more.</p>
+      ${(() => {
+        const tiers = Array.isArray(bd.tiers) && bd.tiers.length
+          ? bd.tiers
+          : [{ minQty: Number(bd.minQty || 10), discountPercent: Number(bd.discountPercent ?? 50) }];
+        return `
+        <div class="ed-card">
+          <div class="ed-card-header">
+            <div>
+              <h3 class="ed-card-title">${scopeLabel}Bulk Order Discounts (${tiers.length} ${tiers.length === 1 ? 'tier' : 'tiers'})</h3>
+              <p class="ed-help" style="margin:2px 0 0">Add multiple bulk tiers (e.g. 5+ → 50% off, 10+ → 60% off). Highest matching tier applies automatically.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <label class="ed-checkbox-row" style="font-size:0.84rem">
+                <input type="checkbox" data-bulk-field="enabled" ${bd.enabled ? 'checked' : ''} />
+                <span>Enable Bulk Offer</span>
+              </label>
+              <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-bulk-tier">+ Add Tier</button>
+            </div>
           </div>
-          <label class="ed-checkbox-row" style="font-size:0.84rem">
-            <input type="checkbox" data-bulk-field="enabled" ${bd.enabled ? 'checked' : ''} />
-            <span>Enable Bulk Offer</span>
-          </label>
-        </div>
-        <div class="ed-form-grid">
-          <div class="ed-field">
-            <label>Minimum Bulk Quantity</label>
-            <input class="ed-input" type="number" min="2" step="1" data-bulk-field="minQty" value="${Number(bd.minQty || 10)}" />
+          <div class="ed-repeat-list" style="margin-bottom:12px">
+            ${tiers.map((t, i) => `
+              <div class="ed-bulk-tier-row" data-bulk-tier-idx="${i}">
+                <div class="ed-field">
+                  <label>Min Qty</label>
+                  <input class="ed-input" type="number" min="2" max="10000" step="1" data-bulk-tier-field="minQty" value="${Number(t.minQty || 2)}" />
+                </div>
+                <div class="ed-field">
+                  <label>Discount (%)</label>
+                  <input class="ed-input" type="number" min="0" max="99" step="1" data-bulk-tier-field="discountPercent" value="${Number(t.discountPercent ?? 0)}" />
+                </div>
+                <span class="ed-bulk-tier-summary">Buy ${Number(t.minQty || 2)}+ → ${Number(t.discountPercent ?? 0)}% off</span>
+                <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-bulk-tier-del title="Remove bulk tier">✕</button>
+              </div>
+            `).join('') || '<div class="ed-empty">No bulk tiers configured yet. Click + Add Tier.</div>'}
           </div>
-          <div class="ed-field">
-            <label>Discount (%)</label>
-            <input class="ed-input" type="number" min="0" max="99" step="1" data-bulk-field="discountPercent" value="${Number(bd.discountPercent ?? 50)}" />
+          <div class="ed-form-grid">
+            <div class="ed-field is-full">
+              <label>Custom Description Note (optional — leave blank to list all tiers automatically)</label>
+              <input class="ed-input" data-bulk-field="label" value="${esc(bd.label || '')}" placeholder="e.g. Bulk pricing: 5+ → 50% off · 10+ → 60% off!" />
+            </div>
           </div>
-          <div class="ed-field is-full">
-            <label>Custom Description Note (optional — leave blank for auto-generated text)</label>
-            <input class="ed-input" data-bulk-field="label" value="${esc(bd.label || '')}" placeholder="e.g. Order 10+ units &amp; get 50% off automatically!" />
+          <div style="margin-top:10px;display:flex;justify-content:flex-end">
+            <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-apply-bulk-all">Apply Bulk Rules to All Products</button>
           </div>
-        </div>
-        <div style="margin-top:10px;display:flex;justify-content:flex-end">
-          <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" id="btn-apply-bulk-all">Apply This Bulk Rule to All Products</button>
-        </div>
-      </div>
+        </div>`;
+      })()}
 
       <!-- ${scopeLabel}Specifications -->
       <div class="ed-card">
@@ -881,7 +924,7 @@
       } else {
         const activeVar = ensureVariantFullFields(selected, selected.variants[selectedVariantEditIdx]);
         const tabsHtml = selected.variants.map((v, i) => `
-          <button type="button" class="ed-var-tab-btn${i === selectedVariantEditIdx ? ' is-active' : ''}${v.soldOut ? ' is-soldout' : ''}" data-select-variant-tab="${i}">
+          <button type="button" class="ed-var-tab-btn${i === selectedVariantEditIdx ? ' is-active' : ''}${v.soldOut ? ' is-soldout' : (v.launchingSoon ? ' is-launching' : '')}" data-select-variant-tab="${i}">
             ${renderVariantTabInnerHtml(v, i)}
           </button>`).join('');
 
@@ -954,6 +997,10 @@
               <label class="ed-checkbox-row ed-soldout-toggle">
                 <input type="checkbox" data-prod-field="soldOut" ${selected.soldOut ? 'checked' : ''} />
                 <span>Sold Out tag</span>
+              </label>
+              <label class="ed-checkbox-row ed-launching-toggle">
+                <input type="checkbox" data-prod-field="launchingSoon" ${selected.launchingSoon ? 'checked' : ''} />
+                <span>Launching Soon</span>
               </label>
             </div>
             <div class="ed-field is-full">
@@ -2437,8 +2484,17 @@
       const field = target.dataset.prodField;
       if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
         p[field] = Math.max(0, Number(target.value || 0));
-      } else if (field === 'featured' || field === 'showCompareAtPrice' || field === 'showOfferTag' || field === 'soldOut') {
+      } else if (field === 'featured' || field === 'showCompareAtPrice' || field === 'showOfferTag' || field === 'soldOut' || field === 'launchingSoon') {
         p[field] = target.checked;
+        if (field === 'soldOut' && target.checked) {
+          p.launchingSoon = false;
+          const sibling = els.main.querySelector('[data-prod-field="launchingSoon"]');
+          if (sibling) sibling.checked = false;
+        } else if (field === 'launchingSoon' && target.checked) {
+          p.soldOut = false;
+          const sibling = els.main.querySelector('[data-prod-field="soldOut"]');
+          if (sibling) sibling.checked = false;
+        }
       } else if (field === 'id') {
         const nextId = target.value.trim();
         if (nextId && !data.products.some((other) => other !== p && other.id === nextId)) {
@@ -2460,7 +2516,7 @@
       } else {
         p[field] = target.value;
       }
-      if (field === 'name' || field === 'soldOut') {
+      if (field === 'name' || field === 'soldOut' || field === 'launchingSoon') {
         const h = $('ed-prod-heading');
         if (h && field === 'name') h.textContent = p.name || 'Untitled Product';
         const listBtn = els.main.querySelector(`[data-select-product="${CSS.escape(p.id)}"] .ed-product-item-name`);
@@ -2515,23 +2571,33 @@
       const v = p.variants[varIdx];
       if (!v) return;
       const field = target.dataset.variantField;
-      if (field === 'showCompareAtPrice' || field === 'showOfferTag' || field === 'soldOut') {
+      if (field === 'showCompareAtPrice' || field === 'showOfferTag' || field === 'soldOut' || field === 'launchingSoon') {
         v[field] = target.checked;
+        if (field === 'soldOut' && target.checked) {
+          v.launchingSoon = false;
+          const sibling = row.querySelector('[data-variant-field="launchingSoon"]');
+          if (sibling) sibling.checked = false;
+        } else if (field === 'launchingSoon' && target.checked) {
+          v.soldOut = false;
+          const sibling = row.querySelector('[data-variant-field="soldOut"]');
+          if (sibling) sibling.checked = false;
+        }
       } else if (field === 'price' || field === 'costPrice' || field === 'compareAtPrice') {
         if ((field === 'costPrice' || field === 'compareAtPrice') && target.value.trim() === '') delete v[field];
         else v[field] = Math.max(0, Number(target.value || 0));
       } else {
         v[field] = target.value;
       }
-      if (field === 'label' || field === 'price' || field === 'soldOut') {
+      if (field === 'label' || field === 'price' || field === 'soldOut' || field === 'launchingSoon') {
         const tabBtn = els.main.querySelector(`.ed-var-tab-btn[data-select-variant-tab="${varIdx}"]`);
         if (tabBtn) {
           tabBtn.classList.toggle('is-soldout', v.soldOut === true);
+          tabBtn.classList.toggle('is-launching', v.launchingSoon === true && v.soldOut !== true);
           tabBtn.innerHTML = renderVariantTabInnerHtml(v, varIdx);
         }
         const shellTitle = row.querySelector('.ed-card-title');
         if (shellTitle && field === 'label') shellTitle.textContent = v.label || 'Untitled Variant';
-        if (field === 'soldOut') {
+        if (field === 'soldOut' || field === 'launchingSoon') {
           const listBtn = els.main.querySelector(`[data-select-product="${CSS.escape(p.id)}"] .ed-product-item-name`);
           if (listBtn) listBtn.innerHTML = renderProductListNameHtml(p);
         }
@@ -2747,12 +2813,44 @@
     }
 
     // Bulk quantity discount (per product OR per active variant)
+    if (target.dataset.bulkTierField) {
+      const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
+      const row = target.closest('[data-bulk-tier-idx]');
+      if (!model || !row) return;
+      if (!model.bulkDiscount || typeof model.bulkDiscount !== 'object') {
+        model.bulkDiscount = { enabled: false, minQty: 10, discountPercent: 50, label: '', tiers: [{ minQty: 10, discountPercent: 50 }] };
+      }
+      if (!Array.isArray(model.bulkDiscount.tiers) || !model.bulkDiscount.tiers.length) {
+        model.bulkDiscount.tiers = [{
+          minQty: Math.max(2, Math.round(Number(model.bulkDiscount.minQty) || 10)),
+          discountPercent: Math.min(99, Math.max(0, Number(model.bulkDiscount.discountPercent ?? 50))),
+        }];
+      }
+      const idx = Number(row.dataset.bulkTierIdx);
+      const tier = model.bulkDiscount.tiers[idx];
+      if (!tier) return;
+      const tField = target.dataset.bulkTierField;
+      if (tField === 'minQty') {
+        tier.minQty = Math.max(2, Math.min(10000, Math.round(Number(target.value || 2))));
+      } else if (tField === 'discountPercent') {
+        tier.discountPercent = Math.min(99, Math.max(0, Number(target.value || 0)));
+      }
+      const sorted = store.normalizeBulkDiscount(model.bulkDiscount, { preserveEmpty: true });
+      model.bulkDiscount.minQty = sorted.minQty;
+      model.bulkDiscount.discountPercent = sorted.tiers[0]?.discountPercent ?? tier.discountPercent;
+      const summaryEl = row.querySelector('.ed-bulk-tier-summary');
+      if (summaryEl) summaryEl.textContent = `Buy ${tier.minQty}+ → ${tier.discountPercent}% off`;
+      markDirty();
+      return;
+    }
+
     if (target.dataset.bulkField) {
       const p = getSelectedProduct();
       const model = getEditableScopeModel(p, target);
       if (!model) return;
       if (!model.bulkDiscount || typeof model.bulkDiscount !== 'object') {
-        model.bulkDiscount = { enabled: false, minQty: 10, discountPercent: 50, label: '' };
+        model.bulkDiscount = { enabled: false, minQty: 10, discountPercent: 50, label: '', tiers: [{ minQty: 10, discountPercent: 50 }] };
       }
       const field = target.dataset.bulkField;
       if (field === 'enabled') {
@@ -3692,13 +3790,67 @@
       return;
     }
 
+    if (target.id === 'btn-add-bulk-tier') {
+      const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, target);
+      if (!model) return;
+      if (!model.bulkDiscount || typeof model.bulkDiscount !== 'object') {
+        model.bulkDiscount = { enabled: true, minQty: 5, discountPercent: 50, label: '', tiers: [] };
+      }
+      if (!Array.isArray(model.bulkDiscount.tiers) || !model.bulkDiscount.tiers.length) {
+        const baseMin = Number(model.bulkDiscount.minQty || 5);
+        const basePct = Number(model.bulkDiscount.discountPercent ?? 50);
+        model.bulkDiscount.tiers = basePct > 0 ? [{ minQty: baseMin, discountPercent: basePct }] : [];
+      }
+      const prevMaxQty = model.bulkDiscount.tiers.reduce((m, t) => Math.max(m, Number(t.minQty || 0)), 0);
+      const prevMaxPct = model.bulkDiscount.tiers.reduce((m, t) => Math.max(m, Number(t.discountPercent || 0)), 40);
+      const nextQty = prevMaxQty > 0 ? prevMaxQty + 5 : 5;
+      const nextPct = Math.min(95, prevMaxQty > 0 ? prevMaxPct + 10 : 50);
+      model.bulkDiscount.enabled = true;
+      model.bulkDiscount.tiers.push({ minQty: nextQty, discountPercent: nextPct });
+      const first = model.bulkDiscount.tiers[0];
+      if (first) {
+        model.bulkDiscount.minQty = first.minQty;
+        model.bulkDiscount.discountPercent = first.discountPercent;
+      }
+      markDirty();
+      renderProductsTab();
+      return;
+    }
+
+    const bulkTierDel = target.closest('[data-bulk-tier-del]');
+    if (bulkTierDel) {
+      const p = getSelectedProduct();
+      const model = getEditableScopeModel(p, bulkTierDel);
+      const row = bulkTierDel.closest('[data-bulk-tier-idx]');
+      if (!model || !row || !model.bulkDiscount) return;
+      if (!Array.isArray(model.bulkDiscount.tiers) || !model.bulkDiscount.tiers.length) {
+        model.bulkDiscount.tiers = [{
+          minQty: Number(model.bulkDiscount.minQty || 10),
+          discountPercent: Number(model.bulkDiscount.discountPercent ?? 50),
+        }];
+      }
+      model.bulkDiscount.tiers.splice(Number(row.dataset.bulkTierIdx), 1);
+      const first = model.bulkDiscount.tiers[0];
+      model.bulkDiscount.minQty = first ? first.minQty : 10;
+      model.bulkDiscount.discountPercent = first ? first.discountPercent : 0;
+      markDirty();
+      renderProductsTab();
+      return;
+    }
+
     if (target.id === 'btn-apply-bulk-all') {
       const p = getSelectedProduct();
       const model = getEditableScopeModel(p, target);
       if (!model) return;
-      const bd = model.bulkDiscount && typeof model.bulkDiscount === 'object'
-        ? model.bulkDiscount
-        : { enabled: true, minQty: 10, discountPercent: 50, label: '' };
+      const normalized = store.normalizeBulkDiscount(model.bulkDiscount || { enabled: true, tiers: [{ minQty: 10, discountPercent: 50 }] });
+      const bd = {
+        enabled: model.bulkDiscount?.enabled !== false && normalized.tiers.length > 0,
+        minQty: normalized.minQty,
+        discountPercent: normalized.tiers[0]?.discountPercent ?? 0,
+        label: String(model.bulkDiscount?.label || ''),
+        tiers: normalized.tiers,
+      };
       data.products.forEach((prod) => {
         prod.bulkDiscount = store.clone(bd);
         if (Array.isArray(prod.variants)) {
@@ -3706,7 +3858,8 @@
         }
       });
       markDirty();
-      showToast(`Applied bulk rule (${bd.minQty}+ → ${bd.discountPercent}% off) to all ${data.products.length} products.`);
+      const summary = bd.tiers.map((t) => `${t.minQty}+→${t.discountPercent}%`).join(', ') || 'disabled';
+      showToast(`Applied bulk tiers (${summary}) to all ${data.products.length} products.`);
       return;
     }
 

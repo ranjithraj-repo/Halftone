@@ -252,7 +252,14 @@ body {
   color: var(--danger, #B3261E);
 }
 
-.ed-soldout-mini {
+.ed-var-tab-btn.is-launching:not(.is-active) {
+  border-color: #B45309;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.ed-soldout-mini,
+.ed-launching-mini {
   margin-left: 6px;
   font-size: 0.62rem;
   padding: 1px 5px;
@@ -262,6 +269,34 @@ body {
 .ed-soldout-toggle span {
   color: var(--danger, #B3261E);
   font-weight: 600;
+}
+
+.ed-launching-toggle span {
+  color: #B45309;
+  font-weight: 600;
+}
+
+.ed-bulk-tier-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) auto auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.ed-bulk-tier-summary {
+  padding: 8px 10px;
+  border: 1px solid var(--line, #D7D2C6);
+  background: var(--paper-alt, #FAF8F4);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #144D30;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .ed-bulk-tier-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .ed-var-editor-shell {

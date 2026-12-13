@@ -787,7 +787,7 @@
                         <div class="oms-stage-prod-cell">
                           ${thumb ? `<img class="oms-stage-thumb" src="${esc(thumb)}" alt="" />` : '<div class="oms-stage-thumb"></div>'}
                           <div>
-                            <strong>${esc(p.name)}</strong>${p.soldOut ? ' <span class="adm-badge is-danger">Sold Out</span>' : ''}
+                            <strong>${esc(p.name)}</strong>${p.soldOut ? ' <span class="adm-badge is-danger">Sold Out</span>' : (p.launchingSoon ? ' <span class="adm-badge is-warn">Launching Soon</span>' : '')}
                             <div class="ed-help" style="margin:2px 0 0">${esc(p.sku || 'No SKU')} · ${esc(p.modeLabel || p.categoryLabel || 'Catalog')}</div>
                           </div>
                         </div>
