@@ -8,6 +8,8 @@
     "shippingFee": 80,
     "freeShippingThreshold": 500,
     "visibleModes": "hand-crafted",
+    "showExplainer": true,
+    "showHowItsPacked": true,
     "homeTitle": "Halftoned.in | Leave Your Mark — Paper Stationery & Memory Keepsakes",
     "homeMetaDesc": "Half Tone (Halftoned.in) crafts tactile calendars, daily memory journals, and photo stickers designed for Half-Toned People to write, sketch, explore, and leave their mark.",
     "shopMetaDesc": "Shop Half Tone weekly calendars, trip-based calendars, daily memory journals, hand screen-printed desk calendars, and photo stickers.",
@@ -19,8 +21,6 @@
     "footerTagline": "Leave Your Mark. Tactile paper stationery — calendars, daily memory journals, and stickers — crafted in-house by Umamaheswari Prints, Choolaimedu, Chennai.",
     "copyrightText": "© 2026 Halftoned.in · All rights reserved.",
     "footerCredit": "",
-    "showExplainer": true,
-    "showHowItsPacked": true,
     "heroAutoplay": false,
     "heroIntervalSeconds": "3",
     "maintenanceKicker": "Site Under Maintenance",
@@ -66,6 +66,28 @@
       "id": "photo-1777428411947-85a202ae3634",
       "alt": "Close-up of printing press craft"
     }
+  },
+  "packedGuide": {
+    "kicker": "Studio Packaging · Safe Dispatch",
+    "title": "How It’s Packed",
+    "description": "Every Halftoned.in order is wrapped by hand in Choolaimedu so crisp edges, 350–600 GSM boards, and archival prints arrive spotless.",
+    "slides": [
+      {
+        "id": "photo-1503694978374-8a2fa686963a",
+        "alt": "Protective rigid kraft backing board wrapping",
+        "caption": "01 · Rigid 600 GSM Kraft backing board prevents bending in transit"
+      },
+      {
+        "id": "photo-1543168256-4ae2229821f1",
+        "alt": "Moisture-sealed protective stationery sleeve",
+        "caption": "02 · Sealed protective inner wrap shields screen-printed inks & fibers"
+      },
+      {
+        "id": "photo-1513077202514-c511b41bd4c7",
+        "alt": "Sealed Halftoned.in studio dispatch parcel",
+        "caption": "03 · Cushioned flat-pack box finished with studio A6 dispatch sticker"
+      }
+    ]
   },
   "modes": {
     "hand-crafted": {
@@ -1277,6 +1299,8 @@
       "showCompareAtPrice": false,
       "offerTag": "",
       "showOfferTag": false,
+      "soldOut": false,
+      "launchingSoon": true,
       "bulkDiscount": {
         "enabled": true,
         "minQty": 10,
@@ -1294,6 +1318,13 @@
           "showCompareAtPrice": false,
           "offerTag": "Stamp Cut",
           "showOfferTag": false,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Stickers – Size B (Stamp Finish)"
+          },
           "costPrice": 0,
           "sku": "HT-ST-BS",
           "badge": "Size B · Stamp Ridges",
@@ -1554,27 +1585,5 @@
       ]
     }
   },
-  "packedGuide": {
-    "kicker": "Studio Packaging · Safe Dispatch",
-    "title": "How It’s Packed",
-    "description": "Every Halftoned.in order is wrapped by hand in Choolaimedu so crisp edges, 350–600 GSM boards, and archival prints arrive spotless.",
-    "slides": [
-      {
-        "id": "photo-1503694978374-8a2fa686963a",
-        "alt": "Protective rigid kraft backing board wrapping",
-        "caption": "01 · Rigid 600 GSM Kraft backing board prevents bending in transit"
-      },
-      {
-        "id": "photo-1543168256-4ae2229821f1",
-        "alt": "Moisture-sealed protective stationery sleeve",
-        "caption": "02 · Sealed protective inner wrap shields screen-printed inks & fibers"
-      },
-      {
-        "id": "photo-1513077202514-c511b41bd4c7",
-        "alt": "Sealed Halftoned.in studio dispatch parcel",
-        "caption": "03 · Cushioned flat-pack box finished with studio A6 dispatch sticker"
-      }
-    ]
-  },
-  "_savedAt": 1796999900000
+  "_savedAt": 1797528459605
 }
