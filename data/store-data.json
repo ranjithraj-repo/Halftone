@@ -920,6 +920,8 @@
       "showCompareAtPrice": true,
       "offerTag": "Best Value",
       "showOfferTag": true,
+      "soldOut": false,
+      "launchingSoon": true,
       "bulkDiscount": {
         "enabled": true,
         "minQty": 10,
@@ -1585,5 +1587,5 @@
       ]
     }
   },
-  "_savedAt": 1797528459605
+  "_savedAt": 1797528660353
 }

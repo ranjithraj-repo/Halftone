@@ -1805,9 +1805,10 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .add-to-cart-btn.is-launching {
-  background-color: #78350F;
-  border-color: #78350F;
-  color: #FEF3C7;
+  background-color: #000000;
+  border-color: #000000;
+  color: #FFFFFF;
+  opacity: 1;
 }
 
 .qty-btn:disabled {
