@@ -2148,14 +2148,14 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 .product-card.is-launching .product-card-media img,
 .suggested-card.is-launching .suggested-card-media img,
 .carousel-viewport.is-launching .carousel-slide img {
-  filter: blur(8px) saturate(0.85);
-  transform: scale(1.08);
+  filter: blur(24px) saturate(0.7) brightness(1.05);
+  transform: scale(1.25);
 }
 
 .cart-item.is-launching .cart-item-thumb img,
 .header-search-thumb.is-launching img {
-  filter: blur(3px) saturate(0.85);
-  transform: scale(1.1);
+  filter: blur(8px) saturate(0.7);
+  transform: scale(1.3);
 }
 
 .search-soldout-tag,
