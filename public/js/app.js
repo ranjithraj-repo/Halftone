@@ -526,8 +526,8 @@
                 <div class="detail-label-row"><h3 class="detail-label">Texture / Paper</h3><span class="detail-selected" id="selected-texture-label"></span></div>
                 <div class="option-row" id="texture-options" role="radiogroup" aria-label="Select paper texture"></div>
               </section>
-              <section class="detail-section">
-                <div class="detail-label-row"><h3 class="detail-label">Quantity</h3></div>
+              <section class="detail-section" id="modal-purchase-section">
+                <div class="detail-label-row modal-qty-label"><h3 class="detail-label">Quantity</h3></div>
                 <div class="purchase-row">
                   <div class="qty-stepper" aria-label="Quantity">
                     <button type="button" class="qty-btn" id="qty-decrease" aria-label="Decrease quantity">−</button>
@@ -1845,6 +1845,10 @@
     const incBtn = $('qty-increase');
     if (decBtn) decBtn.disabled = unavailable;
     if (incBtn) incBtn.disabled = unavailable;
+    const purchaseSection = $('modal-purchase-section');
+    if (purchaseSection) purchaseSection.classList.toggle('is-launching', launchingSoon);
+    const carouselViewport = $('carousel-viewport');
+    if (carouselViewport) carouselViewport.classList.toggle('is-launching', launchingSoon);
     const addBtn = $('modal-add-to-cart');
     if (addBtn) {
       const labelSpan = addBtn.querySelector('span:first-child');

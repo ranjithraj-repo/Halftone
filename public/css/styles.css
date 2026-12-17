@@ -974,9 +974,17 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   box-shadow: 2px 2px 0 #B45309;
 }
 
-.product-card.is-soldout .product-card-media img,
-.product-card.is-launching .product-card-media img {
+.product-card.is-soldout .product-card-media img {
   opacity: 0.82;
+}
+
+/* Launching Soon: Gaussian-blur the product imagery (scaled up slightly so
+   the blurred edges don't reveal the container background). */
+.product-card.is-launching .product-card-media img,
+.suggested-card.is-launching .suggested-card-media img,
+.carousel-viewport.is-launching .carousel-slide img {
+  filter: blur(14px);
+  transform: scale(1.08);
 }
 
 .product-card-body {
@@ -1806,9 +1814,21 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 }
 
 .add-to-cart-btn.is-launching {
-  background-color: #78350F;
-  border-color: #78350F;
-  color: #FEF3C7;
+  background-color: #000000;
+  border-color: #000000;
+  color: #FFFFFF;
+  opacity: 1;
+}
+
+/* Launching Soon: no quantity selection — the button fills the row. */
+#modal-purchase-section.is-launching .modal-qty-label,
+#modal-purchase-section.is-launching .qty-stepper {
+  display: none;
+}
+
+#modal-purchase-section.is-launching .add-to-cart-btn {
+  flex: 1 1 100%;
+  width: 100%;
 }
 
 .qty-btn:disabled {
@@ -2101,6 +2121,10 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   transform: scale(1.04);
 }
 
+.suggested-card.is-launching:hover .suggested-card-media img {
+  transform: scale(1.1);
+}
+
 .suggested-card-offer {
   position: absolute;
   left: 8px;
@@ -2141,8 +2165,7 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   color: #92400E;
 }
 
-.suggested-card.is-soldout .suggested-card-media img,
-.suggested-card.is-launching .suggested-card-media img {
+.suggested-card.is-soldout .suggested-card-media img {
   opacity: 0.82;
 }
 
