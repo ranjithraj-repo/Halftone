@@ -978,6 +978,15 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   opacity: 0.82;
 }
 
+/* Launching Soon: Gaussian-blur the product imagery (scaled up slightly so
+   the blurred edges don't reveal the container background). */
+.product-card.is-launching .product-card-media img,
+.suggested-card.is-launching .suggested-card-media img,
+.carousel-viewport.is-launching .carousel-slide img {
+  filter: blur(14px);
+  transform: scale(1.08);
+}
+
 .product-card-body {
   padding: 28px;
   display: flex;
@@ -1811,6 +1820,17 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
   opacity: 1;
 }
 
+/* Launching Soon: no quantity selection — the button fills the row. */
+#modal-purchase-section.is-launching .modal-qty-label,
+#modal-purchase-section.is-launching .qty-stepper {
+  display: none;
+}
+
+#modal-purchase-section.is-launching .add-to-cart-btn {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
 .qty-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
@@ -2099,6 +2119,10 @@ body[data-mode="tech-crafted"] .mode-switcher-thumb {
 
 .suggested-card:hover .suggested-card-media img {
   transform: scale(1.04);
+}
+
+.suggested-card.is-launching:hover .suggested-card-media img {
+  transform: scale(1.1);
 }
 
 .suggested-card-offer {
