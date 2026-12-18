@@ -350,7 +350,7 @@
         return `
           <li>
             <button type="button" class="header-search-item" data-search-product-id="${esc(p.id)}">
-              <span class="header-search-thumb" aria-hidden="true">${mediaImg(img, { width: 160 })}</span>
+              <span class="header-search-thumb${pAvail === 'launching_soon' ? ' is-launching' : ''}" aria-hidden="true">${mediaImg(img, { width: 160 })}</span>
               <span class="header-search-info">
                 <span class="header-search-name">${esc(p.name)}</span>
                 <span class="header-search-meta">${esc(mode ? mode.label : p.mode)} · ${esc(cat ? cat.label : p.category)}${availTag}</span>
@@ -1766,6 +1766,9 @@
     const bulk = getBulkDiscountInfo(state.activeProduct, baseUnit, state.quantity, activeVar);
     els.qtyValue.textContent = String(state.quantity);
 
+    const carouselViewport = $('carousel-viewport');
+    if (carouselViewport) carouselViewport.classList.toggle('is-launching', launchingSoon);
+
     const soldOutTag = $('modal-soldout-tag');
     if (soldOutTag) {
       soldOutTag.hidden = !unavailable;
@@ -2500,7 +2503,7 @@
           : '';
 
         return `
-          <div class="cart-item${isOffer ? ' is-free-gift' : ''}${itemSoldOut ? ' is-soldout' : ''}">
+          <div class="cart-item${isOffer ? ' is-free-gift' : ''}${itemSoldOut ? ' is-soldout' : ''}${itemLaunching ? ' is-launching' : ''}">
             <div class="cart-item-thumb">${thumb}</div>
             <div class="cart-item-info">
               <div class="cart-item-top">
