@@ -1758,6 +1758,9 @@
     const bulk = getBulkDiscountInfo(state.activeProduct, baseUnit, state.quantity, activeVar);
     els.qtyValue.textContent = String(state.quantity);
 
+    const carouselViewport = $('carousel-viewport');
+    if (carouselViewport) carouselViewport.classList.toggle('is-launching', launchingSoon);
+
     const soldOutTag = $('modal-soldout-tag');
     if (soldOutTag) {
       soldOutTag.hidden = !unavailable;
@@ -1839,7 +1842,8 @@
     if (incBtn) incBtn.disabled = unavailable;
     const purchaseSection = $('modal-purchase-section');
     if (purchaseSection) purchaseSection.classList.toggle('is-launching', launchingSoon);
-    if (els.carouselViewport) els.carouselViewport.classList.toggle('is-launching', launchingSoon);
+    const carouselViewport = $('carousel-viewport');
+    if (carouselViewport) carouselViewport.classList.toggle('is-launching', launchingSoon);
     const addBtn = $('modal-add-to-cart');
     if (addBtn) {
       const labelSpan = addBtn.querySelector('span:first-child');
