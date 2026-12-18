@@ -420,14 +420,6 @@
               <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
               ${safeHref(s.facebookUrl, '') ? `<a href="${esc(safeHref(s.facebookUrl, ''))}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
             </div>
-            <form class="footer-newsletter" id="footer-newsletter-form">
-              <label for="footer-newsletter-email" class="footer-newsletter-label">Pressroom notes &amp; offers</label>
-              <div class="footer-newsletter-row">
-                <input type="email" id="footer-newsletter-email" class="footer-newsletter-input" placeholder="you@example.com" required />
-                <button type="submit" class="footer-newsletter-btn" id="footer-newsletter-btn">Join</button>
-              </div>
-              <p class="footer-newsletter-msg" id="footer-newsletter-msg" hidden></p>
-            </form>
           </div>
           ${renderFooterStoryHtml()}
         </div>
@@ -3372,39 +3364,6 @@
   });
 
   document.addEventListener('submit', async (e) => {
-    if (e.target.id === 'footer-newsletter-form') {
-      e.preventDefault();
-      const emailEl = $('footer-newsletter-email');
-      const btn = $('footer-newsletter-btn');
-      const msgEl = $('footer-newsletter-msg');
-      const email = (emailEl?.value || '').trim();
-      if (!email) return;
-      if (btn) btn.disabled = true;
-      try {
-        const res = await fetch('/api/newsletter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
-        const out = await res.json().catch(() => null);
-        if (!res.ok || !out?.ok) throw new Error(out?.error || 'Could not subscribe.');
-        if (emailEl) emailEl.value = '';
-        if (msgEl) {
-          msgEl.hidden = false;
-          msgEl.textContent = out.message || 'Subscribed!';
-        }
-        showToast('Subscribed to pressroom updates!');
-      } catch (err) {
-        if (msgEl) {
-          msgEl.hidden = false;
-          msgEl.textContent = err.message || 'Subscription failed.';
-        }
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-      return;
-    }
-
     if (e.target.id !== 'header-search-form') return;
     e.preventDefault();
     const first = document.querySelector('[data-search-product-id]');
