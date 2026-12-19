@@ -93,14 +93,6 @@
     "hand-crafted": {
       "label": "Hand Crafted",
       "shortLabel": "Hand",
-      "specs": {
-        "processLabel": "Community",
-        "process": "For Half-Toned People",
-        "inkLabel": "Philosophy",
-        "ink": "Ink your moments daily",
-        "stockLabel": "Paper & Craft",
-        "stock": "300–600 GSM archival stocks"
-      },
       "slides": [
         {
           "layout": "split-classic",
@@ -152,14 +144,6 @@
     "tech-crafted": {
       "label": "Tech Crafted",
       "shortLabel": "Tech",
-      "specs": {
-        "processLabel": "Process",
-        "process": "Multicolour digital & precision press",
-        "inkLabel": "Philosophy",
-        "ink": "Stay inked every day",
-        "stockLabel": "Paper & Finish",
-        "stock": "130–600 GSM · Radius corners"
-      },
       "slides": [
         {
           "layout": "stacked-broadsheet",
