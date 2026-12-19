@@ -1497,7 +1497,6 @@
   }
 
   function renderModeHeroEditor(modeKey, modeObj) {
-    const specs = modeObj.specs || {};
     const slides = Array.isArray(modeObj.slides) ? modeObj.slides : [];
 
     return `
@@ -1518,34 +1517,6 @@
           <div class="ed-field">
             <label>Mobile Short Label</label>
             <input class="ed-input" data-mode-field="shortLabel" value="${esc(modeObj.shortLabel || '')}" />
-          </div>
-        </div>
-
-        <p class="ed-kicker" style="margin:18px 0 8px">Hero Specification Strip (shared by all banners in this mode)</p>
-        <div class="ed-form-grid-3">
-          <div class="ed-field">
-            <label>Spec 1 Label</label>
-            <input class="ed-input" data-mode-spec="processLabel" value="${esc(specs.processLabel || 'Process')}" />
-          </div>
-          <div class="ed-field">
-            <label>Spec 2 Label</label>
-            <input class="ed-input" data-mode-spec="inkLabel" value="${esc(specs.inkLabel || 'Ink system')}" />
-          </div>
-          <div class="ed-field">
-            <label>Spec 3 Label</label>
-            <input class="ed-input" data-mode-spec="stockLabel" value="${esc(specs.stockLabel || 'Stock')}" />
-          </div>
-          <div class="ed-field">
-            <label>Spec 1 Value</label>
-            <input class="ed-input" data-mode-spec="process" value="${esc(specs.process || '')}" />
-          </div>
-          <div class="ed-field">
-            <label>Spec 2 Value</label>
-            <input class="ed-input" data-mode-spec="ink" value="${esc(specs.ink || '')}" />
-          </div>
-          <div class="ed-field">
-            <label>Spec 3 Value</label>
-            <input class="ed-input" data-mode-spec="stock" value="${esc(specs.stock || '')}" />
           </div>
         </div>
 
@@ -2763,16 +2734,12 @@
     }
 
     // Modes / Hero Banners
-    if (target.dataset.modeField || target.dataset.modeSpec) {
+    if (target.dataset.modeField) {
       const block = target.closest('[data-mode-block]');
       if (!block) return;
       const modeObj = data.modes[block.dataset.modeBlock];
       if (!modeObj) return;
-      if (target.dataset.modeField) {
-        modeObj[target.dataset.modeField] = target.value;
-      } else {
-        modeObj.specs[target.dataset.modeSpec] = target.value;
-      }
+      modeObj[target.dataset.modeField] = target.value;
       markDirty();
       return;
     }

@@ -1031,7 +1031,6 @@
   }
 
   function renderHeroSlide(direction) {
-    const cfg = DATA.modes[state.mode] || {};
     const slides = heroSlides();
     hero.idx = ((hero.idx % slides.length) + slides.length) % slides.length;
     const slide = slides[hero.idx] || {};
@@ -1056,14 +1055,6 @@
       secondaryCta.setAttribute('href', safeHref(slide.secondaryCtaHref, '#categories'));
       secondaryCta.hidden = slide.secondaryCtaLabel === '';
     }
-
-    const specs = cfg.specs || {};
-    if ($('spec-process-label')) $('spec-process-label').textContent = specs.processLabel || 'Process';
-    if ($('spec-ink-label')) $('spec-ink-label').textContent = specs.inkLabel || 'Ink system';
-    if ($('spec-stock-label')) $('spec-stock-label').textContent = specs.stockLabel || 'Stock';
-    $('spec-process').textContent = specs.process || '';
-    $('spec-ink').textContent = specs.ink || '';
-    $('spec-stock').textContent = specs.stock || '';
 
     const heroImg = slide.hero || { id: '', alt: '' };
     $('hero-visual').innerHTML = mediaImg(heroImg, { eager: true, width: 1200 });
