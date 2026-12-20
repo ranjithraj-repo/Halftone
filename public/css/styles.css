@@ -7985,6 +7985,12 @@ body[data-page="blog-post"] .header-actions {
     font-size: 12px;
   }
 
+  .top-discussion-actions .btn {
+    padding: 0 12px;
+    font-size: 13px;
+    text-align: center;
+  }
+
   .blog-post-meta-bar {
     flex-direction: column;
     align-items: flex-start;

@@ -3912,6 +3912,12 @@
       return;
     }
 
+    const blogProdCard = e.target.closest('#blog-post-related-grid [data-product-id]');
+    if (blogProdCard) {
+      openProductModal(blogProdCard.dataset.productId);
+      return;
+    }
+
     const blogTopicFilterBtn = e.target.closest('[data-blog-topic-filter]');
     if (blogTopicFilterBtn && PAGE === 'blogs') {
       e.preventDefault();
