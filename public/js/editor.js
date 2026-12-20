@@ -43,6 +43,8 @@
   let selectedProductId = data.products[0] ? data.products[0].id : null;
   let selectedVariantEditIdx = 0;
   let productFilter = { search: '', mode: 'all', category: 'all' };
+  let blogFilter = { search: '', topic: 'all' };
+  let selectedBlogId = Array.isArray(data.blogs) && data.blogs[0] ? data.blogs[0].id : null;
   let reviewFilter = { productId: 'all', rating: 'all', search: '' };
   let pendingQuickReviewImages = [];
   let previewOpen = false;
@@ -80,9 +82,11 @@
     const totalReviews = data.products.reduce((sum, p) => sum + ((p.reviews && p.reviews.length) || 0), 0);
     const couponCount = Array.isArray(data.coupons) ? data.coupons.length : 0;
     const suggestionCount = Array.isArray(data.cartSuggestions) ? data.cartSuggestions.length : 0;
+    const blogCount = Array.isArray(data.blogs) ? data.blogs.length : 0;
     $('nav-count-products').textContent = String(data.products.length);
     $('nav-count-reviews').textContent = String(totalReviews);
     $('nav-count-categories').textContent = String(Object.keys(data.categories).length);
+    if ($('nav-count-blogs')) $('nav-count-blogs').textContent = String(blogCount);
     if ($('nav-count-suggestions')) $('nav-count-suggestions').textContent = String(suggestionCount);
     if ($('nav-count-coupons')) $('nav-count-coupons').textContent = String(couponCount);
 
@@ -221,19 +225,106 @@
   }
 
   // Compresses in the browser, then stores the file on the server and returns its /uploads/... URL.
-  async function uploadImage(file) {
+  async function uploadImage(file, { quiet = false } = {}) {
     const dataUrl = await readAndCompressImage(file);
     if (dataUrl.startsWith('data:image/svg+xml')) return dataUrl;
     const blob = dataUrlToBlob(dataUrl);
     const form = new FormData();
     form.append('image', blob, blob.type === 'image/png' ? 'image.png' : 'image.jpg');
-    showToast('Uploading image…');
+    if (!quiet) showToast('Uploading image…');
     const res = await fetch('/api/admin/uploads', { method: 'POST', credentials: 'same-origin', body: form });
     const out = await res.json().catch(() => null);
     if (!res.ok || !out || !out.ok) {
       throw new Error((out && out.error) || `Image upload failed (HTTP ${res.status}).`);
     }
     return out.url;
+  }
+
+  const MAX_GALLERY_IMAGES = 50;
+  let bulkImageUploading = false;
+
+  function renderProductsTabPreservingScroll() {
+    const y = window.scrollY;
+    renderProductsTab();
+    window.scrollTo(0, y);
+  }
+
+  async function handleBulkProductImages(fileList, triggerEl) {
+    if (bulkImageUploading) {
+      showToast('A bulk upload is already in progress. Please wait.');
+      return;
+    }
+    const p = getSelectedProduct();
+    const model = getEditableScopeModel(p, triggerEl);
+    if (!model) return;
+
+    const rawFiles = Array.from(fileList || []);
+    const imageFiles = rawFiles.filter(
+      (f) => (f.type && f.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(f.name || ''),
+    );
+    const skippedNonImages = rawFiles.length - imageFiles.length;
+    if (!imageFiles.length) {
+      showToast('Please select image files (JPG, PNG, WebP, AVIF, GIF, or SVG).');
+      return;
+    }
+
+    model.images = Array.isArray(model.images) ? model.images : [];
+    const remainingSlots = Math.max(0, MAX_GALLERY_IMAGES - model.images.length);
+    if (remainingSlots <= 0) {
+      showToast(`Gallery limit reached (${MAX_GALLERY_IMAGES} images max). Remove an image first.`);
+      return;
+    }
+
+    const queue = imageFiles.slice(0, remainingSlots);
+    const truncatedCount = imageFiles.length - queue.length;
+    const cardEl = triggerEl && triggerEl.closest ? triggerEl.closest('.ed-card') : null;
+    const dropEl = cardEl ? cardEl.querySelector('[data-img-bulk-drop]') : null;
+    const statusEl = cardEl ? cardEl.querySelector('[data-img-bulk-status]') : null;
+    const defaultAlt = String(model.name || p?.name || 'Product image').trim().slice(0, 200);
+
+    bulkImageUploading = true;
+    if (dropEl) dropEl.classList.add('is-uploading');
+
+    let uploadedCount = 0;
+    const failed = [];
+
+    try {
+      for (let i = 0; i < queue.length; i += 1) {
+        const file = queue[i];
+        if (statusEl) {
+          statusEl.hidden = false;
+          statusEl.textContent = `Uploading ${i + 1} of ${queue.length}: ${file.name}…`;
+        }
+        try {
+          const url = await uploadImage(file, { quiet: true });
+          model.images.push({ id: url, alt: defaultAlt, caption: 'View' });
+          if (model !== p && model.images.length === 1) {
+            model.image = store.clone(model.images[0]);
+          }
+          uploadedCount += 1;
+          markDirty();
+        } catch (err) {
+          failed.push(`${file.name} (${err.message || 'failed'})`);
+        }
+      }
+    } finally {
+      bulkImageUploading = false;
+      if (dropEl) dropEl.classList.remove('is-uploading');
+      if (activeTab === 'products') renderProductsTabPreservingScroll();
+    }
+
+    const notes = [];
+    if (skippedNonImages) notes.push(`${skippedNonImages} non-image skipped`);
+    if (truncatedCount) notes.push(`${truncatedCount} over ${MAX_GALLERY_IMAGES}-image limit skipped`);
+    if (failed.length) notes.push(`${failed.length} failed`);
+
+    if (uploadedCount > 0 && !notes.length) {
+      showToast(`Uploaded ${uploadedCount} ${uploadedCount === 1 ? 'image' : 'images'}! Use ↑ / ↓ below to arrange.`);
+    } else if (uploadedCount > 0) {
+      showToast(`Uploaded ${uploadedCount} of ${queue.length} images (${notes.join('; ')}).`);
+    } else {
+      showToast(`Bulk upload failed: ${failed[0] || notes.join('; ') || 'No images uploaded.'}`);
+    }
   }
 
   function readAndCompressImage(file) {
@@ -532,6 +623,7 @@
     else if (activeTab === 'banners') renderBannersTab();
     else if (activeTab === 'categories') renderCategoriesTab();
     else if (activeTab === 'home') renderHomeTab();
+    else if (activeTab === 'blogs') renderBlogsTab();
     else if (activeTab === 'settings') renderSettingsTab();
     else if (activeTab === 'suggestions') renderSuggestionsTab();
     else if (activeTab === 'coupons') renderCouponsTab();
@@ -689,7 +781,21 @@
             <h3 class="ed-card-title">${scopeLabel}Images (${imgs.length})</h3>
             <p class="ed-help" style="margin:2px 0 0">${useCustomThumb ? 'Custom thumbnail image is active on cards &amp; previews; gallery stack below opens inside the product page.' : 'First uploaded image in the stack (#1) is used as the product thumbnail.'}</p>
           </div>
-          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-prod-img">+ Add Image</button>
+          <div class="ed-card-header-actions">
+            <label class="ed-btn ed-btn-primary ed-btn-sm ed-bulk-upload-btn" title="Select multiple images at once to append to the gallery">
+              + Bulk Upload Images
+              <input type="file" accept="image/*" multiple data-img-bulk-upload hidden />
+            </label>
+            <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-prod-img">+ Add Image</button>
+          </div>
+        </div>
+        <div class="ed-bulk-dropzone" data-img-bulk-drop role="button" tabindex="0" aria-label="Bulk upload ${scopeLabel.toLowerCase()}images">
+          <input type="file" accept="image/*" multiple data-img-bulk-upload hidden />
+          <div class="ed-bulk-dropzone-body">
+            <strong>Drop multiple images here</strong> or <span class="ed-bulk-dropzone-link">browse files</span>
+            <small>Select multiple images at once — they append in order below so you can arrange them with ↑ / ↓.</small>
+          </div>
+          <div class="ed-bulk-progress" data-img-bulk-status hidden></div>
         </div>
         <div style="margin-bottom:14px">
           <label class="ed-checkbox-row">
@@ -1959,6 +2065,412 @@
     `;
   }
 
+  /* ---------------- 5b. Blogs Tab ---------------- */
+  const BLOG_TOPIC_PRESETS = ['Memory Keeping', 'Screen Printing', 'Paper & GSM', 'Travel & Journals', 'Pressroom Notes'];
+
+  function ensureBlogSettings() {
+    if (!data.blogSettings || typeof data.blogSettings !== 'object') {
+      data.blogSettings = {};
+    }
+    if (!data.blogSettings.footerCardImage || typeof data.blogSettings.footerCardImage !== 'object') {
+      data.blogSettings.footerCardImage = { id: 'photo-1456456496250-d5e7c0a9b44d', alt: 'Half Tone pressroom blog journal' };
+    }
+    if (!Array.isArray(data.blogSettings.topDiscussionPoints)) {
+      data.blogSettings.topDiscussionPoints = [];
+    }
+    return data.blogSettings;
+  }
+
+  function ensureBlogsArr() {
+    if (!Array.isArray(data.blogs)) data.blogs = [];
+    return data.blogs;
+  }
+
+  function getSelectedBlog() {
+    const list = ensureBlogsArr();
+    return list.find((b) => b.id === selectedBlogId) || list[0] || null;
+  }
+
+  function makeUniqueBlogId(base) {
+    const clean = slugify(base);
+    const list = ensureBlogsArr();
+    if (!list.some((b) => b.id === clean)) return clean;
+    let i = 2;
+    while (list.some((b) => b.id === `${clean}-${i}`)) i += 1;
+    return `${clean}-${i}`;
+  }
+
+  function createBlankBlog() {
+    const n = ensureBlogsArr().length + 1;
+    return {
+      id: makeUniqueBlogId(`pressroom-note-${n}`),
+      title: `New Pressroom Blog #${n}`,
+      topic: 'Pressroom Notes',
+      tags: ['Half Tone', 'Chennai'],
+      excerpt: 'A short summary shown on blog cards in /blogs and /about.',
+      content: 'Write your story here.\n\n## Subheading\nAdd another paragraph or highlight **important phrases**.\n\n- Bullet point one\n- Bullet point two\n\n> Pull quote from the pressroom.',
+      coverImage: { id: 'photo-1456456496250-d5e7c0a9b44d', alt: 'Half Tone pressroom desk', caption: 'From Umamaheswari Prints' },
+      author: 'Halftoned Pressroom',
+      authorRole: 'Umamaheswari Prints, Chennai',
+      publishedAt: formatTodayDate(),
+      readTime: '3 min read',
+      featured: false,
+      topDiscussion: false,
+      published: true,
+      externalUrl: '',
+      relatedProductIds: [],
+    };
+  }
+
+  function renderBlogsTab() {
+    const bs = ensureBlogSettings();
+    const posts = ensureBlogsArr();
+    const topics = Array.from(new Set(posts.map((b) => String(b.topic || '').trim()).filter(Boolean)));
+    const q = blogFilter.search.trim().toLowerCase();
+    const filtered = posts.filter((b) => {
+      if (blogFilter.topic !== 'all' && String(b.topic || '').trim() !== blogFilter.topic) return false;
+      if (!q) return true;
+      return [b.title, b.topic, b.excerpt, b.author, ...(b.tags || [])].filter(Boolean).join(' ').toLowerCase().includes(q);
+    });
+    const selected = getSelectedBlog();
+    if (selected) selectedBlogId = selected.id;
+
+    const postListHtml = filtered.length
+      ? filtered.map((b) => {
+        const thumbSrc = resolveImage(b.coverImage || {}, 120);
+        const active = selected && selected.id === b.id;
+        const badge = b.published === false
+          ? '<span class="adm-badge is-warn">Draft</span>'
+          : (b.topDiscussion ? '<span class="adm-badge">Top Discussion</span>' : '');
+        return `
+          <button type="button" class="ed-product-item${active ? ' is-selected' : ''}" data-select-blog="${esc(b.id)}">
+            ${thumbSrc ? `<img class="ed-product-thumb" src="${esc(thumbSrc)}" alt="" />` : '<div class="ed-product-thumb"></div>'}
+            <div style="min-width:0">
+              <div class="ed-product-item-name">${esc(b.title || 'Untitled Post')} ${badge}</div>
+              <div class="ed-product-item-meta">
+                <span>${esc(b.topic || 'Pressroom')}</span>
+                <span>${esc(b.publishedAt || '')}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join('')
+      : '<div class="ed-empty">No blog posts match your filter.</div>';
+
+    let postDetailHtml = '<div class="ed-empty">Select a blog post or click <strong>+ New Blog Post</strong> to publish your first article.</div>';
+    if (selected) {
+      const idx = posts.findIndex((b) => b.id === selected.id);
+      const cover = selected.coverImage || { id: '', alt: '', caption: '' };
+      const relSet = new Set(Array.isArray(selected.relatedProductIds) ? selected.relatedProductIds : []);
+      postDetailHtml = `
+        <div class="ed-card">
+          <div class="ed-card-header">
+            <div>
+              <p class="ed-kicker">Blog Post #${idx + 1}</p>
+              <h2 class="ed-card-title" id="ed-blog-heading">${esc(selected.title || 'Untitled Post')}</h2>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <a href="${esc(store.blogPostPath ? store.blogPostPath(selected) : `/blogs/${encodeURIComponent(selected.id || '')}`)}" target="_blank" rel="noopener noreferrer" class="ed-btn ed-btn-ghost ed-btn-sm">Open Page ↗</a>
+              <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-blog-move="-1" ${idx <= 0 ? 'disabled' : ''}>↑ Up</button>
+              <button type="button" class="ed-btn ed-btn-ghost ed-btn-sm" data-blog-move="1" ${idx >= posts.length - 1 ? 'disabled' : ''}>↓ Down</button>
+              <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-dup-blog">Duplicate</button>
+              <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" id="btn-del-blog">Delete</button>
+            </div>
+          </div>
+
+          <div class="ed-form-grid">
+            <div class="ed-field is-full">
+              <label>Article Title</label>
+              <input class="ed-input" data-blog-field="title" value="${esc(selected.title || '')}" />
+            </div>
+            <div class="ed-field">
+              <label>URL Slug (${esc(store.blogPostPath ? store.blogPostPath(selected) : `/blogs/<topic>/${selected.id || 'slug'}`)})</label>
+              <input class="ed-input" data-blog-field="id" value="${esc(selected.id || '')}" />
+            </div>
+            <div class="ed-field">
+              <label>Topic</label>
+              <input class="ed-input" id="blog-topic-input" data-blog-field="topic" value="${esc(selected.topic || '')}" placeholder="e.g. Screen Printing" />
+              <div class="ed-chip-row">
+                ${BLOG_TOPIC_PRESETS.map((tp) => `<button type="button" class="ed-btn-mini" data-blog-topic-preset="${esc(tp)}">${esc(tp)}</button>`).join('')}
+              </div>
+            </div>
+            <div class="ed-field">
+              <label>Tags (comma-separated)</label>
+              <input class="ed-input" data-blog-field="tags" value="${esc((selected.tags || []).join(', '))}" placeholder="300 GSM, Screen Print, Chennai" />
+            </div>
+            <div class="ed-field">
+              <label>External Blog Link (optional)</label>
+              <input class="ed-input" data-blog-field="externalUrl" value="${esc(selected.externalUrl || '')}" placeholder="https://..." />
+            </div>
+            <div class="ed-field">
+              <label>Author</label>
+              <input class="ed-input" data-blog-field="author" value="${esc(selected.author || '')}" />
+            </div>
+            <div class="ed-field">
+              <label>Author Role / Studio</label>
+              <input class="ed-input" data-blog-field="authorRole" value="${esc(selected.authorRole || '')}" />
+            </div>
+            <div class="ed-field">
+              <label>Published Date</label>
+              <input class="ed-input" data-blog-field="publishedAt" value="${esc(selected.publishedAt || '')}" placeholder="20 Dec 2026" />
+            </div>
+            <div class="ed-field">
+              <label>Read Time</label>
+              <input class="ed-input" data-blog-field="readTime" value="${esc(selected.readTime || '')}" placeholder="4 min read" />
+            </div>
+            <div class="ed-field is-full" style="display:flex;gap:18px;flex-wrap:wrap;flex-direction:row;align-items:center">
+              <label class="ed-checkbox-row">
+                <input type="checkbox" data-blog-field="published" ${selected.published !== false ? 'checked' : ''} />
+                <span>Published (visible on /blogs &amp; /about)</span>
+              </label>
+              <label class="ed-checkbox-row">
+                <input type="checkbox" data-blog-field="featured" ${selected.featured ? 'checked' : ''} />
+                <span>Featured (prioritise on About page)</span>
+              </label>
+              <label class="ed-checkbox-row">
+                <input type="checkbox" data-blog-field="topDiscussion" ${selected.topDiscussion ? 'checked' : ''} />
+                <span>Top Discussion candidate</span>
+              </label>
+            </div>
+          </div>
+
+          <p class="ed-kicker" style="margin:18px 0 8px">Cover Image</p>
+          <div class="ed-image-row" id="ed-blog-cover-row">
+            ${renderImageThumbnailHtml(cover, 300)}
+            <div class="ed-image-fields">
+              <div class="ed-field is-full">
+                <label>Image URL / Unsplash Photo ID / Upload</label>
+                <div class="ed-url-upload-wrap">
+                  <input class="ed-input" data-blog-cover="id" value="${esc(cover.id || '')}" />
+                  <label class="ed-upload-label">
+                    Upload
+                    <input type="file" accept="image/*" data-blog-cover-upload hidden />
+                  </label>
+                </div>
+              </div>
+              <div class="ed-field">
+                <label>Alt Text</label>
+                <input class="ed-input" data-blog-cover="alt" value="${esc(cover.alt || '')}" />
+              </div>
+              <div class="ed-field">
+                <label>Caption</label>
+                <input class="ed-input" data-blog-cover="caption" value="${esc(cover.caption || '')}" />
+              </div>
+            </div>
+            <div></div>
+          </div>
+
+          <div class="ed-form-grid" style="margin-top:16px">
+            <div class="ed-field is-full">
+              <label>Excerpt (shown on blog cards)</label>
+              <textarea class="ed-textarea" data-blog-field="excerpt">${esc(selected.excerpt || '')}</textarea>
+            </div>
+            <div class="ed-field is-full">
+              <label>Article Content <small style="font-weight:400;text-transform:none">(Blank lines separate paragraphs; use <code>## Heading</code>, <code>- Bullet</code>, <code>&gt; Quote</code>, <code>**bold**</code>)</small></label>
+              <textarea class="ed-textarea" style="min-height:220px" data-blog-field="content">${esc(selected.content || '')}</textarea>
+            </div>
+            <div class="ed-field is-full">
+              <label>Related Stationery Products (${relSet.size} selected)</label>
+              <div class="ed-sugg-prod-grid">
+                ${data.products.map((prod) => `
+                  <label class="ed-sugg-prod-chip">
+                    <input type="checkbox" data-blog-rel-prod="${esc(prod.id)}" ${relSet.has(prod.id) ? 'checked' : ''} />
+                    <span>${esc(prod.name)}</span>
+                  </label>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    els.main.innerHTML = `
+      <div class="ed-section-head">
+        <div>
+          <p class="ed-kicker">Editorial &amp; Community</p>
+          <h1 class="ed-title">Blogs &amp; Discussions</h1>
+          <p class="ed-subtitle">Publish blogs with topics, manage the Top Discussion spotlight on /blogs, control the /about blog showcase, and customize the Footer Blogs Card.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="/blogs" target="_blank" rel="noopener noreferrer" class="ed-btn ed-btn-secondary">Open /blogs ↗</a>
+          <button type="button" class="ed-btn ed-btn-primary" id="btn-add-blog">+ New Blog Post</button>
+        </div>
+      </div>
+
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h2 class="ed-card-title">Footer Blogs Card (Left Column Below Socials)</h2>
+            <p class="ed-help" style="margin:2px 0 0">Shown in the site footer under Instagram &amp; WhatsApp with an image, summary, /blogs button, and optional external blog link.</p>
+          </div>
+          <label class="ed-checkbox-row">
+            <input type="checkbox" data-blog-setting="showFooterCard" ${bs.showFooterCard !== false ? 'checked' : ''} />
+            <span>Show Card in Footer</span>
+          </label>
+        </div>
+        <div class="ed-image-row" id="ed-blog-footer-img-row" style="margin-bottom:14px">
+          ${renderImageThumbnailHtml(bs.footerCardImage || {}, 300)}
+          <div class="ed-image-fields">
+            <div class="ed-field is-full">
+              <label>Card Image URL / Unsplash ID / Upload</label>
+              <div class="ed-url-upload-wrap">
+                <input class="ed-input" data-blog-footer-img="id" value="${esc((bs.footerCardImage && bs.footerCardImage.id) || '')}" />
+                <label class="ed-upload-label">
+                  Upload
+                  <input type="file" accept="image/*" data-blog-footer-img-upload hidden />
+                </label>
+              </div>
+            </div>
+            <div class="ed-field is-full">
+              <label>Card Image Alt Text</label>
+              <input class="ed-input" data-blog-footer-img="alt" value="${esc((bs.footerCardImage && bs.footerCardImage.alt) || '')}" />
+            </div>
+          </div>
+          <div></div>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>Card Kicker</label>
+            <input class="ed-input" data-blog-setting="footerCardKicker" value="${esc(bs.footerCardKicker || '')}" />
+          </div>
+          <div class="ed-field">
+            <label>Card Title</label>
+            <input class="ed-input" data-blog-setting="footerCardTitle" value="${esc(bs.footerCardTitle || '')}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>About Our Blogs (Footer Card Copy)</label>
+            <textarea class="ed-textarea" data-blog-setting="footerCardDesc">${esc(bs.footerCardDesc || '')}</textarea>
+          </div>
+          <div class="ed-field">
+            <label>/blogs Button Label</label>
+            <input class="ed-input" data-blog-setting="footerCardCtaLabel" value="${esc(bs.footerCardCtaLabel || 'Read Blogs →')}" />
+          </div>
+          <div class="ed-field" style="justify-content:flex-end;padding-bottom:6px">
+            <label class="ed-checkbox-row">
+              <input type="checkbox" data-blog-setting="footerCardOpenInNewTab" ${bs.footerCardOpenInNewTab === true ? 'checked' : ''} />
+              <span>Open /blogs link in new tab</span>
+            </label>
+          </div>
+          <div class="ed-field">
+            <label>External Blog Link Label (optional)</label>
+            <input class="ed-input" data-blog-setting="footerCardExternalLabel" value="${esc(bs.footerCardExternalLabel || '')}" placeholder="External Blog ↗" />
+          </div>
+          <div class="ed-field">
+            <label>External Blog URL (optional)</label>
+            <input class="ed-input" data-blog-setting="footerCardExternalUrl" value="${esc(bs.footerCardExternalUrl || '')}" placeholder="https://..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-card">
+        <div class="ed-card-header">
+          <div>
+            <h2 class="ed-card-title">/blogs Page, Top Discussion &amp; /about Section</h2>
+            <p class="ed-help" style="margin:2px 0 0">Controls the Top Discussion spotlight on /blogs and the blog cards section on /about.</p>
+          </div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <label class="ed-checkbox-row">
+              <input type="checkbox" data-blog-setting="showTopDiscussion" ${bs.showTopDiscussion !== false ? 'checked' : ''} />
+              <span>Show Top Discussion</span>
+            </label>
+            <label class="ed-checkbox-row">
+              <input type="checkbox" data-blog-setting="showOnAbout" ${bs.showOnAbout !== false ? 'checked' : ''} />
+              <span>Show Blogs on /about</span>
+            </label>
+          </div>
+        </div>
+        <div class="ed-form-grid">
+          <div class="ed-field">
+            <label>/blogs Page Kicker</label>
+            <input class="ed-input" data-blog-setting="pageKicker" value="${esc(bs.pageKicker || '')}" />
+          </div>
+          <div class="ed-field">
+            <label>/blogs Page Heading</label>
+            <input class="ed-input" data-blog-setting="pageTitle" value="${esc(bs.pageTitle || '')}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>/blogs Page Description</label>
+            <textarea class="ed-textarea" data-blog-setting="pageDesc">${esc(bs.pageDesc || '')}</textarea>
+          </div>
+          <div class="ed-field">
+            <label>Top Discussion Kicker</label>
+            <input class="ed-input" data-blog-setting="topDiscussionKicker" value="${esc(bs.topDiscussionKicker || '')}" />
+          </div>
+          <div class="ed-field">
+            <label>Top Discussion Topic</label>
+            <input class="ed-input" data-blog-setting="topDiscussionTopic" value="${esc(bs.topDiscussionTopic || '')}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Top Discussion Headline</label>
+            <input class="ed-input" data-blog-setting="topDiscussionTitle" value="${esc(bs.topDiscussionTitle || '')}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>Top Discussion Summary</label>
+            <textarea class="ed-textarea" data-blog-setting="topDiscussionSummary">${esc(bs.topDiscussionSummary || '')}</textarea>
+          </div>
+          <div class="ed-field">
+            <label>Linked Featured Post</label>
+            <select class="ed-select" data-blog-setting="topDiscussionPostId">
+              <option value="">Auto (first Top Discussion post)</option>
+              ${posts.map((b) => `<option value="${esc(b.id)}"${bs.topDiscussionPostId === b.id ? ' selected' : ''}>${esc(b.title)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ed-field">
+            <label>Discussion Author / Date</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input class="ed-input" data-blog-setting="topDiscussionAuthor" value="${esc(bs.topDiscussionAuthor || '')}" placeholder="Author" />
+              <input class="ed-input" data-blog-setting="topDiscussionDate" value="${esc(bs.topDiscussionDate || '')}" placeholder="Dec 2026" />
+            </div>
+          </div>
+          <div class="ed-field">
+            <label>Discussion CTA Label</label>
+            <input class="ed-input" data-blog-setting="topDiscussionCtaLabel" value="${esc(bs.topDiscussionCtaLabel || '')}" />
+          </div>
+          <div class="ed-field">
+            <label>Discussion CTA URL (blank = WhatsApp)</label>
+            <input class="ed-input" data-blog-setting="topDiscussionCtaHref" value="${esc(bs.topDiscussionCtaHref || '')}" placeholder="https://..." />
+          </div>
+          <div class="ed-field">
+            <label>/about Blogs Kicker</label>
+            <input class="ed-input" data-blog-setting="aboutKicker" value="${esc(bs.aboutKicker || '')}" />
+          </div>
+          <div class="ed-field">
+            <label>/about Blogs Heading</label>
+            <input class="ed-input" data-blog-setting="aboutHeading" value="${esc(bs.aboutHeading || '')}" />
+          </div>
+          <div class="ed-field is-full">
+            <label>/about Blogs Description</label>
+            <input class="ed-input" data-blog-setting="aboutDesc" value="${esc(bs.aboutDesc || '')}" />
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px">
+          <p class="ed-kicker" style="margin:0">Top Discussion Prompts</p>
+          <button type="button" class="ed-btn ed-btn-secondary ed-btn-sm" id="btn-add-top-point">+ Add Prompt</button>
+        </div>
+        <div class="ed-repeat-list">
+          ${(bs.topDiscussionPoints || []).map((pt, i) => `
+            <div class="ed-inline-row" style="grid-template-columns:1fr auto" data-top-point-idx="${i}">
+              <input class="ed-input" data-top-point-val value="${esc(pt)}" />
+              <button type="button" class="ed-btn-mini" style="color:var(--danger)" data-top-point-del>✕</button>
+            </div>
+          `).join('') || '<div class="ed-empty">No discussion prompts yet.</div>'}
+        </div>
+      </div>
+
+      <div class="ed-products-layout">
+        <div class="ed-product-list-panel">
+          <div class="ed-list-filters">
+            <input class="ed-input" id="blog-search" type="search" placeholder="Search blogs…" value="${esc(blogFilter.search)}" />
+            <select class="ed-select" id="blog-filter-topic">
+              <option value="all">All topics</option>
+              ${topics.map((tp) => `<option value="${esc(tp)}"${blogFilter.topic === tp ? ' selected' : ''}>${esc(tp)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ed-product-items">${postListHtml}</div>
+        </div>
+        <div class="ed-product-editor">${postDetailHtml}</div>
+      </div>
+    `;
+  }
+
   /* ---------------- 6. Store & Footer Tab ---------------- */
   function renderSettingsTab() {
     const s = data.settings || {};
@@ -3014,6 +3526,100 @@
       return;
     }
 
+    // Blogs & Blog Settings
+    if (target.id === 'blog-search') {
+      blogFilter.search = target.value;
+      renderBlogsTab();
+      const sInp = $('blog-search');
+      if (sInp) {
+        sInp.focus();
+        sInp.setSelectionRange(sInp.value.length, sInp.value.length);
+      }
+      return;
+    }
+
+    if (target.dataset.blogSetting) {
+      const bs = ensureBlogSettings();
+      const field = target.dataset.blogSetting;
+      bs[field] = target.type === 'checkbox' ? target.checked : target.value;
+      markDirty();
+      return;
+    }
+
+    if (target.dataset.blogFooterImg) {
+      const bs = ensureBlogSettings();
+      bs.footerCardImage[target.dataset.blogFooterImg] = target.value;
+      if (target.dataset.blogFooterImg === 'id') {
+        const img = $('ed-blog-footer-img-row')?.querySelector('.ed-image-preview');
+        if (img && img.tagName === 'IMG') img.src = resolveImage(bs.footerCardImage, 300);
+      }
+      markDirty();
+      return;
+    }
+
+    if (target.dataset.topPointVal !== undefined) {
+      const row = target.closest('[data-top-point-idx]');
+      const bs = ensureBlogSettings();
+      if (row) bs.topDiscussionPoints[Number(row.dataset.topPointIdx)] = target.value;
+      markDirty();
+      return;
+    }
+
+    if (target.dataset.blogField) {
+      const post = getSelectedBlog();
+      if (!post) return;
+      const field = target.dataset.blogField;
+      if (field === 'published' || field === 'featured' || field === 'topDiscussion') {
+        post[field] = target.checked;
+      } else if (field === 'tags') {
+        post.tags = target.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 20);
+      } else if (field === 'id') {
+        const clean = target.value.trim().replace(/[^A-Za-z0-9_-]/g, '');
+        if (clean && !ensureBlogsArr().some((b) => b !== post && b.id === clean)) {
+          const prevId = post.id;
+          post.id = clean;
+          selectedBlogId = clean;
+          if (ensureBlogSettings().topDiscussionPostId === prevId) {
+            ensureBlogSettings().topDiscussionPostId = clean;
+          }
+        }
+      } else {
+        post[field] = target.value;
+      }
+      if (field === 'title' || field === 'topic') {
+        const heading = $('ed-blog-heading');
+        if (heading && field === 'title') heading.textContent = post.title || 'Untitled Post';
+        const listBtn = els.main.querySelector(`[data-select-blog="${CSS.escape(post.id)}"] .ed-product-item-name`);
+        if (listBtn && field === 'title') listBtn.textContent = post.title || 'Untitled Post';
+      }
+      markDirty();
+      return;
+    }
+
+    if (target.dataset.blogCover) {
+      const post = getSelectedBlog();
+      if (!post) return;
+      if (!post.coverImage || typeof post.coverImage !== 'object') post.coverImage = { id: '', alt: '', caption: '' };
+      post.coverImage[target.dataset.blogCover] = target.value;
+      if (target.dataset.blogCover === 'id') {
+        const img = $('ed-blog-cover-row')?.querySelector('.ed-image-preview');
+        if (img && img.tagName === 'IMG') img.src = resolveImage(post.coverImage, 300);
+      }
+      markDirty();
+      return;
+    }
+
+    if (target.dataset.blogRelProd) {
+      const post = getSelectedBlog();
+      if (!post) return;
+      const set = new Set(Array.isArray(post.relatedProductIds) ? post.relatedProductIds : []);
+      if (target.checked) set.add(target.dataset.blogRelProd);
+      else set.delete(target.dataset.blogRelProd);
+      post.relatedProductIds = Array.from(set);
+      markDirty();
+      return;
+    }
+
     if (target.dataset.polField || target.dataset.polPVal !== undefined) {
       const card = target.closest('[data-policy-key]');
       if (!card) return;
@@ -3051,6 +3657,42 @@
     if (target.id === 'rev-filter-rating') {
       reviewFilter.rating = target.value;
       renderReviewsTab();
+      return;
+    }
+    if (target.id === 'blog-filter-topic') {
+      blogFilter.topic = target.value;
+      renderBlogsTab();
+      return;
+    }
+
+    // Blog footer card image upload & blog cover image upload
+    if (target.dataset.blogFooterImgUpload !== undefined && target.files && target.files[0]) {
+      const bs = ensureBlogSettings();
+      try {
+        const url = await uploadImage(target.files[0]);
+        bs.footerCardImage.id = url;
+        markDirty();
+        renderBlogsTab();
+        showToast('Footer blog card image uploaded!');
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    if (target.dataset.blogCoverUpload !== undefined && target.files && target.files[0]) {
+      const post = getSelectedBlog();
+      if (!post) return;
+      try {
+        const url = await uploadImage(target.files[0]);
+        if (!post.coverImage || typeof post.coverImage !== 'object') post.coverImage = { id: '', alt: '', caption: '' };
+        post.coverImage.id = url;
+        markDirty();
+        renderBlogsTab();
+        showToast('Blog cover image uploaded!');
+      } catch (err) {
+        showToast(err.message);
+      }
       return;
     }
 
@@ -3125,6 +3767,14 @@
       } catch (err) {
         showToast(err.message);
       }
+      return;
+    }
+
+    // Product or Variant bulk image upload
+    if (target.dataset.imgBulkUpload !== undefined && target.files && target.files.length) {
+      const files = Array.from(target.files);
+      target.value = '';
+      await handleBulkProductImages(files, target);
       return;
     }
 
@@ -3214,6 +3864,52 @@
       } catch (err) {
         showToast(err.message);
       }
+    }
+  });
+
+  // Keyboard & drag-and-drop support for bulk gallery image upload
+  els.main.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const bulkDrop = e.target?.closest?.('[data-img-bulk-drop]');
+    if (!bulkDrop) return;
+    e.preventDefault();
+    if (bulkImageUploading) {
+      showToast('A bulk upload is already in progress. Please wait.');
+      return;
+    }
+    const inp = bulkDrop.querySelector('[data-img-bulk-upload]');
+    if (inp) inp.click();
+  });
+
+  els.main.addEventListener('dragenter', (e) => {
+    const bulkDrop = e.target?.closest?.('[data-img-bulk-drop]');
+    if (!bulkDrop || !Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+    e.preventDefault();
+    bulkDrop.classList.add('is-dragover');
+  });
+
+  els.main.addEventListener('dragover', (e) => {
+    const bulkDrop = e.target?.closest?.('[data-img-bulk-drop]');
+    if (!bulkDrop || !Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    bulkDrop.classList.add('is-dragover');
+  });
+
+  els.main.addEventListener('dragleave', (e) => {
+    const bulkDrop = e.target?.closest?.('[data-img-bulk-drop]');
+    if (!bulkDrop) return;
+    if (e.relatedTarget && bulkDrop.contains(e.relatedTarget)) return;
+    bulkDrop.classList.remove('is-dragover');
+  });
+
+  els.main.addEventListener('drop', (e) => {
+    const bulkDrop = e.target?.closest?.('[data-img-bulk-drop]');
+    if (!bulkDrop) return;
+    e.preventDefault();
+    bulkDrop.classList.remove('is-dragover');
+    if (e.dataTransfer?.files?.length) {
+      handleBulkProductImages(e.dataTransfer.files, bulkDrop);
     }
   });
 
@@ -3310,6 +4006,25 @@
     }
 
     // Product or Variant Images actions
+    if (target.closest('.ed-bulk-upload-btn') && bulkImageUploading) {
+      e.preventDefault();
+      showToast('A bulk upload is already in progress. Please wait.');
+      return;
+    }
+
+    const bulkDrop = target.closest('[data-img-bulk-drop]');
+    if (bulkDrop) {
+      if (bulkImageUploading) {
+        showToast('A bulk upload is already in progress. Please wait.');
+        return;
+      }
+      if (target.tagName !== 'INPUT') {
+        const inp = bulkDrop.querySelector('[data-img-bulk-upload]');
+        if (inp) inp.click();
+      }
+      return;
+    }
+
     if (target.id === 'btn-add-prod-img') {
       const p = getSelectedProduct();
       const model = getEditableScopeModel(p, target);
@@ -3318,7 +4033,7 @@
       model.images.push({ id: 'photo-1543168256-4ae2229821f1', alt: model.name || p.name, caption: 'View' });
       if (model !== p && model.images.length === 1) model.image = store.clone(model.images[0]);
       markDirty();
-      renderProductsTab();
+      renderProductsTabPreservingScroll();
       return;
     }
 
@@ -3331,7 +4046,7 @@
         model.images.splice(idx, 1);
         if (model !== p) model.image = model.images[0] ? store.clone(model.images[0]) : undefined;
         markDirty();
-        renderProductsTab();
+        renderProductsTabPreservingScroll();
         return;
       }
       const moveBtn = target.closest('[data-img-move]');
@@ -3341,7 +4056,7 @@
           [model.images[idx], model.images[next]] = [model.images[next], model.images[idx]];
           if (model !== p) model.image = model.images[0] ? store.clone(model.images[0]) : undefined;
           markDirty();
-          renderProductsTab();
+          renderProductsTabPreservingScroll();
         }
         return;
       }
@@ -3739,6 +4454,93 @@
     if (target.id === 'btn-goto-reviews') {
       activeTab = 'reviews';
       renderActiveTab();
+      return;
+    }
+
+    // Blogs Manager actions
+    const selectBlogBtn = target.closest('[data-select-blog]');
+    if (selectBlogBtn) {
+      selectedBlogId = selectBlogBtn.dataset.selectBlog;
+      renderBlogsTab();
+      return;
+    }
+
+    if (target.id === 'btn-add-blog') {
+      const post = createBlankBlog();
+      ensureBlogsArr().unshift(post);
+      selectedBlogId = post.id;
+      markDirty();
+      renderBlogsTab();
+      showToast('Created new blog draft.');
+      return;
+    }
+
+    if (target.id === 'btn-dup-blog') {
+      const post = getSelectedBlog();
+      if (!post) return;
+      const copy = store.clone(post);
+      copy.id = makeUniqueBlogId(`${post.id}-copy`);
+      copy.title = `${post.title} (Copy)`;
+      const idx = ensureBlogsArr().findIndex((b) => b.id === post.id);
+      ensureBlogsArr().splice(idx + 1, 0, copy);
+      selectedBlogId = copy.id;
+      markDirty();
+      renderBlogsTab();
+      showToast('Blog post duplicated.');
+      return;
+    }
+
+    if (target.id === 'btn-del-blog') {
+      const post = getSelectedBlog();
+      if (!post) return;
+      if (!confirm(`Delete blog "${post.title}"?`)) return;
+      const list = ensureBlogsArr();
+      const idx = list.findIndex((b) => b.id === post.id);
+      if (idx !== -1) list.splice(idx, 1);
+      selectedBlogId = list[0] ? list[0].id : null;
+      markDirty();
+      renderBlogsTab();
+      showToast('Blog post deleted.');
+      return;
+    }
+
+    const blogMoveBtn = target.closest('[data-blog-move]');
+    if (blogMoveBtn) {
+      const list = ensureBlogsArr();
+      const post = getSelectedBlog();
+      const idx = post ? list.findIndex((b) => b.id === post.id) : -1;
+      const next = idx + Number(blogMoveBtn.dataset.blogMove);
+      if (idx !== -1 && next >= 0 && next < list.length) {
+        [list[idx], list[next]] = [list[next], list[idx]];
+        markDirty();
+        renderBlogsTab();
+      }
+      return;
+    }
+
+    const topicPresetBtn = target.closest('[data-blog-topic-preset]');
+    if (topicPresetBtn) {
+      const post = getSelectedBlog();
+      if (!post) return;
+      post.topic = topicPresetBtn.dataset.blogTopicPreset;
+      const inp = $('blog-topic-input');
+      if (inp) inp.value = post.topic;
+      markDirty();
+      return;
+    }
+
+    if (target.id === 'btn-add-top-point') {
+      ensureBlogSettings().topDiscussionPoints.push('New discussion prompt question?');
+      markDirty();
+      renderBlogsTab();
+      return;
+    }
+
+    const topPointRow = target.closest('[data-top-point-idx]');
+    if (topPointRow && target.closest('[data-top-point-del]')) {
+      ensureBlogSettings().topDiscussionPoints.splice(Number(topPointRow.dataset.topPointIdx), 1);
+      markDirty();
+      renderBlogsTab();
       return;
     }
 

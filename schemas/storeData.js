@@ -118,6 +118,55 @@ const cartSuggestionRuleSchema = z.looseObject({
   unlockedText: z.string().trim().max(300).optional(),
 });
 
+const blogSettingsSchema = z.looseObject({
+  showFooterCard: z.boolean().optional(),
+  footerCardKicker: z.string().trim().max(120).optional(),
+  footerCardTitle: z.string().trim().max(200).optional(),
+  footerCardDesc: z.string().trim().max(600).optional(),
+  footerCardImage: imageSchema.optional(),
+  footerCardCtaLabel: z.string().trim().max(80).optional(),
+  footerCardOpenInNewTab: z.boolean().optional(),
+  footerCardExternalLabel: z.string().trim().max(80).optional(),
+  footerCardExternalUrl: z.string().trim().max(500).optional(),
+  pageKicker: z.string().trim().max(120).optional(),
+  pageTitle: z.string().trim().max(200).optional(),
+  pageDesc: z.string().trim().max(1000).optional(),
+  showTopDiscussion: z.boolean().optional(),
+  topDiscussionKicker: z.string().trim().max(120).optional(),
+  topDiscussionTopic: z.string().trim().max(100).optional(),
+  topDiscussionTitle: z.string().trim().max(240).optional(),
+  topDiscussionSummary: z.string().trim().max(1500).optional(),
+  topDiscussionPoints: z.array(z.string().trim().max(300)).max(12).optional(),
+  topDiscussionAuthor: z.string().trim().max(120).optional(),
+  topDiscussionDate: z.string().trim().max(60).optional(),
+  topDiscussionPostId: z.string().trim().max(120).optional(),
+  topDiscussionCtaLabel: z.string().trim().max(80).optional(),
+  topDiscussionCtaHref: z.string().trim().max(500).optional(),
+  showOnAbout: z.boolean().optional(),
+  aboutKicker: z.string().trim().max(120).optional(),
+  aboutHeading: z.string().trim().max(200).optional(),
+  aboutDesc: z.string().trim().max(600).optional(),
+});
+
+const blogPostSchema = z.looseObject({
+  id: z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/, 'Blog slugs may only contain letters, numbers, - and _'),
+  title: z.string().trim().min(1, 'Blog title is required').max(220),
+  topic: z.string().trim().max(80).optional(),
+  tags: z.array(z.string().trim().max(60)).max(20).optional(),
+  excerpt: z.string().trim().max(1000).optional(),
+  content: z.string().max(40_000).optional(),
+  coverImage: imageSchema.optional(),
+  author: z.string().trim().max(120).optional(),
+  authorRole: z.string().trim().max(120).optional(),
+  publishedAt: z.string().trim().max(60).optional(),
+  readTime: z.string().trim().max(40).optional(),
+  featured: z.boolean().optional(),
+  topDiscussion: z.boolean().optional(),
+  published: z.boolean().optional(),
+  externalUrl: z.string().trim().max(500).optional(),
+  relatedProductIds: z.array(z.string().trim().max(120)).max(20).optional(),
+});
+
 export const storeDataSchema = z
   .looseObject({
     settings: z.looseObject({
@@ -134,6 +183,8 @@ export const storeDataSchema = z
     }),
     announcement: z.looseObject({}).optional(),
     homeSections: z.looseObject({}).optional(),
+    blogSettings: blogSettingsSchema.optional(),
+    blogs: z.array(blogPostSchema).max(500).optional(),
     packedGuide: z
       .looseObject({
         kicker: z.string().trim().max(120).optional(),
@@ -186,5 +237,12 @@ export const storeDataSchema = z
         ctx.addIssue({ code: 'custom', path: ['coupons', i, 'code'], message: `Duplicate coupon code "${code}"` });
       }
       seenCoupons.add(code);
+    });
+    const seenBlogs = new Set();
+    (data.blogs || []).forEach((b, i) => {
+      if (seenBlogs.has(b.id)) {
+        ctx.addIssue({ code: 'custom', path: ['blogs', i, 'id'], message: `Duplicate blog slug "${b.id}"` });
+      }
+      seenBlogs.add(b.id);
     });
   });

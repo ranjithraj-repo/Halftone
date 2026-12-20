@@ -64,12 +64,30 @@
     couponCode: '',
     appliedCoupon: null,
     couponError: '',
+    blogTopic: 'all',
+    blogQuery: '',
   };
 
   /* ------------------------------------------------------------------------
      Helpers
      ------------------------------------------------------------------------ */
   const categoryHref = (key) => `/shop?category=${encodeURIComponent(key)}`;
+  const blogTopicSlug = (topic) =>
+    store.blogTopicSlug
+      ? store.blogTopicSlug(topic)
+      : String(topic || 'pressroom')
+          .trim()
+          .toLowerCase()
+          .replace(/&/g, ' and ')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'pressroom';
+  const blogTopicHref = (topic) => {
+    const t = String(topic || '').trim();
+    if (!t || t.toLowerCase() === 'all') return '/blogs';
+    return `/blogs/${blogTopicSlug(t)}`;
+  };
+  const blogPostHref = (post) =>
+    post && post.id ? `/blogs/${blogTopicSlug(post.topic)}/${encodeURIComponent(String(post.id))}` : '/blogs';
   function safeHref(rawUrl, fallback = '#') {
     const raw = String(rawUrl ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim();
     if (!raw || raw.startsWith('//')) return fallback;
@@ -218,6 +236,27 @@
         </div>`
       : '<div aria-hidden="true"></div>';
 
+    const isBlogPage = PAGE === 'blogs' || PAGE === 'blog-post';
+    const headerQuery = state.blogQuery || (PAGE === 'blogs' ? new URLSearchParams(window.location.search).get('q') || '' : '');
+    const actionsHtml = isBlogPage
+      ? `
+          <form class="blogs-header-search-form" id="blogs-header-search-form" role="search">
+            <label class="blogs-search-wrap header-blog-search" aria-label="Search articles or topics">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+              <input type="search" class="blogs-search-input" id="blogs-search-input" placeholder="Search articles or topics…" autocomplete="off" value="${esc(headerQuery)}" />
+            </label>
+          </form>
+          <a href="/shop" class="btn btn-primary btn-sm header-shop-btn" id="header-our-shop-btn">Our Shop →</a>`
+      : `
+          <button type="button" class="cart-trigger search-trigger" id="search-toggle-btn" aria-label="Search products" aria-expanded="false" aria-controls="header-search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+          </button>
+          <button type="button" class="cart-trigger" id="cart-open-btn" aria-label="Open shopping cart" aria-haspopup="dialog" aria-controls="cart-overlay">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M5 7h14l-1.2 12H6.2L5 7Z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></svg>
+            <span class="cart-label">Cart</span>
+            <span class="cart-badge" id="cart-count-badge">0</span>
+          </button>`;
+
     headerSlot.innerHTML = `
       <div class="container header-inner">
         <a href="/" class="brand-logo" aria-label="${esc(brandName)} home">
@@ -226,17 +265,9 @@
           <span>${esc(brandName)}</span>
         </a>
         ${modeSwitcherHtml}
-        <div class="header-actions">
-          <button type="button" class="cart-trigger search-trigger" id="search-toggle-btn" aria-label="Search products" aria-expanded="false" aria-controls="header-search">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
-          </button>
-          <button type="button" class="cart-trigger" id="cart-open-btn" aria-label="Open shopping cart" aria-haspopup="dialog" aria-controls="cart-overlay">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M5 7h14l-1.2 12H6.2L5 7Z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></svg>
-            <span class="cart-label">Cart</span>
-            <span class="cart-badge" id="cart-count-badge">0</span>
-          </button>
-        </div>
+        <div class="header-actions">${actionsHtml}</div>
       </div>
+      ${isBlogPage ? '' : `
       <div class="header-search" id="header-search" hidden>
         <form class="header-search-form" id="header-search-form" role="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
@@ -244,7 +275,7 @@
           <button type="button" class="header-search-close" id="header-search-close" aria-label="Close search">✕</button>
         </form>
         <div class="header-search-results" id="header-search-results" aria-live="polite"></div>
-      </div>`;
+      </div>`}`;
   }
 
   /* ------------------------------------------------------------------------
@@ -394,6 +425,34 @@
       </div>`;
   }
 
+  function renderFooterBlogCardHtml() {
+    const bs = DATA.blogSettings || {};
+    if (bs.showFooterCard === false) return '';
+    const imgObj = bs.footerCardImage || {};
+    const imgSrc = resolveImage(imgObj, 480);
+    const kicker = String(bs.footerCardKicker || 'Pressroom Blogs').trim();
+    const title = String(bs.footerCardTitle || 'Stories on ink, paper & craft').trim();
+    const desc = String(bs.footerCardDesc || 'Field notes from our Chennai pressroom — screen printing, paper GSMs, travel calendars, and daily memory keeping.').trim();
+    const ctaLabel = String(bs.footerCardCtaLabel || 'Read Blogs →').trim() || 'Read Blogs →';
+    const openNewTab = bs.footerCardOpenInNewTab === true;
+    const extUrl = safeHref(bs.footerCardExternalUrl, '');
+    const extLabel = String(bs.footerCardExternalLabel || 'External Link ↗').trim() || 'External Link ↗';
+
+    return `
+      <aside class="footer-blog-card" aria-label="Pressroom blogs">
+        ${imgSrc ? `<a href="/blogs"${openNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''} class="footer-blog-media">${mediaImg(imgObj, { width: 480 })}</a>` : ''}
+        <div class="footer-blog-body">
+          ${kicker ? `<span class="footer-blog-kicker">${esc(kicker)}</span>` : ''}
+          <h3 class="footer-blog-title">${esc(title)}</h3>
+          ${desc ? `<p class="footer-blog-desc">${esc(desc)}</p>` : ''}
+          <div class="footer-blog-actions">
+            <a href="/blogs"${openNewTab ? ' target="_blank" rel="noopener noreferrer"' : ''} class="footer-blog-cta">${esc(ctaLabel)}</a>
+            ${extUrl ? `<a href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer" class="footer-blog-ext">${esc(extLabel)}</a>` : ''}
+          </div>
+        </div>
+      </aside>`;
+  }
+
   function renderFooter() {
     const footerSlot = document.querySelector('[data-shell="footer"]');
     if (!footerSlot) return;
@@ -404,6 +463,7 @@
     const tcLabel = (DATA.modes['tech-crafted'] && DATA.modes['tech-crafted'].label) || 'Tech Crafted';
     const waNum = getWhatsappNumber();
     const waHref = whatsappUrl(`Hi ${brandName}, I have a question about your stationery.`);
+    const isBlogPage = PAGE === 'blogs' || PAGE === 'blog-post';
 
     footerSlot.innerHTML = `
       <div class="container">
@@ -420,6 +480,7 @@
               <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
               ${safeHref(s.facebookUrl, '') ? `<a href="${esc(safeHref(s.facebookUrl, ''))}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>` : ''}
             </div>
+            ${isBlogPage ? '' : renderFooterBlogCardHtml()}
           </div>
           ${renderFooterStoryHtml()}
         </div>
@@ -437,6 +498,7 @@
               ${allowedModes.includes('hand-crafted') ? `<li><button type="button" class="footer-link-btn" data-footer-mode="hand-crafted">${esc(hcLabel)}</button></li>` : ''}
               ${allowedModes.includes('tech-crafted') ? `<li><button type="button" class="footer-link-btn" data-footer-mode="tech-crafted">${esc(tcLabel)}</button></li>` : ''}
               <li><a href="/about">About Us</a></li>
+              <li><a href="/blogs">Blogs</a></li>
               ${s.showHowItsPacked !== false ? '<li><button type="button" class="footer-link-btn" id="footer-packed-btn" data-open-packed>How It’s Packed</button></li>' : ''}
             </ul>
           </div>
@@ -982,6 +1044,9 @@
     const shouldAnimate = animate && changed;
     if (PAGE === 'home') renderHome(shouldAnimate);
     if (PAGE === 'shop') renderShop(shouldAnimate);
+    if (PAGE === 'blogs') renderBlogsPage();
+    if (PAGE === 'blog-post') renderBlogPostPage();
+    if (PAGE === 'about') renderAboutBlogs();
   }
 
   /* ------------------------------------------------------------------------
@@ -1393,6 +1458,500 @@
     window.addEventListener('popstate', () => {
       state.category = readCategoryFromUrl();
       renderShop(true);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Blogs index, Topic pages, About page showcase & Standalone Article pages
+     ------------------------------------------------------------------------ */
+  function getPublishedBlogs() {
+    return (Array.isArray(DATA.blogs) ? DATA.blogs : []).filter(
+      (b) => b && b.published !== false && String(b.title || '').trim(),
+    );
+  }
+
+  function getBlogTopics(posts) {
+    const seen = new Map();
+    posts.forEach((b) => {
+      const t = String(b.topic || '').trim();
+      if (!t) return;
+      seen.set(t, (seen.get(t) || 0) + 1);
+    });
+    return [...seen.entries()];
+  }
+
+  function formatBlogBodyHtml(rawText) {
+    const blocks = String(rawText || '').replace(/\r\n/g, '\n').split(/\n{2,}/);
+    const out = [];
+    const emitBlock = (lines) => {
+      if (!lines.length) return;
+      if (lines.every((l) => l.startsWith('> '))) {
+        const quote = lines.map((line) => line.replace(/^>\s?/, '')).join(' ');
+        out.push(`<blockquote>${formatInline(quote)}</blockquote>`);
+        return;
+      }
+      if (lines.every((l) => /^[-*]\s+/.test(l))) {
+        out.push(`<ul>${lines.map((l) => `<li>${formatInline(l.replace(/^[-*]\s+/, ''))}</li>`).join('')}</ul>`);
+        return;
+      }
+      out.push(`<p>${lines.map((l) => formatInline(l)).join('<br />')}</p>`);
+    };
+
+    for (const rawBlock of blocks) {
+      const lines = rawBlock
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (!lines.length) continue;
+
+      let buffer = [];
+      for (const line of lines) {
+        if (line.startsWith('## ')) {
+          emitBlock(buffer);
+          buffer = [];
+          out.push(`<h3>${formatInline(line.slice(3).trim())}</h3>`);
+        } else if (line.startsWith('# ')) {
+          emitBlock(buffer);
+          buffer = [];
+          out.push(`<h3>${formatInline(line.slice(2).trim())}</h3>`);
+        } else {
+          buffer.push(line);
+        }
+      }
+      emitBlock(buffer);
+    }
+    return out.join('');
+  }
+
+  function blogCardHtml(post, { compact = false } = {}) {
+    const topic = String(post.topic || 'Pressroom').trim();
+    const postUrl = blogPostHref(post);
+    const topicUrl = blogTopicHref(topic);
+    const cover = post.coverImage || {};
+    const coverSrc = resolveImage(cover, 900);
+    const tags = Array.isArray(post.tags) ? post.tags.filter((t) => String(t).trim()).slice(0, compact ? 2 : 3) : [];
+    const extUrl = safeHref(post.externalUrl, '');
+    const metaParts = [post.author, post.publishedAt, post.readTime].filter((v) => String(v || '').trim());
+
+    return `
+      <article class="blog-card${post.topDiscussion ? ' is-top-discussion' : ''}" data-blog-card-id="${esc(post.id)}">
+        <a href="${esc(postUrl)}" class="blog-card-media-link" aria-label="Read ${esc(post.title)}">
+          <div class="blog-card-media">
+            ${coverSrc ? mediaImg(cover, { width: 900 }) : '<div class="media-img media-img-empty" aria-hidden="true"></div>'}
+            <span class="blog-card-topic-tag">${esc(topic)}</span>
+            ${post.topDiscussion ? '<span class="blog-card-featured-tag">Top Discussion</span>' : (post.featured ? '<span class="blog-card-featured-tag">Featured</span>' : '')}
+          </div>
+        </a>
+        <div class="blog-card-body">
+          <div class="blog-card-top-row">
+            <a href="${esc(topicUrl)}" class="blog-topic-chip" data-blog-topic-filter="${esc(topic)}">${esc(topic)}</a>
+            ${post.readTime ? `<span class="blog-card-readtime">${esc(post.readTime)}</span>` : ''}
+          </div>
+          <h3 class="blog-card-title">
+            <a href="${esc(postUrl)}">${esc(post.title)}</a>
+          </h3>
+          ${post.excerpt ? `<p class="blog-card-excerpt">${esc(post.excerpt)}</p>` : ''}
+          ${tags.length ? `<div class="blog-card-tags">${tags.map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}
+          <div class="blog-card-footer">
+            <span class="blog-card-meta">${esc(metaParts.slice(0, 2).join(' · ') || 'Halftoned Pressroom')}</span>
+            <div class="blog-card-actions">
+              ${extUrl ? `<a href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer" class="blog-ext-link" aria-label="External link for ${esc(post.title)}">Link ↗</a>` : ''}
+              <a href="${esc(postUrl)}" class="blog-read-btn">Read Blog →</a>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function renderAboutBlogs() {
+    const section = $('about-blogs');
+    const grid = $('about-blogs-grid');
+    if (!section || !grid) return;
+    const bs = DATA.blogSettings || {};
+    const posts = getPublishedBlogs();
+    const show = bs.showOnAbout !== false && posts.length > 0;
+    section.hidden = !show;
+    if (!show) {
+      grid.innerHTML = '';
+      return;
+    }
+    if ($('about-blogs-kicker')) $('about-blogs-kicker').textContent = bs.aboutKicker || 'From the Pressroom';
+    if ($('about-blogs-heading')) $('about-blogs-heading').textContent = bs.aboutHeading || 'Pressroom Blogs & Notes';
+    if ($('about-blogs-desc')) {
+      $('about-blogs-desc').textContent = bs.aboutDesc || 'Stories on hand screen printing, tactile paper weights, and keeping everyday memories alive.';
+    }
+    const ordered = [
+      ...posts.filter((p) => p.featured || p.topDiscussion),
+      ...posts.filter((p) => !p.featured && !p.topDiscussion),
+    ].slice(0, 3);
+    grid.innerHTML = ordered.map((post) => blogCardHtml(post, { compact: true })).join('');
+  }
+
+  function readBlogTopicFromUrl() {
+    const posts = getPublishedBlogs();
+    const topics = getBlogTopics(posts).map(([name]) => name);
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get('q');
+    if (qParam !== null) {
+      state.blogQuery = qParam;
+      if ($('blogs-search-input')) $('blogs-search-input').value = qParam;
+    }
+    const pathMatch = window.location.pathname.match(/^\/blogs\/([^/]+)\/?$/);
+    if (pathMatch) {
+      const candidateSlug = decodeURIComponent(pathMatch[1]);
+      const matched = topics.find((t) => blogTopicSlug(t) === blogTopicSlug(candidateSlug));
+      state.blogTopic = matched || candidateSlug;
+      return;
+    }
+    const topicParam = params.get('topic') || 'all';
+    if (topicParam === 'all') {
+      state.blogTopic = 'all';
+      return;
+    }
+    const matched = topics.find((t) => t === topicParam || blogTopicSlug(t) === blogTopicSlug(topicParam));
+    state.blogTopic = matched || 'all';
+  }
+
+  function renderBlogsPage() {
+    if (PAGE !== 'blogs') return;
+    const bs = DATA.blogSettings || {};
+    const brandName = DATA.settings.brandName || 'Halftoned.in';
+    const posts = getPublishedBlogs();
+    const topics = getBlogTopics(posts);
+    const hasTopicMatch = state.blogTopic === 'all' || topics.some(([name]) => name === state.blogTopic);
+    const displayTopic = hasTopicMatch ? state.blogTopic : state.blogTopic.replace(/-/g, ' ');
+
+    const pageTitle = bs.pageTitle || 'Half Tone Blogs';
+    document.title = `${state.blogTopic !== 'all' ? `${displayTopic} · ` : ''}${pageTitle} — ${brandName}`;
+    if ($('blogs-kicker')) $('blogs-kicker').textContent = bs.pageKicker || 'Pressroom Journal · Notes & Craft';
+    if ($('blogs-title')) $('blogs-title').textContent = state.blogTopic !== 'all' ? displayTopic : pageTitle;
+    if ($('blogs-desc')) {
+      $('blogs-desc').textContent = bs.pageDesc || 'Stories from our Chennai pressroom — screen printing, tactile paper weights, and community discussions.';
+    }
+    if ($('blogs-breadcrumb-sep')) $('blogs-breadcrumb-sep').hidden = state.blogTopic === 'all';
+    if ($('blogs-breadcrumb-current')) $('blogs-breadcrumb-current').textContent = state.blogTopic === 'all' ? '' : displayTopic;
+
+    const tabsEl = $('blogs-topic-tabs');
+    if (tabsEl) {
+      const tabRows = [['all', 'All Topics', posts.length], ...topics.map(([name, count]) => [name, name, count])];
+      tabsEl.innerHTML = tabRows
+        .map(([key, label, count]) => {
+          const active = key === state.blogTopic;
+          const href = blogTopicHref(key);
+          return `<a href="${esc(href)}" class="category-tab${active ? ' is-active' : ''}" data-blog-topic="${esc(key)}"${active ? ' aria-current="page"' : ''}>${esc(label)}<span>${count}</span></a>`;
+        })
+        .join('');
+    }
+
+    const topSection = $('blogs-top-discussion-section');
+    const topCard = $('top-discussion-card');
+    if (topSection && topCard) {
+      const linkedPost = (bs.topDiscussionPostId && posts.find((b) => b.id === bs.topDiscussionPostId))
+        || posts.find((b) => b.topDiscussion)
+        || posts[0]
+        || null;
+      const topTitle = bs.topDiscussionTitle || (linkedPost && linkedPost.title) || '';
+      const showTop = bs.showTopDiscussion !== false && Boolean(topTitle);
+      topSection.hidden = !showTop;
+      if (showTop) {
+        const points = Array.isArray(bs.topDiscussionPoints)
+          ? bs.topDiscussionPoints.filter((pt) => String(pt).trim())
+          : [];
+        const topTopic = bs.topDiscussionTopic || (linkedPost && linkedPost.topic) || 'Discussion';
+        const topTopicUrl = blogTopicHref(topTopic);
+        const ctaHref = safeHref(bs.topDiscussionCtaHref, '') || whatsappUrl(`Hi ${brandName}, joining the Top Discussion: "${topTitle}"`);
+        const ctaLabel = bs.topDiscussionCtaLabel || 'Join Discussion on WhatsApp ↗';
+        const topMeta = [bs.topDiscussionAuthor, bs.topDiscussionDate].filter((v) => String(v || '').trim()).join(' · ');
+
+        topCard.innerHTML = `
+          <div class="top-discussion-head">
+            <span class="meta-pill">${esc(bs.topDiscussionKicker || 'Top Discussion · Open Thread')}</span>
+            <a href="${esc(topTopicUrl)}" class="blog-topic-chip is-dark" data-blog-topic-filter="${esc(topTopic)}">${esc(topTopic)}</a>
+            ${topMeta ? `<span class="top-discussion-meta">${esc(topMeta)}</span>` : ''}
+          </div>
+          <div class="top-discussion-grid">
+            <div>
+              <h2 class="top-discussion-title" id="top-discussion-title">${esc(topTitle)}</h2>
+              ${bs.topDiscussionSummary ? `<p class="top-discussion-summary">${esc(bs.topDiscussionSummary)}</p>` : ''}
+              <div class="top-discussion-actions">
+                ${linkedPost ? `<a href="${esc(blogPostHref(linkedPost))}" class="btn btn-primary">Read Featured Essay →</a>` : ''}
+                <a href="${esc(ctaHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">${esc(ctaLabel)}</a>
+              </div>
+            </div>
+            ${points.length ? `
+              <div class="top-discussion-points">
+                <p class="top-discussion-points-label">Discussion prompts</p>
+                <ol>${points.map((pt) => `<li>${esc(pt)}</li>`).join('')}</ol>
+              </div>` : ''}
+          </div>`;
+      } else {
+        topCard.innerHTML = '';
+      }
+    }
+
+    const q = state.blogQuery.trim().toLowerCase();
+    const filtered = posts.filter((b) => {
+      if (state.blogTopic !== 'all' && blogTopicSlug(b.topic) !== blogTopicSlug(state.blogTopic)) return false;
+      if (!q) return true;
+      const hay = [b.title, b.topic, b.excerpt, b.author, ...(Array.isArray(b.tags) ? b.tags : [])]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+
+    if ($('blogs-count')) {
+      $('blogs-count').textContent = `${pad2(filtered.length)} ${filtered.length === 1 ? 'article' : 'articles'}`;
+    }
+    const gridEl = $('blogs-grid');
+    const emptyEl = $('blogs-empty');
+    if (emptyEl) emptyEl.hidden = filtered.length > 0;
+    if (gridEl) {
+      gridEl.innerHTML = filtered.map((post) => blogCardHtml(post)).join('');
+    }
+  }
+
+  function renderBlogPostPage() {
+    if (PAGE !== 'blog-post') return;
+    const brandName = DATA.settings.brandName || 'Halftoned.in';
+    const isEditorPreview = window.parent !== window;
+    const allBlogs = (Array.isArray(DATA.blogs) ? DATA.blogs : []).filter((b) => b && String(b.title || '').trim());
+    const published = getPublishedBlogs();
+    const pool = isEditorPreview ? allBlogs : published;
+
+    const twoSeg = window.location.pathname.match(/^\/blogs\/[^/]+\/([^/]+)\/?$/);
+    const oneSeg = window.location.pathname.match(/^\/blogs\/([^/]+)\/?$/);
+    const slug = decodeURIComponent((twoSeg && twoSeg[1]) || (oneSeg && oneSeg[1]) || '').trim();
+    const idxInPublished = published.findIndex((b) => b.id === slug);
+    const post = (idxInPublished !== -1 ? published[idxInPublished] : pool.find((b) => b.id === slug)) || null;
+
+    const notFoundEl = $('blog-post-not-found');
+    const headerEl = $('blog-post-header');
+    const coverEl = $('blog-post-cover');
+    const bodySectionEl = $('blog-post-body-section');
+    const moreSectionEl = $('blog-post-more');
+
+    if (!post) {
+      document.title = `Article Not Found — ${brandName}`;
+      if ($('blog-post-crumb-topic-sep')) $('blog-post-crumb-topic-sep').hidden = true;
+      if ($('blog-post-crumb-topic')) $('blog-post-crumb-topic').hidden = true;
+      if ($('blog-post-crumb-title')) $('blog-post-crumb-title').textContent = 'Not Found';
+      if (notFoundEl) notFoundEl.hidden = false;
+      if (headerEl) headerEl.hidden = true;
+      if (coverEl) coverEl.hidden = true;
+      if (bodySectionEl) bodySectionEl.hidden = true;
+      if (moreSectionEl) moreSectionEl.hidden = true;
+      return;
+    }
+
+    if (notFoundEl) notFoundEl.hidden = true;
+    if (headerEl) headerEl.hidden = false;
+    if (bodySectionEl) bodySectionEl.hidden = false;
+
+    const topic = String(post.topic || 'Pressroom').trim();
+    const topicUrl = blogTopicHref(topic);
+
+    document.title = `${post.title} — ${brandName}`;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && post.excerpt) metaDesc.setAttribute('content', post.excerpt);
+
+    if ($('blog-post-crumb-topic-sep')) $('blog-post-crumb-topic-sep').hidden = false;
+    if ($('blog-post-crumb-topic')) {
+      $('blog-post-crumb-topic').hidden = false;
+      $('blog-post-crumb-topic').textContent = topic;
+      $('blog-post-crumb-topic').setAttribute('href', topicUrl);
+    }
+    if ($('blog-post-crumb-title')) $('blog-post-crumb-title').textContent = post.title;
+
+    const badgesEl = $('blog-post-badges');
+    if (badgesEl) {
+      badgesEl.innerHTML = `
+        <a href="${esc(topicUrl)}" class="meta-pill">${esc(topic)}</a>
+        ${post.topDiscussion ? '<span class="meta-pill meta-pill-outline">Top Discussion</span>' : ''}
+        ${post.featured ? '<span class="meta-pill meta-pill-outline">Featured</span>' : ''}
+        ${post.published === false ? '<span class="meta-pill meta-pill-outline">Draft Preview</span>' : ''}`;
+    }
+
+    if ($('blog-post-title')) $('blog-post-title').textContent = post.title;
+    const excerptEl = $('blog-post-excerpt');
+    if (excerptEl) {
+      excerptEl.hidden = !String(post.excerpt || '').trim();
+      excerptEl.textContent = post.excerpt || '';
+    }
+
+    const extUrl = safeHref(post.externalUrl, '');
+    const bylineEl = $('blog-post-byline');
+    if (bylineEl) {
+      const bits = [
+        post.author ? `<strong>${esc(post.author)}</strong>` : '',
+        post.authorRole ? esc(post.authorRole) : '',
+        post.publishedAt ? esc(post.publishedAt) : '',
+        post.readTime ? esc(post.readTime) : '',
+      ].filter(Boolean);
+      bylineEl.innerHTML = `
+        <div class="blog-post-byline-text">${bits.join(' · ') || esc(brandName)}</div>
+        ${extUrl ? `<div class="blog-post-byline-actions"><a href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">External Link ↗</a></div>` : ''}`;
+    }
+
+    if (coverEl) {
+      const cover = post.coverImage || {};
+      const src = resolveImage(cover, 1200);
+      coverEl.hidden = !src;
+      coverEl.innerHTML = src
+        ? `${mediaImg(cover, { eager: true, width: 1200 })}${cover.caption ? `<figcaption>${esc(cover.caption)}</figcaption>` : ''}`
+        : '';
+    }
+
+    const contentEl = $('blog-post-content');
+    if (contentEl) {
+      const bodyHtml = formatBlogBodyHtml(post.content || post.excerpt || '');
+      contentEl.innerHTML = bodyHtml || `<p>${esc(post.excerpt || '')}</p>`;
+    }
+
+    const tagsEl = $('blog-post-tags');
+    if (tagsEl) {
+      const tags = Array.isArray(post.tags) ? post.tags.filter((t) => String(t).trim()) : [];
+      tagsEl.hidden = !tags.length;
+      tagsEl.innerHTML = tags.map((t) => `<span>#${esc(t)}</span>`).join('');
+    }
+
+    const extBoxEl = $('blog-post-external-box');
+    if (extBoxEl) {
+      extBoxEl.hidden = !extUrl;
+      extBoxEl.innerHTML = extUrl
+        ? `
+          <div>
+            <span class="detail-label">External Feature / Thread</span>
+            <p>Read the companion post or discussion published outside ${esc(brandName)}.</p>
+          </div>
+          <a href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open External Link ↗</a>`
+        : '';
+    }
+
+    const navList = idxInPublished !== -1 ? published : pool;
+    const navIdx = navList.findIndex((b) => b.id === post.id);
+    const prevPost = navList.length > 1 ? navList[(navIdx - 1 + navList.length) % navList.length] : null;
+    const nextPost = navList.length > 1 ? navList[(navIdx + 1) % navList.length] : null;
+    const prevEl = $('blog-post-prev');
+    const nextEl = $('blog-post-next');
+    if (prevEl) {
+      prevEl.hidden = !prevPost;
+      if (prevPost) {
+        prevEl.setAttribute('href', blogPostHref(prevPost));
+        prevEl.title = prevPost.title;
+      }
+    }
+    if (nextEl) {
+      nextEl.hidden = !nextPost;
+      if (nextPost) {
+        nextEl.setAttribute('href', blogPostHref(nextPost));
+        nextEl.title = nextPost.title;
+      }
+    }
+
+    const infoCardEl = $('blog-post-info-card');
+    if (infoCardEl) {
+      infoCardEl.innerHTML = `
+        <h2 class="detail-label">In This Article</h2>
+        <dl class="blog-post-info-dl">
+          <div><dt>Topic</dt><dd><a href="${esc(topicUrl)}">${esc(topic)}</a></dd></div>
+          ${post.author ? `<div><dt>Author</dt><dd>${esc(post.author)}</dd></div>` : ''}
+          ${post.publishedAt ? `<div><dt>Published</dt><dd>${esc(post.publishedAt)}</dd></div>` : ''}
+          ${post.readTime ? `<div><dt>Read Time</dt><dd>${esc(post.readTime)}</dd></div>` : ''}
+        </dl>
+        <div class="blog-post-aside-actions">
+          <a href="${esc(topicUrl)}" class="btn btn-secondary btn-sm">More in ${esc(topic)} →</a>
+        </div>`;
+    }
+
+    const relSection = $('blog-post-related');
+    const relGrid = $('blog-post-related-grid');
+    if (relSection && relGrid) {
+      const relIds = Array.isArray(post.relatedProductIds) ? post.relatedProductIds : [];
+      const byId = new Map(DATA.products.filter((p) => p && p.id).map((p) => [p.id, p]));
+      const relProducts = relIds.map((id) => byId.get(id)).filter(Boolean);
+      relSection.hidden = !relProducts.length;
+      relGrid.innerHTML = relProducts
+        .map((sp) => {
+          const variants = getProductVariants(sp);
+          const defVar = variants.length ? variants[getDefaultVariantIdx(variants)] : null;
+          const details = resolveVariantDetails(sp, defVar);
+          const img = getProductLeadImage(sp, defVar);
+          const imgSrc = resolveImage(img, 400);
+          return `
+            <button type="button" class="suggested-card" data-product-id="${esc(sp.id)}">
+              <div class="suggested-card-media">
+                ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(sp.name)}" loading="lazy" />` : '<div class="media-img media-img-empty" style="width:100%;height:100%"></div>'}
+              </div>
+              <div class="suggested-card-body">
+                <span class="suggested-card-meta">${esc((DATA.categories[sp.category] && DATA.categories[sp.category].label) || sp.category)}</span>
+                <h3 class="suggested-card-title">${esc(sp.name)}</h3>
+                <div class="suggested-card-foot">
+                  <span class="suggested-card-price">${renderPriceDisplayHtml(Number(details.price || 0), sp, defVar)}</span>
+                  <span class="suggested-card-cta">View →</span>
+                </div>
+              </div>
+            </button>`;
+        })
+        .join('');
+    }
+
+    const topicsCard = $('blog-post-topics-card');
+    const topicsList = $('blog-post-topics-list');
+    if (topicsCard && topicsList) {
+      const topicRows = getBlogTopics(published);
+      topicsCard.hidden = !topicRows.length;
+      topicsList.innerHTML = topicRows
+        .map(([name, count]) => {
+          const active = blogTopicSlug(name) === blogTopicSlug(topic);
+          return `<a href="${esc(blogTopicHref(name))}" class="blog-post-topic-row${active ? ' is-active' : ''}"><span>${esc(name)}</span><strong>${count}</strong></a>`;
+        })
+        .join('');
+    }
+
+    if (moreSectionEl && $('blog-post-more-grid')) {
+      const others = published.filter((b) => b.id !== post.id);
+      const sameTopic = others.filter((b) => blogTopicSlug(b.topic) === blogTopicSlug(topic));
+      const diffTopic = others.filter((b) => blogTopicSlug(b.topic) !== blogTopicSlug(topic));
+      const picks = [...sameTopic, ...diffTopic].slice(0, 3);
+      moreSectionEl.hidden = !picks.length;
+      $('blog-post-more-grid').innerHTML = picks.map((p) => blogCardHtml(p, { compact: true })).join('');
+    }
+  }
+
+  if (PAGE === 'blogs') {
+    readBlogTopicFromUrl();
+    const searchInput = $('blogs-search-input');
+    if (searchInput && state.blogQuery) {
+      searchInput.value = state.blogQuery;
+    }
+    const tabsEl = $('blogs-topic-tabs');
+    if (tabsEl) {
+      tabsEl.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-blog-topic]');
+        if (!tab) return;
+        e.preventDefault();
+        const nextTopic = tab.dataset.blogTopic || 'all';
+        if (nextTopic === state.blogTopic) return;
+        state.blogTopic = nextTopic;
+        history.pushState({ blogTopic: state.blogTopic }, '', tab.getAttribute('href'));
+        renderBlogsPage();
+      });
+    }
+    const resetBtn = $('blogs-reset-filters');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        state.blogTopic = 'all';
+        state.blogQuery = '';
+        if ($('blogs-search-input')) $('blogs-search-input').value = '';
+        history.pushState({ blogTopic: 'all' }, '', '/blogs');
+        renderBlogsPage();
+      });
+    }
+    window.addEventListener('popstate', () => {
+      readBlogTopicFromUrl();
+      if ($('blogs-search-input')) $('blogs-search-input').value = state.blogQuery || '';
+      renderBlogsPage();
     });
   }
 
@@ -3350,14 +3909,48 @@
     const stepTrigger = e.target.closest('[data-cart-step]');
     if (stepTrigger) {
       goToCartStep(Number(stepTrigger.dataset.cartStep));
+      return;
+    }
+
+    const blogTopicFilterBtn = e.target.closest('[data-blog-topic-filter]');
+    if (blogTopicFilterBtn && PAGE === 'blogs') {
+      e.preventDefault();
+      const nextTopic = blogTopicFilterBtn.dataset.blogTopicFilter || 'all';
+      state.blogTopic = nextTopic;
+      const href = blogTopicHref(nextTopic);
+      history.pushState({ blogTopic: nextTopic }, '', href);
+      renderBlogsPage();
+      const grid = $('blogs-grid');
+      if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
 
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'header-search-input') renderSearchResults();
+    if (e.target.id === 'header-search-input') {
+      renderSearchResults();
+      return;
+    }
+    if (e.target.id === 'blogs-search-input' && PAGE === 'blogs') {
+      state.blogQuery = e.target.value;
+      renderBlogsPage();
+    }
   });
 
   document.addEventListener('submit', async (e) => {
+    if (e.target.id === 'blogs-header-search-form') {
+      e.preventDefault();
+      const inputEl = $('blogs-search-input');
+      const raw = (inputEl && inputEl.value ? inputEl.value : '').trim();
+      if (PAGE === 'blogs') {
+        state.blogQuery = raw;
+        renderBlogsPage();
+        const grid = $('blogs-grid');
+        if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.location.href = raw ? `/blogs?q=${encodeURIComponent(raw)}` : '/blogs';
+      }
+      return;
+    }
     if (e.target.id !== 'header-search-form') return;
     e.preventDefault();
     const first = document.querySelector('[data-search-product-id]');

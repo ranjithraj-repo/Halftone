@@ -1,0 +1,89 @@
+<%- include('../partials/head', { styles: ["/css/styles.css"] }) %>
+<body data-page="blog-post" data-mode="hand-crafted">
+<%- include('../partials/page-loader', { loaderLabel: "Opening article" }) %>
+<%- include('../partials/site-header') %>
+
+  <main id="top">
+    <section class="blog-post-hero" id="blog-post-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/blogs">Blogs</a>
+          <span aria-hidden="true" id="blog-post-crumb-topic-sep">/</span>
+          <a href="/blogs" id="blog-post-crumb-topic">Topic</a>
+          <span aria-hidden="true">/</span>
+          <span id="blog-post-crumb-title" aria-current="page">Article</span>
+        </nav>
+
+        <div id="blog-post-not-found" class="shop-empty blog-post-not-found" hidden>
+          <h1>Blog article not found.</h1>
+          <p>This story may have been moved, renamed, or unpublished from our pressroom journal.</p>
+          <a href="/blogs" class="btn btn-primary">← Back to All Blogs</a>
+        </div>
+
+        <header class="blog-post-header" id="blog-post-header">
+          <div class="blog-reader-badges" id="blog-post-badges"></div>
+          <h1 class="blog-post-title" id="blog-post-title"></h1>
+          <p class="blog-post-excerpt" id="blog-post-excerpt" hidden></p>
+          <div class="blog-post-meta-bar" id="blog-post-byline"></div>
+        </header>
+
+        <figure class="blog-post-cover" id="blog-post-cover" hidden></figure>
+      </div>
+    </section>
+
+    <section class="blog-post-body-section" id="blog-post-body-section">
+      <div class="container">
+        <div class="blog-post-layout">
+          <div class="blog-post-main-col">
+            <article class="blog-reader-content blog-post-prose" id="blog-post-content"></article>
+            <div class="blog-reader-tags blog-post-tags" id="blog-post-tags" hidden></div>
+            <div class="blog-post-external-box" id="blog-post-external-box" hidden></div>
+            <nav class="blog-post-nav" id="blog-post-nav" aria-label="Article navigation">
+              <a href="/blogs" class="btn btn-secondary btn-sm" id="blog-post-prev">← Previous</a>
+              <a href="/blogs" class="btn btn-primary btn-sm" id="blog-post-all">All Blogs &amp; Top Discussion</a>
+              <a href="/blogs" class="btn btn-secondary btn-sm" id="blog-post-next">Next →</a>
+            </nav>
+          </div>
+
+          <aside class="blog-post-aside" aria-label="Article details and related stationery">
+            <div class="blog-post-aside-card" id="blog-post-info-card"></div>
+
+            <div class="blog-post-aside-card" id="blog-post-related" hidden>
+              <div class="blog-post-aside-head">
+                <h2 class="detail-label">Mentioned Stationery</h2>
+                <a href="/shop" class="blog-post-aside-link">Shop all →</a>
+              </div>
+              <div class="blog-post-related-list" id="blog-post-related-grid"></div>
+            </div>
+
+            <div class="blog-post-aside-card" id="blog-post-topics-card" hidden>
+              <div class="blog-post-aside-head">
+                <h2 class="detail-label">Explore Topics</h2>
+                <a href="/blogs" class="blog-post-aside-link">All →</a>
+              </div>
+              <div class="blog-post-topics-list" id="blog-post-topics-list"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="blog-post-more section-alt" id="blog-post-more" hidden aria-labelledby="blog-post-more-heading">
+      <div class="container">
+        <div class="about-blogs-head">
+          <div>
+            <p class="section-kicker">Continue Reading</p>
+            <h2 class="section-title" id="blog-post-more-heading">More from the Pressroom</h2>
+          </div>
+          <a href="/blogs" class="btn btn-secondary">All Blogs &amp; Top Discussion →</a>
+        </div>
+        <div class="about-blogs-grid" id="blog-post-more-grid"></div>
+      </div>
+    </section>
+  </main>
+
+<%- include('../partials/site-footer') %>
+
+<%- include('../partials/scripts', { scripts: ["/js/app.js"], razorpay: true }) %>
