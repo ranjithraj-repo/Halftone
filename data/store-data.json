@@ -257,7 +257,7 @@
           "secondaryCtaLabel": "Browse Categories",
           "secondaryCtaHref": "#categories",
           "hero": {
-            "id": "/uploads/mxwyd86s-f33597e0f1013ad5.png",
+            "id": "/uploads/mxwywemi-df83db2d09f9f405.png",
             "alt": "Printer holding a silk screen frame near a window",
             "caption": "52 Weeks · One Page Each"
           }
@@ -272,7 +272,7 @@
           "secondaryCtaLabel": "Make Photo Stickers",
           "secondaryCtaHref": "/shop?category=stickers",
           "hero": {
-            "id": "/uploads/mxwydmr1-f125827ec5dd2600.png",
+            "id": "/uploads/mxwywsdo-7be7679f4c73236e.png",
             "alt": "Open daily memory journal on desk",
             "caption": "One Grid a Day"
           }
@@ -287,7 +287,7 @@
           "secondaryCtaLabel": "Our Pressroom",
           "secondaryCtaHref": "/about",
           "hero": {
-            "id": "/uploads/mxwydy09-b7b5c1e68da98369.png",
+            "id": "/uploads/mxwyxbl9-96abc151e4e72172.png",
             "alt": "Fan deck of paper and colour swatches",
             "caption": "Pulled by Hand · Black & Red"
           }
@@ -337,7 +337,7 @@
       "label": "Calendars",
       "desc": "Weekly, Trip-Based, Hand Screen-Printed Easel, Card Small-Size, and Tearable A5 calendars crafted in Chennai.",
       "image": {
-        "id": "/uploads/mxwyres1-2d85984d8a030e90.png",
+        "id": "/uploads/mxwz4qkm-f1e3e7f15ecc7586.png",
         "alt": "Halftoned.in 2027 printed calendar collection"
       }
     },
@@ -345,7 +345,7 @@
       "label": "Daily Journal",
       "desc": "365 days. 365 little memories. A4 landscape Wire-O journal with numbered daily spaces for photos, sketches, and notes.",
       "image": {
-        "id": "/uploads/mxwyqev2-a5336d14ca331a2e.png",
+        "id": "/uploads/mxwz4x2r-88b3a4cf4487da65.png",
         "alt": "Open A4 landscape daily journal"
       }
     },
@@ -353,7 +353,7 @@
       "label": "Stickers",
       "desc": "Print your moments. Stick them in. Size A and Size B photo stickers — choose stamp-ridged or clean plain edges.",
       "image": {
-        "id": "/uploads/mxwyqpa0-48cf987e927e8508.png",
+        "id": "/uploads/mxwz52f9-4bc6bfb22a9b31de.png",
         "alt": "Curated square journal photo stickers on desk"
       }
     },
@@ -361,7 +361,7 @@
       "label": "Notes",
       "desc": "Explore our notes collection.",
       "image": {
-        "id": "/uploads/mxwyrs7n-186b16e054c4eff9.png",
+        "id": "/uploads/mxwz5btm-07579e3cf27344d8.png",
         "alt": "Notes"
       }
     }
@@ -565,32 +565,22 @@
       ],
       "images": [
         {
+          "id": "/uploads/mxwwtjws-1d535067c26a6165.png",
+          "alt": "Weekly Desk Calendar",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxwyzog7-2cf95cbb6703c1a0.png",
+          "alt": "Weekly Desk Calendar",
+          "caption": "View"
+        },
+        {
           "id": "/uploads/mxwwti3l-5da0d3ff3957f64b.png",
           "alt": "Weekly Desk Calendar",
           "caption": "View"
         },
         {
-          "id": "/uploads/mxwwtiir-ecb21e226f8b7086.png",
-          "alt": "Weekly Desk Calendar",
-          "caption": "View"
-        },
-        {
-          "id": "/uploads/mxwwtivh-29d82cd6f3b03a40.png",
-          "alt": "Weekly Desk Calendar",
-          "caption": "View"
-        },
-        {
-          "id": "/uploads/mxwwtjby-16189884540b2e21.png",
-          "alt": "Weekly Desk Calendar",
-          "caption": "View"
-        },
-        {
           "id": "/uploads/mxwwtjo0-520502aae2b12874.png",
-          "alt": "Weekly Desk Calendar",
-          "caption": "View"
-        },
-        {
-          "id": "/uploads/mxwwtjws-1d535067c26a6165.png",
           "alt": "Weekly Desk Calendar",
           "caption": "View"
         }
@@ -675,18 +665,18 @@
             ]
           ],
           "image": {
-            "id": "/uploads/mxwy8k9y-4653bb5371d2ab9f.png",
+            "id": "/uploads/mxwy8l89-d2fec9d262b1f364.png",
             "alt": "Daily Journal",
             "caption": "View"
           },
           "images": [
             {
-              "id": "/uploads/mxwy8k9y-4653bb5371d2ab9f.png",
+              "id": "/uploads/mxwy8l89-d2fec9d262b1f364.png",
               "alt": "Daily Journal",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxwy8l89-d2fec9d262b1f364.png",
+              "id": "/uploads/mxwy8k9y-4653bb5371d2ab9f.png",
               "alt": "Daily Journal",
               "caption": "View"
             },
@@ -946,18 +936,18 @@
             ]
           ],
           "image": {
-            "id": "/uploads/mxwy9i8c-1d2b6310265722e9.png",
+            "id": "/uploads/mxwy9lft-a8cc16b4686a76bb.png",
             "alt": "Card Calendar",
             "caption": "View"
           },
           "images": [
             {
-              "id": "/uploads/mxwy9i8c-1d2b6310265722e9.png",
+              "id": "/uploads/mxwy9lft-a8cc16b4686a76bb.png",
               "alt": "Card Calendar",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxwy9ink-8df208ffe6d83afc.png",
+              "id": "/uploads/mxwz1ywl-9418aa8bf5b9255b.png",
               "alt": "Card Calendar",
               "caption": "View"
             },
@@ -967,17 +957,12 @@
               "caption": "View"
             },
             {
+              "id": "/uploads/mxwy9i8c-1d2b6310265722e9.png",
+              "alt": "Card Calendar",
+              "caption": "View"
+            },
+            {
               "id": "/uploads/mxwy9k1q-5ddca1b3c269b2b1.png",
-              "alt": "Card Calendar",
-              "caption": "View"
-            },
-            {
-              "id": "/uploads/mxwy9krz-8f29ce4d3a12c886.png",
-              "alt": "Card Calendar",
-              "caption": "View"
-            },
-            {
-              "id": "/uploads/mxwy9lft-a8cc16b4686a76bb.png",
               "alt": "Card Calendar",
               "caption": "View"
             }
@@ -1210,12 +1195,12 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxwyajx1-afd8edf4488d4d25.png",
+          "id": "/uploads/mxwyakke-ea0001a29848c256.png",
           "alt": "A5 Calendar",
           "caption": "View"
         },
         {
-          "id": "/uploads/mxwyakke-ea0001a29848c256.png",
+          "id": "/uploads/mxwyajx1-afd8edf4488d4d25.png",
           "alt": "A5 Calendar",
           "caption": "View"
         },
@@ -1439,17 +1424,17 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxwyb59u-6af829d79d4fdbb1.png",
-          "alt": "Mini Calendar Cards",
-          "caption": "View"
-        },
-        {
           "id": "/uploads/mxwyb5xx-2bfc0eba721d502b.png",
           "alt": "Mini Calendar Cards",
           "caption": "View"
         },
         {
           "id": "/uploads/mxwyb6mk-965a9b4da8665480.png",
+          "alt": "Mini Calendar Cards",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxwyb59u-6af829d79d4fdbb1.png",
           "alt": "Mini Calendar Cards",
           "caption": "View"
         }
@@ -1851,5 +1836,5 @@
       ]
     }
   },
-  "_savedAt": 1797838760645
+  "_savedAt": 1797839382670
 }
