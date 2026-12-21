@@ -1,7 +1,54 @@
 # Halftoned.in — Architecture, Branches & Database Guide
 
 Node.js (`>=22`, ESM) + Express 5 storefront, Storefront Editor, Order Management System (OMS), and CRM for **Halftoned.in** (Umamaheswari Prints, Chennai).
-hi there...sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+
+---
+
+## 0. Simple Guide — How Code and Data Move (read this first)
+
+There are **3 places** the website runs. Each one keeps **its own data** (products, prices, blogs, banners).
+
+| Place | Address | Its data | Can I edit products here? |
+| :--- | :--- | :--- | :--- |
+| **My computer (Local)** | `http://localhost:3000` | Saved only on my computer (`.local-data/` folder) | Yes, but **only for testing**. It never leaves my computer. |
+| **Staging** | `https://staging.halftoned.in` | Staging's own data. **This is the real "master copy" of products & prices.** | **Yes. Make all real edits here.** |
+| **Live** | `https://halftoned.in` | Copied from Staging when I publish. Orders & customers are stored here. | **No.** The Live Editor is locked. |
+
+### The two rules
+1. **Code** travels: My computer → Staging → Live.
+2. **Data** travels only: Staging → Live. Data on my computer **never** goes anywhere.
+
+### Example: price of "Product A"
+| What I do | Computer | Staging | Live |
+| :--- | :--- | :--- | :--- |
+| Set price to 500 on my computer | 500 | (unchanged) | (unchanged) |
+| Push code from VS Code to Staging | 500 | (unchanged) | (unchanged) |
+| Set price to 600 in the Staging Editor | 500 | **600** | (unchanged) |
+| Merge `stag` → `master` on GitHub | 500 | 600 | **600** |
+| Change Staging to 700, merge again | 500 | 700 | **700** |
+| Push more code from my computer | 500 | 700 *(stays)* | 700 *(stays)* |
+
+### My everyday steps
+- **Changing code (VS Code):**
+  1. In the Source Control panel, click **Pull** first (`git pull origin stag`). This brings down the price/blog changes saved from Staging.
+  2. Commit my code, then click **Push** (`git push origin stag`). Staging updates its code; its data stays as it was.
+- **Changing products, prices or blogs:** open the Staging Editor, edit, then click **Publish**. Staging saves the change *and* records it on GitHub (`stag` branch) automatically.
+- **Publishing to Live:** on GitHub, open a **Pull Request from `stag` into `master`**, check it, click **Merge**. Live updates by itself in a few minutes.
+
+### If something looks wrong
+- **VS Code says "Commit blocked! Staged files include catalog/upload data":** I accidentally changed data files on my computer. Don't force it. Ask for help, or undo those file changes.
+- **I edited Staging but nothing new appears on GitHub `stag`:** the `GITHUB_TOKEN` on the Staging app in Hostinger is missing or expired. Make a new one and paste it there.
+- **Live didn't change after merging:** wait a few minutes for Hostinger to deploy, then refresh.
+
+### Settings that make this work (Hostinger → Node.js app → Environment variables)
+| App | Must have | Must NOT have |
+| :--- | :--- | :--- |
+| Staging | `SITE_ROLE=staging`, `GITHUB_TOKEN`, `GITHUB_REPO=ranjithraj-repo/Halftone`, `GITHUB_BRANCH=stag`, `ADMIN_PASSWORD` | The Live database (`u799023156_halftoned`) |
+| Live | `SITE_ROLE=live`, Live database settings (`DB_*` or `DATABASE_URL`), `ADMIN_PASSWORD` | `GITHUB_TOKEN` |
+| My computer | Nothing special. It is detected as "local" automatically. | — |
+
+> **Checked on 2026-12-21:** A price edited in the Staging Editor (Weekly Desk Calendar → ₹98) was auto-saved to `stag`, merged to `master` (PR #11), and showed ₹98 on both Staging and Live. My computer kept its own separate test value.
+
 ---
 
 ## 1. Environments & Git Branch Map (`stag`, `master`, `main`)
