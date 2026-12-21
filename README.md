@@ -1,7 +1,7 @@
 # Halftoned.in — Architecture, Branches & Database Guide
 
 Node.js (`>=22`, ESM) + Express 5 storefront, Storefront Editor, Order Management System (OMS), and CRM for **Halftoned.in** (Umamaheswari Prints, Chennai).
-hi there
+hi there...
 ---
 
 ## 1. Environments & Git Branch Map (`stag`, `master`, `main`)
