@@ -257,7 +257,7 @@
           "secondaryCtaLabel": "Browse Categories",
           "secondaryCtaHref": "#categories",
           "hero": {
-            "id": "/uploads/mxtc1hua-b5448cf76ea931b9.png",
+            "id": "/uploads/mxwyd86s-f33597e0f1013ad5.png",
             "alt": "Printer holding a silk screen frame near a window",
             "caption": "52 Weeks · One Page Each"
           }
@@ -272,7 +272,7 @@
           "secondaryCtaLabel": "Make Photo Stickers",
           "secondaryCtaHref": "/shop?category=stickers",
           "hero": {
-            "id": "/uploads/mxtc11uc-d98eb8d474fd9a5a.png",
+            "id": "/uploads/mxwydmr1-f125827ec5dd2600.png",
             "alt": "Open daily memory journal on desk",
             "caption": "One Grid a Day"
           }
@@ -287,7 +287,7 @@
           "secondaryCtaLabel": "Our Pressroom",
           "secondaryCtaHref": "/about",
           "hero": {
-            "id": "/uploads/mxtc1x9r-346e4ffa5b709c63.png",
+            "id": "/uploads/mxwydy09-b7b5c1e68da98369.png",
             "alt": "Fan deck of paper and colour swatches",
             "caption": "Pulled by Hand · Black & Red"
           }
@@ -372,7 +372,7 @@
       "name": "Weekly Desk Calendar",
       "mode": "hand-crafted",
       "productType": "standalone",
-      "price": 98,
+      "price": 499,
       "compareAtPrice": 699,
       "showCompareAtPrice": true,
       "offerTag": "One Week, One Page",
@@ -675,39 +675,44 @@
             ]
           ],
           "image": {
-            "id": "/uploads/mxtbfl05-34f37f5ef56b9383.png",
-            "alt": "Open A4 landscape 12-month memory journal on wooden desk",
-            "caption": "12 Months · 365 Daily Memory Grids"
+            "id": "/uploads/mxwy8k9y-4653bb5371d2ab9f.png",
+            "alt": "Daily Journal",
+            "caption": "View"
           },
           "images": [
             {
-              "id": "/uploads/mxtbfl05-34f37f5ef56b9383.png",
-              "alt": "Open A4 landscape 12-month memory journal on wooden desk",
-              "caption": "12 Months · 365 Daily Memory Grids"
-            },
-            {
-              "id": "/uploads/mxtbg2ho-ba0f81acefeec521.png",
-              "alt": "Wire-O bound kraft paper 12-month memory journals",
-              "caption": "600 GSM Kraft · Wire-O Binding"
-            },
-            {
-              "id": "/uploads/mxtbg9s3-41bc23d986c119ea.png",
-              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "id": "/uploads/mxwy8k9y-4653bb5371d2ab9f.png",
+              "alt": "Daily Journal",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxtbgekd-6067fb2d322b9f5e.png",
-              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "id": "/uploads/mxwy8l89-d2fec9d262b1f364.png",
+              "alt": "Daily Journal",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxtbgjm5-625f3f155a49e021.png",
-              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "id": "/uploads/mxwy8mah-6d2feca108725be2.png",
+              "alt": "Daily Journal",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxtbgyta-9ff6bad54589acad.png",
-              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "id": "/uploads/mxwy8njh-e234472262f2f641.png",
+              "alt": "Daily Journal",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwy8ohc-54d8b52b9efc375a.png",
+              "alt": "Daily Journal",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwy8pkw-52a145b5d44c7f82.png",
+              "alt": "Daily Journal",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwy8r0z-2c8d41e67b459410.png",
+              "alt": "Daily Journal",
               "caption": "View"
             }
           ],
@@ -940,25 +945,40 @@
               "6-inch wooden easel"
             ]
           ],
+          "image": {
+            "id": "/uploads/mxwy9i8c-1d2b6310265722e9.png",
+            "alt": "Card Calendar",
+            "caption": "View"
+          },
           "images": [
             {
-              "id": "/uploads/mxtbi498-dd1dd75217b4f30c.png",
-              "alt": "Minimalist small card calendar on crisp cardstock",
-              "caption": "Compact small size card calendar"
-            },
-            {
-              "id": "/uploads/mxtbieuk-1a0f1c721873de75.png",
-              "alt": "Card Calendar (Small Size)",
+              "id": "/uploads/mxwy9i8c-1d2b6310265722e9.png",
+              "alt": "Card Calendar",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxtbw7v6-7b5b105b9678162b.png",
-              "alt": "Card Calendar (Small Size)",
+              "id": "/uploads/mxwy9ink-8df208ffe6d83afc.png",
+              "alt": "Card Calendar",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxtbijwp-f9c4f156bf225e75.png",
-              "alt": "Card Calendar (Small Size)",
+              "id": "/uploads/mxwy9jea-313a0afd5a98215f.png",
+              "alt": "Card Calendar",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwy9k1q-5ddca1b3c269b2b1.png",
+              "alt": "Card Calendar",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwy9krz-8f29ce4d3a12c886.png",
+              "alt": "Card Calendar",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwy9lft-a8cc16b4686a76bb.png",
+              "alt": "Card Calendar",
               "caption": "View"
             }
           ],
@@ -1190,23 +1210,23 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxtbxjvc-45609d80bda5f1ef.png",
-          "alt": "Tearable A5 Calendar",
+          "id": "/uploads/mxwyajx1-afd8edf4488d4d25.png",
+          "alt": "A5 Calendar",
           "caption": "View"
         },
         {
-          "id": "/uploads/mxtbwpnf-9f9174e3d9aa5e6f.png",
-          "alt": "Tearable A5 calendar on Natural Evolution board",
-          "caption": "A5 · 150 GSM Natural Evolution"
-        },
-        {
-          "id": "/uploads/mxtbx0gi-9e6a0ac3e53605fe.png",
-          "alt": "Tearable A5 Calendar",
+          "id": "/uploads/mxwyakke-ea0001a29848c256.png",
+          "alt": "A5 Calendar",
           "caption": "View"
         },
         {
-          "id": "/uploads/mxtbxrc7-188ad35e2c021751.png",
-          "alt": "Tearable A5 Calendar",
+          "id": "/uploads/mxwyal5l-535aaf60a7ed5ada.png",
+          "alt": "A5 Calendar",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxwyaly9-84feb790b9d5c5ef.png",
+          "alt": "A5 Calendar",
           "caption": "View"
         }
       ],
@@ -1419,18 +1439,18 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxtbhelv-72274c86180a561f.png",
-          "alt": "Side view 01",
-          "caption": "Front view"
+          "id": "/uploads/mxwyb59u-6af829d79d4fdbb1.png",
+          "alt": "Mini Calendar Cards",
+          "caption": "View"
         },
         {
-          "id": "/uploads/mxtbhk6b-33778d5713892ac6.png",
-          "alt": "Side view 02",
-          "caption": "Angle view"
+          "id": "/uploads/mxwyb5xx-2bfc0eba721d502b.png",
+          "alt": "Mini Calendar Cards",
+          "caption": "View"
         },
         {
-          "id": "/uploads/mxtby2qf-765381eb57770bc8.png",
-          "alt": "Professional Screen-Printed Calendar",
+          "id": "/uploads/mxwyb6mk-965a9b4da8665480.png",
+          "alt": "Mini Calendar Cards",
           "caption": "View"
         }
       ],
@@ -1521,24 +1541,24 @@
             ]
           ],
           "image": {
-            "id": "/uploads/mxtbygck-4c56973a1826a7d1.png",
-            "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
-            "caption": "Size A · Stamp Finish Ridges"
+            "id": "/uploads/mxwybqpb-f42816ea4c70f51e.png",
+            "alt": "Photo Stickers",
+            "caption": "View"
           },
           "images": [
             {
-              "id": "/uploads/mxtbygck-4c56973a1826a7d1.png",
-              "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
-              "caption": "Size A · Stamp Finish Ridges"
-            },
-            {
-              "id": "/uploads/mxtbylbv-3bf1acd5dc389c4e.png",
-              "alt": "Stickers – Size A (Stamp Finish)",
+              "id": "/uploads/mxwybqpb-f42816ea4c70f51e.png",
+              "alt": "Photo Stickers",
               "caption": "View"
             },
             {
-              "id": "/uploads/mxtbytiw-582871250e956e09.png",
-              "alt": "Stickers – Size A (Stamp Finish)",
+              "id": "/uploads/mxwybr6r-d9d0e6ecf9a1bcfb.png",
+              "alt": "Photo Stickers",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxwybrsp-bcadec8496b46f98.png",
+              "alt": "Photo Stickers",
               "caption": "View"
             }
           ],
@@ -1740,9 +1760,9 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxtbf7he-f4e01ec954a23132.png",
-          "alt": "Holding a memory travel print card",
-          "caption": "Go There. Bring a Memory Back."
+          "id": "/uploads/mxwycjed-08e1699041a1e545.png",
+          "alt": "Monthly Task Calendar",
+          "caption": "View"
         }
       ],
       "colors": [],
@@ -1831,5 +1851,5 @@
       ]
     }
   },
-  "_savedAt": 1797835957060
+  "_savedAt": 1797838131515
 }
