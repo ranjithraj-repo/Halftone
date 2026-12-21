@@ -21,6 +21,43 @@
   --topbar-h: 62px;
 }
 
+.ed-env-banner {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  background: var(--paper-card);
+  color: var(--ink);
+}
+
+.ed-env-banner[hidden] {
+  display: none;
+}
+
+.ed-env-banner.is-local {
+  background: #EEF6F1;
+  border-bottom-color: rgba(29, 107, 67, 0.35);
+  color: #134A2E;
+}
+
+.ed-env-banner.is-staging {
+  background: #EFF4FA;
+  border-bottom-color: rgba(24, 72, 130, 0.3);
+  color: #143A66;
+}
+
+.ed-env-banner.is-live {
+  background: #FFF3E0;
+  border-bottom-color: rgba(168, 93, 0, 0.45);
+  color: #6B3A00;
+}
+
+.ed-env-banner code {
+  padding: 1px 5px;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 0.78rem;
+}
+
 *,
 *::before,
 *::after {
@@ -700,6 +737,68 @@ textarea {
   gap: 4px;
 }
 
+.ed-card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ed-bulk-dropzone {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line-strong);
+  background: var(--paper-alt, #FAF8F4);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ed-bulk-dropzone:hover,
+.ed-bulk-dropzone:focus-visible {
+  border-color: var(--ink);
+  background: #FFFFFF;
+  outline: none;
+}
+
+.ed-bulk-dropzone.is-dragover {
+  border-style: solid;
+  border-color: var(--ink);
+  background: #FFFFFF;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.ed-bulk-dropzone.is-uploading {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.ed-bulk-dropzone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.ed-bulk-dropzone-body small {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.ed-bulk-dropzone-link {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.ed-bulk-progress {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .ed-inline-row {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
@@ -1056,6 +1155,15 @@ textarea {
   .ed-inline-row,
   .ed-variant-row {
     grid-template-columns: 1fr;
+  }
+
+  .ed-url-upload-wrap {
+    flex-wrap: wrap;
+  }
+
+  .ed-url-upload-wrap .ed-input {
+    min-width: 0;
+    flex: 1 1 180px;
   }
 }
 

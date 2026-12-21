@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import mysql from 'mysql2/promise';
@@ -89,25 +90,93 @@ async function runOneTimeSeed(p) {
   // 4. Seed existing local upload files into ht_uploads once.
   const [upFlag] = await p.query('SELECT k FROM ht_kv WHERE k = ? LIMIT 1', ['uploads_seeded_v1']);
   if (!upFlag.length) {
+    for (const dir of new Set([config.paths.uploadsDir, config.paths.seedUploadsDir].filter(Boolean))) {
+      try {
+        const files = await fs.readdir(dir);
+        for (const file of files) {
+          const ext = path.extname(file).toLowerCase();
+          const mime = MIME_BY_EXT[ext];
+          if (!mime) continue;
+          const buf = await fs.readFile(path.join(dir, file)).catch(() => null);
+          if (buf?.length) {
+            await p.query(
+              'INSERT IGNORE INTO ht_uploads (filename, mime_type, data) VALUES (?, ?, ?)',
+              [file, mime, buf],
+            );
+          }
+        }
+      } catch {
+        /* ignore missing uploads dir */
+      }
+    }
+    await p.query('INSERT IGNORE INTO ht_kv (k, val) VALUES (?, ?)', ['uploads_seeded_v1', '1']);
+  }
+}
+
+/**
+ * When SYNC_STORE_FROM_GIT=true (default for SITE_ROLE=live), updates ht_kv.store_data
+ * and seeds any new data/uploads/* images whenever the deployed Git data/store-data.json changes.
+ * Orders, CRM, and pressroom staging in MySQL are never touched.
+ */
+async function syncCatalogFromGitIfNeeded(p) {
+  if (!config.syncStoreFromGit) return;
+  const seedPath = config.paths.seedStoreData;
+  const raw = await fs.readFile(seedPath, 'utf8').catch(() => null);
+  if (!raw) return;
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    console.warn('[db] Skipping Git catalog sync: seed data/store-data.json is invalid JSON.');
+    return;
+  }
+  if (!parsed || typeof parsed !== 'object') return;
+
+  const gitHash = crypto.createHash('sha1').update(raw, 'utf8').digest('hex');
+  const [hashRows] = await p.query('SELECT val FROM ht_kv WHERE k = ? LIMIT 1', ['store_data_git_hash']);
+  let prevHash = null;
+  if (hashRows.length) {
     try {
-      const files = await fs.readdir(config.paths.uploadsDir);
+      prevHash = JSON.parse(hashRows[0].val);
+    } catch {
+      prevHash = String(hashRows[0].val || '');
+    }
+  }
+  if (prevHash === gitHash) return;
+
+  await p.query(
+    'INSERT INTO ht_kv (k, val) VALUES (?, ?) ON DUPLICATE KEY UPDATE val = VALUES(val)',
+    ['store_data', JSON.stringify(parsed)],
+  );
+
+  let uploadCount = 0;
+  for (const dir of new Set([config.paths.seedUploadsDir, config.paths.uploadsDir].filter(Boolean))) {
+    try {
+      const files = await fs.readdir(dir);
       for (const file of files) {
         const ext = path.extname(file).toLowerCase();
         const mime = MIME_BY_EXT[ext];
         if (!mime) continue;
-        const buf = await fs.readFile(path.join(config.paths.uploadsDir, file)).catch(() => null);
+        const buf = await fs.readFile(path.join(dir, file)).catch(() => null);
         if (buf?.length) {
-          await p.query(
+          const [res] = await p.query(
             'INSERT IGNORE INTO ht_uploads (filename, mime_type, data) VALUES (?, ?, ?)',
             [file, mime, buf],
           );
+          if (Number(res?.affectedRows || 0) > 0) uploadCount += 1;
         }
       }
     } catch {
-      /* ignore missing uploads dir */
+      /* ignore missing upload dir */
     }
-    await p.query('INSERT IGNORE INTO ht_kv (k, val) VALUES (?, ?)', ['uploads_seeded_v1', '1']);
   }
+
+  await p.query(
+    'INSERT INTO ht_kv (k, val) VALUES (?, ?) ON DUPLICATE KEY UPDATE val = VALUES(val)',
+    ['store_data_git_hash', JSON.stringify(gitHash)],
+  );
+  console.log(`[db] Synced catalog & ${uploadCount} new upload(s) from Git data/store-data.json (${gitHash.slice(0, 7)}) — orders & CRM preserved.`);
 }
 
 export async function ensureDbReady() {
@@ -143,6 +212,7 @@ export async function ensureDbReady() {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
       `);
       await runOneTimeSeed(p);
+      await syncCatalogFromGitIfNeeded(p);
       return true;
     })().catch((err) => {
       readyPromise = null;

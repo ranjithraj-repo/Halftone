@@ -3,6 +3,7 @@ import path from 'node:path';
 import { config } from '../config/env.js';
 
 const argUrl = process.argv.find((a) => a.startsWith('--url='))?.slice(6);
+const writeSeed = process.argv.includes('--seed');
 const baseUrl = String(argUrl || process.env.LIVE_SITE_URL || 'https://halftoned.in').replace(/\/+$/, '');
 
 if (!config.admin.enabled) {
@@ -21,13 +22,71 @@ if (!res.ok || !out?.ok) {
   process.exit(1);
 }
 
+function collectUploadFilenames(storeData) {
+  const files = new Set();
+  const re = /\/uploads\/([A-Za-z0-9._-]+)/g;
+  const walk = (val) => {
+    if (typeof val === 'string') {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(val)) !== null) files.add(m[1]);
+      return;
+    }
+    if (Array.isArray(val)) val.forEach(walk);
+    else if (val && typeof val === 'object') Object.values(val).forEach(walk);
+  };
+  walk(storeData);
+  return [...files];
+}
+
+async function syncMissingUploads(storeData, targetDir, fallbackDir = null) {
+  await fs.mkdir(targetDir, { recursive: true });
+  const filenames = collectUploadFilenames(storeData);
+  let downloaded = 0;
+  for (const name of filenames) {
+    const dest = path.join(targetDir, name);
+    const existsDest = await fs.access(dest).then(() => true).catch(() => false);
+    if (existsDest) continue;
+    if (fallbackDir) {
+      const existsFallback = await fs.access(path.join(fallbackDir, name)).then(() => true).catch(() => false);
+      if (existsFallback) continue;
+    }
+    let imgRes = await fetch(`${baseUrl}/uploads/${encodeURIComponent(name)}`);
+    if (!imgRes.ok && baseUrl !== 'https://halftoned.in') {
+      imgRes = await fetch(`https://halftoned.in/uploads/${encodeURIComponent(name)}`);
+    }
+    if (!imgRes.ok) {
+      console.warn(`[pull-live] Warning: could not download /uploads/${name} (HTTP ${imgRes.status})`);
+      continue;
+    }
+    const buf = Buffer.from(await imgRes.arrayBuffer());
+    await fs.writeFile(dest, buf);
+    downloaded += 1;
+  }
+  return downloaded;
+}
+
+if (writeSeed) {
+  if (!out.storeData || typeof out.storeData !== 'object') {
+    console.error('[pull-live] Remote snapshot contained no storeData to write into seed data/store-data.json.');
+    process.exit(1);
+  }
+  await fs.mkdir(path.dirname(config.paths.seedStoreData), { recursive: true });
+  await fs.writeFile(config.paths.seedStoreData, `${JSON.stringify(out.storeData, null, 2)}\n`, 'utf8');
+  const dl = await syncMissingUploads(out.storeData, config.paths.seedUploadsDir);
+  console.log(`[pull-live] Seeded ${config.paths.seedStoreData} (${(out.storeData.products || []).length} products, ${(out.storeData.blogs || []).length} blogs, ${dl} new upload(s), _savedAt=${out.storeData._savedAt || 0})`);
+  console.log(`[pull-live] Done (--seed updated Git seed file only; remote storageMode=${out.storageMode || 'unknown'}).`);
+  process.exit(0);
+}
+
 const dataDir = config.paths.dataDir;
 const ordersDir = config.paths.ordersDir;
 await fs.mkdir(ordersDir, { recursive: true });
 
 if (out.storeData && typeof out.storeData === 'object') {
   await fs.writeFile(config.paths.storeData, `${JSON.stringify(out.storeData, null, 2)}\n`, 'utf8');
-  console.log(`[pull-live] Saved store-data.json (${(out.storeData.products || []).length} products, _savedAt=${out.storeData._savedAt || 0})`);
+  const dl = await syncMissingUploads(out.storeData, config.paths.uploadsDir, config.paths.seedUploadsDir);
+  console.log(`[pull-live] Saved ${config.paths.storeData} (${(out.storeData.products || []).length} products, ${dl} new upload(s), _savedAt=${out.storeData._savedAt || 0})`);
 }
 
 if (out.crm && typeof out.crm === 'object') {

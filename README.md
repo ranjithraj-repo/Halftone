@@ -1,30 +1,31 @@
 # Halftoned.in — Architecture, Branches & Database Guide
 
 Node.js (`>=22`, ESM) + Express 5 storefront, Storefront Editor, Order Management System (OMS), and CRM for **Halftoned.in** (Umamaheswari Prints, Chennai).
-
+hi there
 ---
 
 ## 1. Environments & Git Branch Map (`stag`, `master`, `main`)
 
 ```mermaid
 flowchart LR
-  Local["Local Dev (d:/Halftone) - localhost:3000"]
-  StagBranch["Git branch: stag (staging / dev)"]
+  Local["Local Dev (d:/Halftone) - .local-data/ (gitignored)"]
+  StagBranch["Git branch: stag (code + Git-tracked data/store-data.json)"]
   MasterBranch["Git branch: master (production)"]
-  StagingSite["Staging: staging.halftoned.in (no live DB)"]
-  LiveSite["Live: halftoned.in (MySQL u799023156_halftoned)"]
+  StagingSite["Staging: staging.halftoned.in (Single Source of Truth for Data)"]
+  LiveSite["Live: halftoned.in (MySQL orders/CRM + Git catalog sync)"]
 
-  Local -- "git push origin stag" --> StagBranch
+  Local -- "feature code only (git push origin stag)" --> StagBranch
+  StagingSite -- "Editor Publish -> GitHub API commit" --> StagBranch
   StagBranch -- "auto-deploy" --> StagingSite
-  StagBranch -- "GitHub PR (stag to master)" --> MasterBranch
-  MasterBranch -- "auto-deploy (recommended)" --> LiveSite
+  StagBranch -- "GitHub PR merge (stag to master)" --> MasterBranch
+  MasterBranch -- "auto-deploy -> syncs data/store-data.json" --> LiveSite
 ```
 
 | Branch / Env | Purpose | Current State / Hostinger Mapping | Storage Used |
 | :--- | :--- | :--- | :--- |
-| **Local (`d:\Halftone`)** | Local code & UI testing (`npm run dev` / `npm start`) | `http://localhost:3000` (local `.env` only has `ADMIN_PASSWORD`) | Local JSON/files under `data/` |
-| **`stag`** (`origin/stag`) | Staging / active integration branch | Deploys to `https://staging.halftoned.in` *(Note: on 2026-12-18, `halftoned.in` in Hostinger also deployed from `stag`; keep `halftoned.in` pointed at `master` and `staging.halftoned.in` pointed at `stag` for clean separation)* | Local build `data/` (no DB env vars configured — **never** point staging at the live DB) |
-| **`master`** (`origin/master`) | Production branch (default `HEAD` on GitHub) | Production codebase for `https://halftoned.in` (updated via PRs from `stag` -> `master`) | Hostinger MySQL `u799023156_halftoned` (when `DB_*` / `DATABASE_URL` env vars are set in Hostinger) |
+| **Local (`d:\Halftone`)** | Local code, UI & sandbox testing (`npm run dev` / `npm start`) | `http://localhost:3000` (`SITE_ROLE=local` automatic) | **`.local-data/`** *(gitignored — test products like "Notebook" stay local only)* |
+| **`stag`** (`origin/stag`) | Staging / **single source of truth for live catalog & blog data** | Deploys to `https://staging.halftoned.in` (`SITE_ROLE=staging`, `GITHUB_TOKEN` set) | Git-tracked `data/store-data.json` + `data/uploads/` (Editor auto-commits changes directly to `stag`) |
+| **`master`** (`origin/master`) | Production branch (default `HEAD` on GitHub) | Deploys to `https://halftoned.in` (`SITE_ROLE=live`, read-only catalog) | Hostinger MySQL `u799023156_halftoned`: **catalog/blogs sync from `master`'s `data/store-data.json` on deploy**, while orders, CRM & staging stay preserved in MySQL |
 | **`main`** (`origin/main`) | Legacy leftover branch (from PR #2) | Do **not** use for new work; keep workflow on `stag` -> `master` | — |
 
 ---
@@ -47,24 +48,21 @@ When DB env vars (`DATABASE_URL` or `DB_HOST` + `DB_USER` + `DB_NAME`) are set, 
 
 ### Impact Matrix — "If I Change Something Here, Does Live Change?"
 
-| What You Update | Where You Update It | Reflects on Live (`halftoned.in`)? |
+| What You Update | Where You Update It | Reflects on Staging / Live? |
 | :--- | :--- | :--- |
-| **Code** (`server.js`, `views/`, `public/css/`, `public/js/`) | Local `d:\Halftone` | **No** — only local until committed & pushed |
-| **Code** | Pushed to `stag` | Updates `staging.halftoned.in` *(updates live only if Hostinger `halftoned.in` is tracking `stag`)* |
-| **Code** | Merged `stag` -> `master` | **Yes** — auto-deploys `halftoned.in` (when tracking `master`); does **not** erase MySQL data |
-| **Catalog / Content** via Editor (`/h-bb34a42b21d6abe0`) | Local (`http://localhost:3000`) | **No** — writes only to local `data/store-data.json` |
-| **Catalog / Content** via Editor | Staging (`staging.halftoned.in`) | **No** — isolated as long as staging does not have live DB env vars |
-| **Catalog / Content** via Editor | Live (`https://halftoned.in/h-bb34a42b21d6abe0`) | **Yes** — saves directly into MySQL `u799023156_halftoned` (`ht_kv.store_data`) |
-| **Orders / Customers** via OMS or CRM | Live (`https://halftoned.in`) | **Yes** — saved directly in `ht_orders` and `ht_kv.crm_data` |
-| **Editing `data/store-data.json` directly in Git** | Committed & pushed to `master` | **No (when MySQL is connected)** — `runOneTimeSeed()` in `services/db.js` only seeds `store_data` once if `ht_kv` has no `store_data` row yet |
+| **Catalog / Blogs / Banners** in Local Editor (`localhost:3000`) | Saved inside **`.local-data/`** *(gitignored)* | **No** — stays strictly local; `git push origin stag` never pushes local data |
+| **Code** (`server.js`, `views/`, `public/`) | Local `d:\Halftone` -> pushed to `stag` | Updates `staging.halftoned.in` **without overwriting `data/store-data.json`** |
+| **Catalog / Blogs / Banners** in Staging Editor (`staging.halftoned.in`) | Committed automatically to Git branch `stag` (`data/store-data.json` + `data/uploads/`) when `GITHUB_TOKEN` is set | Updates `staging.halftoned.in` immediately; **does not touch live until `stag` is merged into `master`** |
+| **GitHub PR Merge (`stag` -> `master`)** | GitHub -> Hostinger auto-deploys `halftoned.in` | **Yes** — with `SITE_ROLE=live`, `halftoned.in` syncs `ht_kv.store_data` & new `data/uploads/*` from `master`'s `data/store-data.json` while keeping Orders & CRM untouched in MySQL |
+| **Live Editor** (`halftoned.in/h-...`) | Blocked (`403`, read-only UI banner) when `SITE_ROLE=live` | Ensures Staging -> Git -> Live remains the single source of truth |
+| **Orders / Customers** via checkout, OMS, or CRM | Live (`https://halftoned.in`) | Saved directly in Live MySQL (`ht_orders` and `ht_kv.crm_data`), preserved across every deploy |
 
-### Syncing Data Between Live and Local
-- **Live -> Local:** Ensure local `.env` has the same `ADMIN_PASSWORD` as live, then run:
-  ```bash
-  npm run pull-live
-  ```
-  (`scripts/pull-live.mjs` calls `GET https://halftoned.in/api/admin/sync/snapshot` and saves `data/store-data.json`, `data/crm.json`, and `data/orders/*.json` locally.)
-- **Local -> Live:** In Local Editor -> Backup menu -> export JSON or Full Snapshot, then import in Live Editor (`PUT /api/admin/store-data` or `POST /api/admin/sync/import`). *(Or edit directly in Live Editor.)*
+### Syncing Data Locally (Optional Read-Only Snapshot)
+- **Staging -> Local `.local-data/`:** `npm run pull-staging`
+- **Live -> Local `.local-data/`:** `npm run pull-live`
+  *(Both write only into gitignored `.local-data/` so local testing stays fresh without dirtying Git `data/`.)*
+- **Sync Staging into Git `data/store-data.json` manually (if needed):** `npm run seed:staging` *(or `node scripts/pull-live.mjs --seed` for Live; requires `ALLOW_DATA_COMMIT=1` to bypass `.githooks/pre-commit`).*
+- **Local Pre-Commit Guard (`.githooks/pre-commit`):** Run `npm run hooks:install` once per clone so local commits touching `data/store-data.json` or `data/uploads/` are automatically blocked unless `ALLOW_DATA_COMMIT=1` is set.
 
 ---
 
@@ -190,10 +188,11 @@ Server-provided environment variables (Hostinger -> **Node.js -> Environment var
 
 | Group | Variables | Notes |
 | :--- | :--- | :--- |
-| **Runtime** | `NODE_ENV`, `PORT`, `TRUST_PROXY` | Defaults: `development`, `3000`, `1` (`NODE_ENV=production` enables CSP `upgrade-insecure-requests`) |
+| **Runtime** | `NODE_ENV`, `PORT`, `TRUST_PROXY`, `SITE_ROLE` | `SITE_ROLE` = `local` (default locally), `staging`, or `live` |
+| **Catalog Sync** | `SYNC_STORE_FROM_GIT`, `CATALOG_READONLY`, `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH` | Staging sets `SITE_ROLE=staging` + `GITHUB_TOKEN` (PAT with Contents Read/Write on `stag`) to commit edits to `stag`; Live sets `SITE_ROLE=live` to lock Live Editor & sync catalog from `master`'s `data/store-data.json` on deploy |
 | **Database** | `DATABASE_URL` **or** `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `localhost` auto-maps to `127.0.0.1` for Hostinger MySQL (`u799023156_halftoned`) |
 | **Admin** | `ADMIN_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_EDITOR_PATH`, `ADMIN_OMS_PATH`, `ADMIN_CRM_PATH` | `ADMIN_PASSWORD` must be >= 8 chars or all admin routes return `503` |
-| **Storage Paths** | `DATA_DIR`, `ORDERS_DIR` | Defaults: `./data` and `<DATA_DIR>/orders` |
+| **Storage Paths** | `DATA_DIR`, `ORDERS_DIR` | Defaults to `.local-data` locally (`SITE_ROLE=local`) and `data` in production |
 | **Razorpay** | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Required for live checkout & webhook verification |
 | **Email (SMTP)** | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `ORDER_FROM_EMAIL`, `ORDER_NOTIFY_EMAIL` | Used for order confirmations, PDF invoices, quote requests & CRM campaigns |
 | **Shiprocket** | `SHIPROCKET_ENABLED`, `SHIPROCKET_API_EMAIL`, `SHIPROCKET_API_PASSWORD`, `SHIPROCKET_PICKUP_LOCATION`, `SHIPROCKET_AUTO_AWB`, `SHIPROCKET_DEFAULT_*` | Optional automated shipping & tracking sync |
@@ -203,8 +202,12 @@ Server-provided environment variables (Hostinger -> **Node.js -> Environment var
 
 ## 7. Recommended Development & Release Workflow
 
-1. Work locally on `stag` (`npm run dev` -> test on `http://localhost:3000`).
-2. Before pushing `public/js/*.js`, run syntax checks (`node --check public/js/app.js`).
-3. Push to `stag` (`git push origin stag`) -> verify on `https://staging.halftoned.in`.
-4. Open a PR on GitHub (`stag` -> `master`) and merge -> deploys `https://halftoned.in` without touching MySQL data.
-5. **Keep staging & live isolated:** configure `halftoned.in` to auto-deploy `master` with `u799023156_halftoned` env vars, and keep `staging.halftoned.in` on `stag` without production DB credentials.
+1. **One-time hook setup per clone**: Run `npm run hooks:install` (`git config core.hooksPath .githooks`) so `.githooks/pre-commit` blocks accidental commits to `data/store-data.json` or `data/uploads/` from local dev.
+2. **Develop features locally (`stag`)**: Run `npm run dev` on `http://localhost:3000`. All local Storefront Editor changes (e.g. a test "Notebook" product), uploads, and QA orders write to `.local-data/` (**gitignored**), so `git status` only shows code changes.
+3. **Pull latest Staging data commit before pushing code**: Run `git pull --tags origin stag` (brings down any `data/store-data.json` edits committed from Staging with zero conflict since `.local-data/` is separate), run syntax checks (`node --check public/js/app.js`), and push code (`git push origin stag`).
+4. **Edit Live Catalog / Blogs ONLY on Staging (`https://staging.halftoned.in`)**:
+   - Hostinger Staging env vars: `NODE_ENV=production`, `SITE_ROLE=staging`, `ADMIN_PASSWORD=...`, `GITHUB_TOKEN=...` (`GITHUB_BRANCH=stag`).
+   - Open `https://staging.halftoned.in/h-bb34a42b21d6abe0`, edit products/blogs/prices, preview safely, and click **Publish & Commit to stag**. Staging updates and commits `data/store-data.json` (+ new images in `data/uploads/`) to `stag` with full Git history.
+5. **Promote Staging -> Live (`stag` -> `master`)**:
+   - Review the exact Git diff on GitHub (PR `stag` -> `master`) and click **Merge pull request**.
+   - Hostinger Live (`NODE_ENV=production`, `SITE_ROLE=live`, MySQL `u799023156_halftoned` env vars) deploys `master`, detects the updated `data/store-data.json`, and updates Live catalog & uploads in MySQL automatically while keeping Orders, CRM, and pressroom staging intact. Live Editor stays read-only (`403` on catalog writes) so Staging stays your single source of truth.

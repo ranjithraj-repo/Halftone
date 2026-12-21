@@ -1,0 +1,56 @@
+<%- include('../partials/head', { styles: ["/css/styles.css"] }) %>
+<body data-page="blogs" data-mode="hand-crafted">
+<%- include('../partials/page-loader', { loaderLabel: "Opening pressroom notes" }) %>
+<%- include('../partials/site-header') %>
+
+  <main id="top">
+    <section class="shop-head blogs-head" aria-labelledby="blogs-title">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/blogs" id="blogs-breadcrumb-root">Blogs</a>
+          <span aria-hidden="true" id="blogs-breadcrumb-sep" hidden>/</span>
+          <span id="blogs-breadcrumb-current" aria-current="page"></span>
+        </nav>
+
+        <div class="shop-head-row blogs-head-row">
+          <div>
+            <p class="section-kicker" id="blogs-kicker">Pressroom Journal · Notes &amp; Craft</p>
+            <h1 class="shop-title" id="blogs-title">Half Tone Blogs</h1>
+            <p class="shop-desc" id="blogs-desc"></p>
+          </div>
+          <div class="blogs-head-meta">
+            <div class="catalog-meta" id="blogs-count"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="blogs-top-discussion-section" id="blogs-top-discussion-section" aria-labelledby="top-discussion-title" hidden>
+      <div class="container">
+        <article class="top-discussion-card" id="top-discussion-card"></article>
+      </div>
+    </section>
+
+    <section class="blogs-tabs-section" aria-label="Filter blogs by topic">
+      <div class="container">
+        <nav class="category-tabs blogs-topic-tabs" id="blogs-topic-tabs" aria-label="Blog topics"></nav>
+      </div>
+    </section>
+
+    <section class="blogs-catalog" aria-label="Blog articles">
+      <div class="container">
+        <div class="blogs-grid" id="blogs-grid" aria-live="polite"></div>
+        <div class="shop-empty" id="blogs-empty" hidden>
+          <h2>No matching blogs yet.</h2>
+          <p>Try another topic filter or search term, or publish your next note from the Storefront Editor.</p>
+          <button type="button" class="btn btn-primary" id="blogs-reset-filters">Show all blogs</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<%- include('../partials/site-footer') %>
+
+<%- include('../partials/scripts', { scripts: ["/js/app.js"], razorpay: true }) %>

@@ -36,6 +36,7 @@
         </button>
         <div class="ed-dropdown-menu" id="ed-backup-menu" hidden>
           <button type="button" id="btn-export-json">Export Storefront JSON</button>
+          <button type="button" id="btn-export-seed-json">Export Seed data/store-data.json</button>
           <button type="button" id="btn-export-full-snapshot">Download Full Snapshot (Store + OMS + CRM)</button>
           <button type="button" id="btn-import-json">Import Backup / Snapshot JSON</button>
           <hr />
@@ -55,6 +56,8 @@
   </header>
 
   <input type="file" id="json-import-input" accept=".json,application/json" hidden />
+
+  <div class="ed-env-banner" id="ed-env-banner" hidden></div>
 
   <div class="ed-shell" id="ed-shell">
     <aside class="ed-sidebar" aria-label="Editor sections">
@@ -76,6 +79,10 @@
         </button>
         <button type="button" class="ed-nav-btn" data-tab="home">
           <span class="ed-nav-label">Home &amp; Story</span>
+        </button>
+        <button type="button" class="ed-nav-btn" data-tab="blogs">
+          <span class="ed-nav-label">Blogs</span>
+          <span class="ed-nav-count" id="nav-count-blogs">0</span>
         </button>
         <button type="button" class="ed-nav-btn" data-tab="settings">
           <span class="ed-nav-label">Store &amp; Footer</span>
@@ -106,6 +113,8 @@
         <div class="ed-preview-tabs">
           <button type="button" class="ed-preview-tab is-active" data-preview-src="/">Home</button>
           <button type="button" class="ed-preview-tab" data-preview-src="/shop">Shop</button>
+          <button type="button" class="ed-preview-tab" data-preview-src="/blogs">Blogs</button>
+          <button type="button" class="ed-preview-tab" data-preview-src="/about">About</button>
         </div>
         <div class="ed-preview-actions">
           <button type="button" class="ed-btn-mini" id="btn-refresh-preview">Reload</button>

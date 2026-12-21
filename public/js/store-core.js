@@ -17,6 +17,134 @@
   function initHalftonedStore(defaultData) {
     const STORAGE_KEY = 'halftoned_store_data_v1';
 
+    const DEFAULT_BLOG_SETTINGS = {
+      showFooterCard: true,
+      footerCardKicker: 'Pressroom Blogs',
+      footerCardTitle: 'Stories on ink, paper & craft',
+      footerCardDesc: 'Field notes from our Chennai pressroom — screen printing, tactile paper GSMs, travel rituals, and daily memory keeping.',
+      footerCardImage: {
+        id: 'photo-1456456496250-d5e7c0a9b44d',
+        alt: 'Half Tone pressroom blog journal and screen frame',
+      },
+      footerCardCtaLabel: 'Read Blogs →',
+      footerCardOpenInNewTab: false,
+      footerCardExternalLabel: 'Instagram Pressroom ↗',
+      footerCardExternalUrl: '',
+      pageKicker: 'Pressroom Journal · Notes & Craft',
+      pageTitle: 'Half Tone Blogs',
+      pageDesc: 'Essays, pressroom walkthroughs, and community discussions from Umamaheswari Prints, Chennai — built for Half-Toned People.',
+      showTopDiscussion: true,
+      topDiscussionKicker: 'Top Discussion · Open Thread',
+      topDiscussionTopic: 'Memory Keeping',
+      topDiscussionTitle: 'Why writing one line a day on heavy paper beats 1,000 forgotten phone photos',
+      topDiscussionSummary: 'Camera rolls hold thousands of snapshots we rarely revisit. Pairing a numbered A4 Daily Memory Journal with tactile photo stickers turns ordinary routines into a physical archive you can flip through years later.',
+      topDiscussionPoints: [
+        'Do you prefer undated weekly blocks (Sun–Sat) or numbered 365-day spreads?',
+        'Stamp-ridged sticker borders vs clean plain edges — which fits your journal layout?',
+        'How do you preserve concert tickets, boarding passes, and tiny desk keepsakes?',
+      ],
+      topDiscussionAuthor: 'Umamaheswari Pressroom',
+      topDiscussionDate: 'Dec 2026',
+      topDiscussionPostId: 'why-one-line-a-day-beats-camera-roll',
+      topDiscussionCtaLabel: 'Join Discussion on WhatsApp ↗',
+      topDiscussionCtaHref: '',
+      showOnAbout: true,
+      aboutKicker: 'From the Pressroom',
+      aboutHeading: 'Pressroom Blogs & Notes',
+      aboutDesc: 'Stories on hand screen printing, tactile paper weights, and keeping everyday memories alive.',
+    };
+
+    const DEFAULT_BLOGS = [
+      {
+        id: 'why-one-line-a-day-beats-camera-roll',
+        title: 'Why Writing One Line a Day on Heavy Paper Beats 1,000 Phone Photos',
+        topic: 'Memory Keeping',
+        tags: ['Daily Journal', 'Photo Stickers', '365 Days'],
+        excerpt: 'Your phone holds thousands of unviewed pictures. Here is why a single printed thumbnail and two honest sentences on 600 GSM backed board stay with you for decades.',
+        content: 'Every evening we take dozens of photos and tell ourselves we will organize them someday. Most never leave the camera roll.\n\n## The tactile pause\nWhen you print one small square photo sticker and stick it inside a numbered day box, you make a tiny editorial choice: **this was the moment worth keeping today.**\n\n## Built to lie flat on a desk\nWe bind our A4 Landscape Daily Memory Journal with Wire-O loops and a **600 GSM Kraft backing board** so the spread stays steady whether you are sketching with ink, writing a quick note, or pasting travel receipts.\n\n> Paper does not ask for your attention with notifications — it waits quietly until you sit down with a pen.',
+        coverImage: {
+          id: 'photo-1483546416237-76fd26bbcdd1',
+          alt: 'Open daily memory journal on a wooden desk',
+          caption: 'A4 Landscape Daily Memory Journal spread',
+        },
+        author: 'Halftoned Pressroom',
+        authorRole: 'Umamaheswari Prints, Chennai',
+        publishedAt: '20 Dec 2026',
+        readTime: '4 min read',
+        featured: true,
+        topDiscussion: true,
+        published: true,
+        externalUrl: '',
+        relatedProductIds: ['tc-greeting-set', 'stickers-size-a'],
+      },
+      {
+        id: 'two-colour-hand-screen-printing-post-office-red',
+        title: 'Black & Post Office Red: Inside Our Two-Colour Hand Screen-Printed Desk Easel',
+        topic: 'Screen Printing',
+        tags: ['Screen Print', '300 GSM', 'Natural Evolution'],
+        excerpt: 'Why we print our 31-day desk easel calendar by pulling two spot inks by hand across 300 GSM Natural Evolution cotton-feel board.',
+        content: 'Digital printing excels at gradients and photographs, while hand screen printing rewards restraint. Every extra colour means a new screen, fresh registration marks, and another pass of the squeegee.\n\n## Why two inks are enough\nPairing deep carbon **Black** with **Post Office Red** keeps dates unmistakable from across a desk while leaving generous breathing room inside each of the 31 boxes.\n\n## Felt in the grain\nScreen ink sits slightly proud on **300 GSM Natural Evolution paper**, giving every card a crisp physical edge you can feel with your fingertips.',
+        coverImage: {
+          id: 'photo-1456456496250-d5e7c0a9b44d',
+          alt: 'Checking silk screen mesh against daylight in the pressroom',
+          caption: 'Inspecting mesh registration before pulling Post Office Red',
+        },
+        author: 'Umamaheswari Prints',
+        authorRole: 'Est. 1995 · Choolaimedu',
+        publishedAt: '16 Dec 2026',
+        readTime: '5 min read',
+        featured: true,
+        topDiscussion: false,
+        published: true,
+        externalUrl: '',
+        relatedProductIds: ['tc-greeting-setw'],
+      },
+      {
+        id: 'choosing-paper-weights-130-to-600-gsm',
+        title: '130 GSM to 600 GSM: How We Match Paper Thickness to Everyday Desk Habits',
+        topic: 'Paper & GSM',
+        tags: ['Paper Craft', 'Radius Corners', 'Tactile Stock'],
+        excerpt: 'Why tearable weekly sheets, pocket trip cards, and rigid desk backing boards each demand a completely different paper weight and corner finish.',
+        content: 'Paper weight changes how you behave around stationery. Too flimsy, and a calendar curls in monsoon humidity; too stiff, and sheets refuse to turn cleanly.\n\n- **130 GSM inner sheets** for crisp weekly flips without bulk.\n- **300–350 GSM boards** for pocketable Trip-Based cards and hand-pulled desk calendars.\n- **600 GSM Kraft backing** for rigid support with **radius-cut corners** that never dog-ear in a backpack.\n\nEvery sheet leaves Choolaimedu only after passing an in-house trim and corner inspection.',
+        coverImage: {
+          id: 'photo-1581079289196-67865ea83118',
+          alt: 'Fan deck of paper swatches and heavy print stocks',
+          caption: 'Comparing board weights and surface textures',
+        },
+        author: 'Pressroom Team',
+        authorRole: 'Production & Binding',
+        publishedAt: '11 Dec 2026',
+        readTime: '3 min read',
+        featured: true,
+        topDiscussion: false,
+        published: true,
+        externalUrl: '',
+        relatedProductIds: ['weekly-calendar-2027', 'tearable-a5-calendar'],
+      },
+      {
+        id: 'go-there-bring-memory-back-trip-calendar',
+        title: 'Go There. Bring a Memory Back: Designing Our Reverse Trip-Based Calendar',
+        topic: 'Travel & Journals',
+        tags: ['Trip Calendar', 'Hidden Gems', 'Destinations'],
+        excerpt: 'Twelve curated Indian destinations on the front, a ruled memory log on the back — turning each month into a travel prompt you actually finish.',
+        content: 'Most travel calendars show pretty places you never visit. Our **Trip-Based Calendar** flips the idea into an active checklist for all 12 months.\n\n## Front for inspiration, reverse for your story\nThe front pairs a destination artwork with its ideal travel season; the back gives you space to jot who went with you, the route, a roadside chai stop, and a pasted sticker from the trip.',
+        coverImage: {
+          id: 'photo-1526614180703-827d23e7c8f2',
+          alt: 'Printed travel card kept alongside desk notes',
+          caption: 'Twelve monthly travel prompts with reverse log sheets',
+        },
+        author: 'Halftoned Studio',
+        authorRole: 'Editorial & Travel',
+        publishedAt: '05 Dec 2026',
+        readTime: '4 min read',
+        featured: false,
+        topDiscussion: false,
+        published: true,
+        externalUrl: '',
+        relatedProductIds: ['trip-based-calendar', 'card-calendar-small-size'],
+      },
+    ];
+
     const clone = (value) => JSON.parse(JSON.stringify(value));
 
     const isPlainObject = (val) => val !== null && typeof val === 'object' && !Array.isArray(val);
@@ -36,12 +164,16 @@
 
     function normalizeData(raw) {
       if (!isPlainObject(raw)) return clone(defaultData);
+      const fallbackBlogs = Array.isArray(defaultData.blogs) ? defaultData.blogs : DEFAULT_BLOGS;
+      const baseBlogSettings = mergeSection(DEFAULT_BLOG_SETTINGS, defaultData.blogSettings);
       const data = {
         _savedAt: Number(raw._savedAt || defaultData._savedAt || 0),
         settings: mergeSection(defaultData.settings, raw.settings),
         announcement: mergeSection(defaultData.announcement, raw.announcement),
         homeSections: mergeSection(defaultData.homeSections, raw.homeSections),
         packedGuide: mergeSection(defaultData.packedGuide || {}, raw.packedGuide),
+        blogSettings: mergeSection(baseBlogSettings, raw.blogSettings),
+        blogs: Array.isArray(raw.blogs) ? clone(raw.blogs) : clone(fallbackBlogs),
         modes: mergeSection(defaultData.modes, raw.modes),
         categories: isPlainObject(raw.categories) && Object.keys(raw.categories).length
           ? clone(raw.categories)
@@ -56,6 +188,9 @@
       };
       if (!Array.isArray(data.homeSections.storyTags)) {
         data.homeSections.storyTags = clone(defaultData.homeSections.storyTags);
+      }
+      if (!Array.isArray(data.blogSettings.topDiscussionPoints)) {
+        data.blogSettings.topDiscussionPoints = clone(DEFAULT_BLOG_SETTINGS.topDiscussionPoints);
       }
       const LEGACY_SLIDE_KEYS = ['layout', 'editionTag', 'title', 'desc', 'primaryCtaLabel', 'primaryCtaHref', 'secondaryCtaLabel', 'secondaryCtaHref', 'hero'];
       Object.keys(data.modes).forEach((key) => {
@@ -79,17 +214,17 @@
     function load() {
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
-        if (!stored) return clone(defaultData);
+        if (!stored) return normalizeData(defaultData);
         const parsed = JSON.parse(stored);
         const fileTs = Number(defaultData._savedAt || 0);
         const localTs = Number((parsed && parsed._savedAt) || 0);
         if (fileTs > localTs) {
           localStorage.removeItem(STORAGE_KEY);
-          return clone(defaultData);
+          return normalizeData(defaultData);
         }
         return normalizeData(parsed);
       } catch {
-        return clone(defaultData);
+        return normalizeData(defaultData);
       }
     }
 
@@ -275,6 +410,27 @@
       return 'available';
     }
 
+    function blogTopicSlug(topic) {
+      const raw = String(topic || 'pressroom')
+        .trim()
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return raw || 'pressroom';
+    }
+
+    function blogTopicPath(topic) {
+      const t = String(topic || '').trim();
+      if (!t || t.toLowerCase() === 'all') return '/blogs';
+      return `/blogs/${blogTopicSlug(t)}`;
+    }
+
+    function blogPostPath(post) {
+      if (!post || !post.id) return '/blogs';
+      return `/blogs/${blogTopicSlug(post.topic)}/${encodeURIComponent(String(post.id))}`;
+    }
+
     window.HalftonedStore = {
       STORAGE_KEY,
       DEFAULTS: clone(defaultData),
@@ -292,6 +448,9 @@
       normalizeBulkDiscount,
       evaluateBulkDiscount,
       getAvailabilityStatus,
+      blogTopicSlug,
+      blogTopicPath,
+      blogPostPath,
     };
   }
 

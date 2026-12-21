@@ -1,0 +1,22 @@
+#!/bin/sh
+# Block accidental commits of data/store-data.json or data/uploads/* from local dev.
+# Intentional Staging -> Git sync commits can pass ALLOW_DATA_COMMIT=1.
+
+if [ "${ALLOW_DATA_COMMIT:-}" = "1" ]; then
+  exit 0
+fi
+
+blocked=$(git diff --cached --name-only -- 'data/store-data.json' 'data/uploads/*' 'data/uploads/**')
+if [ -n "$blocked" ]; then
+  echo ""
+  echo "[Halftoned Guard] Commit blocked! Staged files include catalog/upload data:"
+  echo "$blocked" | sed 's/^/  - /'
+  echo ""
+  echo "Local placeholder data lives in .local-data/ (gitignored) and must NOT be pushed to Staging."
+  echo "To discard accidental changes in data/:  git restore --staged data/ && git checkout -- data/"
+  echo "If you intentionally synced from Staging via npm run seed:staging:  ALLOW_DATA_COMMIT=1 git commit ..."
+  echo ""
+  exit 1
+fi
+
+exit 0
