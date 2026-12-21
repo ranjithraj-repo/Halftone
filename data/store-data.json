@@ -257,7 +257,7 @@
           "secondaryCtaLabel": "Browse Categories",
           "secondaryCtaHref": "#categories",
           "hero": {
-            "id": "/uploads/mxwywemi-df83db2d09f9f405.png",
+            "id": "/uploads/mxwzckbj-8fc28f92c7669a9f.png",
             "alt": "Printer holding a silk screen frame near a window",
             "caption": "52 Weeks · One Page Each"
           }
@@ -565,7 +565,7 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxwwtjws-1d535067c26a6165.png",
+          "id": "/uploads/mxwzal7r-f042bc12b74a61a8.png",
           "alt": "Weekly Desk Calendar",
           "caption": "View"
         },
@@ -576,11 +576,6 @@
         },
         {
           "id": "/uploads/mxwwti3l-5da0d3ff3957f64b.png",
-          "alt": "Weekly Desk Calendar",
-          "caption": "View"
-        },
-        {
-          "id": "/uploads/mxwwtjo0-520502aae2b12874.png",
           "alt": "Weekly Desk Calendar",
           "caption": "View"
         }
@@ -665,11 +660,16 @@
             ]
           ],
           "image": {
-            "id": "/uploads/mxwy8l89-d2fec9d262b1f364.png",
+            "id": "/uploads/mxwy8ohc-54d8b52b9efc375a.png",
             "alt": "Daily Journal",
             "caption": "View"
           },
           "images": [
+            {
+              "id": "/uploads/mxwy8ohc-54d8b52b9efc375a.png",
+              "alt": "Daily Journal",
+              "caption": "View"
+            },
             {
               "id": "/uploads/mxwy8l89-d2fec9d262b1f364.png",
               "alt": "Daily Journal",
@@ -687,11 +687,6 @@
             },
             {
               "id": "/uploads/mxwy8njh-e234472262f2f641.png",
-              "alt": "Daily Journal",
-              "caption": "View"
-            },
-            {
-              "id": "/uploads/mxwy8ohc-54d8b52b9efc375a.png",
               "alt": "Daily Journal",
               "caption": "View"
             },
@@ -1195,22 +1190,17 @@
       ],
       "images": [
         {
-          "id": "/uploads/mxwyakke-ea0001a29848c256.png",
-          "alt": "A5 Calendar",
-          "caption": "View"
-        },
-        {
           "id": "/uploads/mxwyajx1-afd8edf4488d4d25.png",
           "alt": "A5 Calendar",
           "caption": "View"
         },
         {
-          "id": "/uploads/mxwyal5l-535aaf60a7ed5ada.png",
+          "id": "/uploads/mxwyaly9-84feb790b9d5c5ef.png",
           "alt": "A5 Calendar",
           "caption": "View"
         },
         {
-          "id": "/uploads/mxwyaly9-84feb790b9d5c5ef.png",
+          "id": "/uploads/mxwyakke-ea0001a29848c256.png",
           "alt": "A5 Calendar",
           "caption": "View"
         }
@@ -1836,5 +1826,5 @@
       ]
     }
   },
-  "_savedAt": 1797839382670
+  "_savedAt": 1797839722803
 }
