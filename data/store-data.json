@@ -5,11 +5,11 @@
     "orderNotifyEmail": "hello@halftoned.in",
     "maintenanceMode": false,
     "qaMode": false,
-    "shippingFee": 80,
+    "shippingFee": 0,
     "freeShippingThreshold": 500,
     "visibleModes": "hand-crafted",
     "showExplainer": true,
-    "showHowItsPacked": true,
+    "showHowItsPacked": false,
     "homeTitle": "Halftoned.in | Leave Your Mark — Paper Stationery & Memory Keepsakes",
     "homeMetaDesc": "Half Tone (Halftoned.in) crafts tactile calendars, daily memory journals, and photo stickers designed for Half-Toned People to write, sketch, explore, and leave their mark.",
     "shopMetaDesc": "Shop Half Tone weekly calendars, trip-based calendars, daily memory journals, hand screen-printed desk calendars, and photo stickers.",
@@ -34,7 +34,7 @@
     "enabled": false,
     "layout": "centered",
     "badge": "Made for the Half-Toned",
-    "text": "365 Days. 365 Little Memories — Explore our Daily Memory Journal, Photo Stickers & 2027 Calendars.",
+    "text": "New for 2027: the Weekly Desk Calendar, Daily Journal & hand screen-printed Card Calendar.",
     "ctaLabel": "Explore Shop →",
     "ctaHref": "/shop",
     "theme": "dark"
@@ -67,6 +67,159 @@
       "alt": "Close-up of printing press craft"
     }
   },
+  "blogSettings": {
+    "showFooterCard": true,
+    "footerCardKicker": "Pressroom Blogs",
+    "footerCardTitle": "Stories on ink, paper & craft",
+    "footerCardDesc": "Field notes from our Chennai pressroom — screen printing, tactile paper GSMs, travel rituals, and daily memory keeping.",
+    "footerCardImage": {
+      "id": "photo-1456456496250-d5e7c0a9b44d",
+      "alt": "Half Tone pressroom blog journal and screen frame"
+    },
+    "footerCardCtaLabel": "Read Blogs →",
+    "footerCardOpenInNewTab": false,
+    "footerCardExternalLabel": "Instagram Pressroom ↗",
+    "footerCardExternalUrl": "",
+    "pageKicker": "Pressroom Journal · Notes & Craft",
+    "pageTitle": "Half Tone Blogs",
+    "pageDesc": "Essays, pressroom walkthroughs, and community discussions from Umamaheswari Prints, Chennai — built for Half-Toned People.",
+    "showTopDiscussion": true,
+    "topDiscussionKicker": "Top Discussion · Open Thread",
+    "topDiscussionTopic": "Memory Keeping",
+    "topDiscussionTitle": "Why writing one line a day on heavy paper beats 1,000 forgotten phone photos",
+    "topDiscussionSummary": "Camera rolls hold thousands of snapshots we rarely revisit. Pairing a numbered A4 Daily Memory Journal with tactile photo stickers turns ordinary routines into a physical archive you can flip through years later.",
+    "topDiscussionPoints": [
+      "Do you prefer undated weekly blocks (Sun–Sat) or numbered 365-day spreads?",
+      "Stamp-ridged sticker borders vs clean plain edges — which fits your journal layout?",
+      "How do you preserve concert tickets, boarding passes, and tiny desk keepsakes?"
+    ],
+    "topDiscussionAuthor": "Umamaheswari Pressroom",
+    "topDiscussionDate": "Dec 2026",
+    "topDiscussionPostId": "why-one-line-a-day-beats-camera-roll",
+    "topDiscussionCtaLabel": "Join Discussion on WhatsApp ↗",
+    "topDiscussionCtaHref": "",
+    "showOnAbout": true,
+    "aboutKicker": "From the Pressroom",
+    "aboutHeading": "Pressroom Blogs & Notes",
+    "aboutDesc": "Stories on hand screen printing, tactile paper weights, and keeping everyday memories alive."
+  },
+  "blogs": [
+    {
+      "id": "why-one-line-a-day-beats-camera-roll",
+      "title": "Why Writing One Line a Day on Heavy Paper Beats 1,000 Phone Photos",
+      "topic": "Memory Keeping",
+      "tags": [
+        "Daily Journal",
+        "Photo Stickers",
+        "365 Days"
+      ],
+      "excerpt": "Your phone holds thousands of unviewed pictures. Here is why a single printed thumbnail and two honest sentences on 600 GSM backed board stay with you for decades.",
+      "content": "Every evening we take dozens of photos and tell ourselves we will organize them someday. Most never leave the camera roll.\n\n## The tactile pause\nWhen you print one small square photo sticker and stick it inside a numbered day box, you make a tiny editorial choice: **this was the moment worth keeping today.**\n\n## Built to lie flat on a desk\nWe bind our A4 Landscape Daily Memory Journal with Wire-O loops and a **600 GSM Kraft backing board** so the spread stays steady whether you are sketching with ink, writing a quick note, or pasting travel receipts.\n\n> Paper does not ask for your attention with notifications — it waits quietly until you sit down with a pen.",
+      "coverImage": {
+        "id": "photo-1483546416237-76fd26bbcdd1",
+        "alt": "Open daily memory journal on a wooden desk",
+        "caption": "A4 Landscape Daily Memory Journal spread"
+      },
+      "author": "Halftoned Pressroom",
+      "authorRole": "Umamaheswari Prints, Chennai",
+      "publishedAt": "20 Dec 2026",
+      "readTime": "4 min read",
+      "featured": true,
+      "topDiscussion": true,
+      "published": true,
+      "externalUrl": "",
+      "relatedProductIds": [
+        "tc-greeting-set",
+        "stickers-size-a"
+      ]
+    },
+    {
+      "id": "two-colour-hand-screen-printing-post-office-red",
+      "title": "Black & Post Office Red: Inside Our Two-Colour Hand Screen-Printed Desk Easel",
+      "topic": "Screen Printing",
+      "tags": [
+        "Screen Print",
+        "300 GSM",
+        "Natural Evolution"
+      ],
+      "excerpt": "Why we print our 31-day desk easel calendar by pulling two spot inks by hand across 300 GSM Natural Evolution cotton-feel board.",
+      "content": "Digital printing excels at gradients and photographs, while hand screen printing rewards restraint. Every extra colour means a new screen, fresh registration marks, and another pass of the squeegee.\n\n## Why two inks are enough\nPairing deep carbon **Black** with **Post Office Red** keeps dates unmistakable from across a desk while leaving generous breathing room inside each of the 31 boxes.\n\n## Felt in the grain\nScreen ink sits slightly proud on **300 GSM Natural Evolution paper**, giving every card a crisp physical edge you can feel with your fingertips.",
+      "coverImage": {
+        "id": "photo-1456456496250-d5e7c0a9b44d",
+        "alt": "Checking silk screen mesh against daylight in the pressroom",
+        "caption": "Inspecting mesh registration before pulling Post Office Red"
+      },
+      "author": "Umamaheswari Prints",
+      "authorRole": "Est. 1995 · Choolaimedu",
+      "publishedAt": "16 Dec 2026",
+      "readTime": "5 min read",
+      "featured": true,
+      "topDiscussion": false,
+      "published": true,
+      "externalUrl": "",
+      "relatedProductIds": [
+        "tc-greeting-setw"
+      ]
+    },
+    {
+      "id": "choosing-paper-weights-130-to-600-gsm",
+      "title": "130 GSM to 600 GSM: How We Match Paper Thickness to Everyday Desk Habits",
+      "topic": "Paper & GSM",
+      "tags": [
+        "Paper Craft",
+        "Radius Corners",
+        "Tactile Stock"
+      ],
+      "excerpt": "Why tearable weekly sheets, pocket trip cards, and rigid desk backing boards each demand a completely different paper weight and corner finish.",
+      "content": "Paper weight changes how you behave around stationery. Too flimsy, and a calendar curls in monsoon humidity; too stiff, and sheets refuse to turn cleanly.\n\n- **130 GSM inner sheets** for crisp weekly flips without bulk.\n- **300–350 GSM boards** for pocketable Trip-Based cards and hand-pulled desk calendars.\n- **600 GSM Kraft backing** for rigid support with **radius-cut corners** that never dog-ear in a backpack.\n\nEvery sheet leaves Choolaimedu only after passing an in-house trim and corner inspection.",
+      "coverImage": {
+        "id": "photo-1581079289196-67865ea83118",
+        "alt": "Fan deck of paper swatches and heavy print stocks",
+        "caption": "Comparing board weights and surface textures"
+      },
+      "author": "Pressroom Team",
+      "authorRole": "Production & Binding",
+      "publishedAt": "11 Dec 2026",
+      "readTime": "3 min read",
+      "featured": true,
+      "topDiscussion": false,
+      "published": true,
+      "externalUrl": "",
+      "relatedProductIds": [
+        "weekly-calendar-2027",
+        "tearable-a5-calendar"
+      ]
+    },
+    {
+      "id": "go-there-bring-memory-back-trip-calendar",
+      "title": "Go There. Bring a Memory Back: Designing Our Reverse Trip-Based Calendar",
+      "topic": "Travel & Journals",
+      "tags": [
+        "Trip Calendar",
+        "Hidden Gems",
+        "Destinations"
+      ],
+      "excerpt": "Twelve curated Indian destinations on the front, a ruled memory log on the back — turning each month into a travel prompt you actually finish.",
+      "content": "Most travel calendars show pretty places you never visit. Our **Trip-Based Calendar** flips the idea into an active checklist for all 12 months.\n\n## Front for inspiration, reverse for your story\nThe front pairs a destination artwork with its ideal travel season; the back gives you space to jot who went with you, the route, a roadside chai stop, and a pasted sticker from the trip.",
+      "coverImage": {
+        "id": "photo-1526614180703-827d23e7c8f2",
+        "alt": "Printed travel card kept alongside desk notes",
+        "caption": "Twelve monthly travel prompts with reverse log sheets"
+      },
+      "author": "Halftoned Studio",
+      "authorRole": "Editorial & Travel",
+      "publishedAt": "05 Dec 2026",
+      "readTime": "4 min read",
+      "featured": false,
+      "topDiscussion": false,
+      "published": true,
+      "externalUrl": "",
+      "relatedProductIds": [
+        "trip-based-calendar",
+        "card-calendar-small-size"
+      ]
+    }
+  ],
   "packedGuide": {
     "kicker": "Studio Packaging · Safe Dispatch",
     "title": "How It’s Packed",
@@ -96,50 +249,58 @@
       "slides": [
         {
           "layout": "split-classic",
-          "editionTag": "Leave Your Mark · Half Tone",
-          "title": "Life, in every line. Stationery you actually live in.",
-          "desc": "Made for people who write, draw, photograph, explore destinations, and document small milestones — crafted on heavy tactile paper by Umamaheswari Prints, Chennai.",
-          "primaryCtaLabel": "Explore Collection",
-          "primaryCtaHref": "#suggested",
+          "editionTag": "Weekly Desk Calendar · ₹499",
+          "title": "Plan the week, not the month.",
+          "desc": "52 pages, one for every week, Monday to Sunday, with a mini month view at the end of each month. Slim enough to sit on your desk like a nameplate.",
+          "primaryCtaLabel": "Shop Weekly Calendar",
+          "primaryCtaHref": "/shop?category=calendars",
           "secondaryCtaLabel": "Browse Categories",
           "secondaryCtaHref": "#categories",
           "hero": {
-            "id": "photo-1456456496250-d5e7c0a9b44d",
+            "id": "/uploads/mxtc1hua-b5448cf76ea931b9.png",
             "alt": "Printer holding a silk screen frame near a window",
-            "caption": "Leave Your Mark · Half Tone"
-          }
-        },
-        {
-          "layout": "stacked-broadsheet",
-          "editionTag": "Flagship Edition · Journal & Stickers",
-          "title": "365 Days. 365 Little Memories.",
-          "desc": "Your life deserves more than a camera roll. Print a daily moment, choose stamp-ridged or plain stickers, and build an A4 numbered keepsake page by page.",
-          "primaryCtaLabel": "Shop Daily Journal",
-          "primaryCtaHref": "/shop?category=daily-journal",
-          "secondaryCtaLabel": "Read Our Story",
-          "secondaryCtaHref": "/about",
-          "hero": {
-            "id": "photo-1483546416237-76fd26bbcdd1",
-            "alt": "Open daily memory journal on desk",
-            "caption": "Ink Your Moments · Daily Journal"
+            "caption": "52 Weeks · One Page Each"
           }
         },
         {
           "layout": "split-classic",
-          "editionTag": "Tactile Desk Object · Screen Printed",
-          "title": "Less, but better. A handmade feel in a digital world.",
-          "desc": "Two-colour hand screen printing in Black and Post Office Red on 300 GSM Natural Evolution paper with a clean 31-box layout and 6-inch wooden easel.",
-          "primaryCtaLabel": "View Desk Calendar",
+          "editionTag": "Daily Journal · ₹599",
+          "title": "One small moment, every single day.",
+          "desc": "31 grids a page to stick a photo, draw a doodle or write a line. Fill one each day, and by the end of the month your days become a story you can hold.",
+          "primaryCtaLabel": "Start Your Journal",
+          "primaryCtaHref": "/shop?category=daily-journal",
+          "secondaryCtaLabel": "Make Photo Stickers",
+          "secondaryCtaHref": "/shop?category=stickers",
+          "hero": {
+            "id": "/uploads/mxtc11uc-d98eb8d474fd9a5a.png",
+            "alt": "Open daily memory journal on desk",
+            "caption": "One Grid a Day"
+          }
+        },
+        {
+          "layout": "split-classic",
+          "editionTag": "Hand Screen-Printed · ₹399",
+          "title": "Printed by hand. Ticked off by you.",
+          "desc": "A small card calendar, hand pulled in bold black and post-office red. Stand it on a wooden easel or a wooden block, and tick off every day you keep your habit.",
+          "primaryCtaLabel": "Shop Card Calendar",
           "primaryCtaHref": "/shop?category=calendars",
           "secondaryCtaLabel": "Our Pressroom",
           "secondaryCtaHref": "/about",
           "hero": {
-            "id": "photo-1581079289196-67865ea83118",
+            "id": "/uploads/mxtc1x9r-346e4ffa5b709c63.png",
             "alt": "Fan deck of paper and colour swatches",
-            "caption": "31 Days. Your Mark."
+            "caption": "Pulled by Hand · Black & Red"
           }
         }
-      ]
+      ],
+      "specs": {
+        "processLabel": "Community",
+        "process": "For Half-Toned People",
+        "inkLabel": "Philosophy",
+        "ink": "Ink your moments daily",
+        "stockLabel": "Paper & Craft",
+        "stock": "300–600 GSM archival stocks"
+      }
     },
     "tech-crafted": {
       "label": "Tech Crafted",
@@ -160,7 +321,15 @@
             "caption": "Ink Your Moments · Half Tone"
           }
         }
-      ]
+      ],
+      "specs": {
+        "processLabel": "Process",
+        "process": "Multicolour digital & precision press",
+        "inkLabel": "Philosophy",
+        "ink": "Stay inked every day",
+        "stockLabel": "Paper & Finish",
+        "stock": "130–600 GSM · Radius corners"
+      }
     }
   },
   "categories": {
@@ -168,7 +337,7 @@
       "label": "Calendars",
       "desc": "Weekly, Trip-Based, Hand Screen-Printed Easel, Card Small-Size, and Tearable A5 calendars crafted in Chennai.",
       "image": {
-        "id": "/uploads/mxdg3b3n-fff548577967dc3a.png",
+        "id": "/uploads/mxtcpjgy-649843279ddfeead.png",
         "alt": "Halftoned.in 2027 printed calendar collection"
       }
     },
@@ -176,7 +345,7 @@
       "label": "Daily Journal",
       "desc": "365 days. 365 little memories. A4 landscape Wire-O journal with numbered daily spaces for photos, sketches, and notes.",
       "image": {
-        "id": "photo-1483546416237-76fd26bbcdd1",
+        "id": "/uploads/mxtcqay0-85df68626f771968.png",
         "alt": "Open A4 landscape daily journal"
       }
     },
@@ -184,21 +353,29 @@
       "label": "Stickers",
       "desc": "Print your moments. Stick them in. Size A and Size B photo stickers — choose stamp-ridged or clean plain edges.",
       "image": {
-        "id": "photo-1577201872570-cf905a1a318e",
+        "id": "/uploads/mxtcqz8f-14522bafe7daa26f.png",
         "alt": "Curated square journal photo stickers on desk"
+      }
+    },
+    "notes": {
+      "label": "Notes",
+      "desc": "Explore our notes collection.",
+      "image": {
+        "id": "/uploads/mxtcrrbf-8526c135f0b46d38.png",
+        "alt": "Notes"
       }
     }
   },
   "products": [
     {
       "id": "weekly-calendar-2027",
-      "name": "Weekly Calendar (2027)",
+      "name": "Weekly Desk Calendar",
       "mode": "hand-crafted",
       "productType": "standalone",
-      "price": 0,
-      "compareAtPrice": 0,
-      "showCompareAtPrice": false,
-      "offerTag": "2027 Edition",
+      "price": 499,
+      "compareAtPrice": 699,
+      "showCompareAtPrice": true,
+      "offerTag": "One Week, One Page",
       "showOfferTag": true,
       "bulkDiscount": {
         "enabled": true,
@@ -358,66 +535,59 @@
         "card-calendar-small-size",
         "stickers-size-a"
       ],
-      "sku": "HT-WC-2027",
+      "sku": "HT-WDC-01",
       "category": "calendars",
-      "badge": "2027 · 52 Weeks",
+      "badge": "52 Weeks · Monday to Sunday",
       "featured": true,
-      "shortDesc": "A week, clearly seen — 52 weekly sheets following Sunday through Saturday for calm weekly focus.",
-      "description": "A week-at-a-glance calendar with one sheet for each week of 2027, helping you follow the flow of your working days and weekly activities.\n\nUnlike a conventional month-per-sheet calendar, each sheet shows Sunday through Saturday — designed around the Monday-to-Friday weekday rhythm so office-goers and creators can mark milestones, make every week count, and look back on 52 weeks of progress.",
+      "shortDesc": "A compact weekly desk calendar with one page for every week of the year, so you plan week by week, not month by month.",
+      "description": "Most calendars squeeze a whole month onto one sheet. Ours gives every week its own page, Monday to Sunday, across 52 sheets. On the last week of each month, a small full-month view helps you see the bigger picture at a glance. Slim and compact, it sits on your desk like a nameplate.",
       "specs": [
         [
-          "Calendar year",
-          "2027"
+          "Sheets",
+          "52 weekly sheets, Monday to Sunday"
         ],
         [
-          "Format",
-          "Weekly calendar — one week per sheet (Sun–Sat)"
+          "Month view",
+          "Mini full-month view on the last week of each month"
         ],
         [
-          "Total weeks / sheets",
-          "52 weeks"
+          "Paper",
+          "130 GSM pages"
         ],
         [
-          "Dimensions",
-          "Length 8 inches (Width: To be confirmed)"
+          "Base",
+          "Hard base"
         ],
         [
-          "Inner sheet paper",
-          "130 GSM"
-        ],
-        [
-          "Backing board",
-          "600 GSM"
-        ],
-        [
-          "Corner finish",
-          "Rounded corners / radius cutting"
+          "Binding",
+          "Wiro binding"
         ]
       ],
       "images": [
         {
-          "id": "photo-1456735190827-d1262f71b8a3",
-          "alt": "Weekly Calendar stationery layout on desk",
-          "caption": "A Week, Clearly Seen"
-        },
-        {
-          "id": "photo-1513077202514-c511b41bd4c7",
+          "id": "/uploads/mxtb7sb5-e9b08010fb82980d.png",
           "alt": "Organized desk setup with weekly paper sheets",
           "caption": "52 Weeks. One Year of Progress."
+        },
+        {
+          "id": "/uploads/mxtbeysl-b6c92ff1852eb44f.png",
+          "alt": "Weekly Calendar (2027)",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxtb71wu-c4b6459ed26d9a4d.png",
+          "alt": "Weekly Calendar (2027)",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxtb6hoy-1f56015aeda9fec6.png",
+          "alt": "Weekly Calendar stationery layout on desk",
+          "caption": "A Week, Clearly Seen"
         }
       ],
       "colors": [],
       "textures": [],
       "reviews": [
-        {
-          "author": "Karthikeyan Balasubramanian",
-          "location": "RS Puram, Coimbatore",
-          "rating": 5,
-          "date": "08 Dec 2026",
-          "variant": "",
-          "featuredOnHome": true,
-          "text": "Finally a weekly layout where Monday to Friday stands clearly apart. The 130 GSM sheets feel thick enough for fountain pens and the 600 GSM backing board keeps it steady on the desk."
-        },
         {
           "author": "Nandhini Murugan",
           "location": "Anna Nagar, Chennai",
@@ -430,102 +600,11 @@
       ]
     },
     {
-      "id": "trip-based-calendar",
-      "name": "Trip-Based Calendar",
-      "mode": "hand-crafted",
-      "productType": "standalone",
-      "price": 0,
-      "bulkDiscount": {
-        "enabled": true,
-        "minQty": 10,
-        "discountPercent": 50,
-        "label": ""
-      },
-      "costPrice": 0,
-      "suggestedHeading": "You May Also Like",
-      "suggestedProductIds": [
-        "tc-greeting-set",
-        "stickers-size-a",
-        "stickers-size-b",
-        "weekly-calendar-2027"
-      ],
-      "sku": "HT-TB-01",
-      "category": "calendars",
-      "badge": "12 Places to Discover",
-      "featured": true,
-      "shortDesc": "Not just a calendar — your next adventure. 12 destination cards with reverse space for your trip photos & notes.",
-      "description": "12 Months. 12 Places to Discover. A 12-card easel travel calendar spotlighting selective, lesser-known destinations so every month nudges you to explore somewhere new.\n\nAround half of the front card showcases the destination photograph. On the reverse side, a dedicated photo-pasting space and ruled notes area let you paste your own photograph and record memories, quotes, or a short itinerary. Go there. Bring a memory back.",
-      "specs": [
-        [
-          "Format",
-          "12 cards — one destination card per month"
-        ],
-        [
-          "Front design",
-          "Approx. 50% curated lesser-known destination photo"
-        ],
-        [
-          "Reverse side",
-          "Photo-pasting space + ruled notes area for memories & itineraries"
-        ],
-        [
-          "Stand included",
-          "6-inch wooden easel"
-        ],
-        [
-          "Printing",
-          "Multicolour digital printing"
-        ],
-        [
-          "Card stock",
-          "300 GSM Natural Evolution card"
-        ],
-        [
-          "Corner finish",
-          "Rounded corners / radius cutting"
-        ]
-      ],
-      "images": [
-        {
-          "id": "photo-1526614180703-827d23e7c8f2",
-          "alt": "Holding a memory travel print card",
-          "caption": "Go There. Bring a Memory Back."
-        },
-        {
-          "id": "photo-1680183718072-e9b55b649698",
-          "alt": "Illustrated destination print card on table",
-          "caption": "300 GSM Natural Evolution"
-        }
-      ],
-      "colors": [],
-      "textures": [],
-      "reviews": [
-        {
-          "author": "Aravindhan Sundaram",
-          "location": "KK Nagar, Madurai",
-          "rating": 5,
-          "date": "07 Dec 2026",
-          "variant": "",
-          "featuredOnHome": true,
-          "text": "Love that it skips the usual hill stations and introduces quieter destinations. Already pasted a weekend trip photo on the reverse side and wrote our notes underneath."
-        },
-        {
-          "author": "Janani Narayanan",
-          "location": "White Town, Puducherry",
-          "rating": 5,
-          "date": "02 Dec 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Stands cleanly on the 6-inch wooden easel. The 300 GSM Natural Evolution card feels matte and earthy, not overly glossy like ordinary photo calendars."
-        }
-      ]
-    },
-    {
       "id": "tc-greeting-set",
-      "name": "Daily Journal / Memory Journal",
+      "name": "Daily Journal",
       "mode": "hand-crafted",
       "productType": "variants",
-      "price": 1078,
+      "price": 599,
       "compareAtPrice": 1299,
       "showCompareAtPrice": true,
       "offerTag": "Flagship",
@@ -541,58 +620,85 @@
       "variants": [
         {
           "label": "12 Months",
-          "name": "Daily Journal / Memory Journal — 12 Months",
-          "price": 1078,
-          "compareAtPrice": 1299,
+          "name": "",
+          "price": 599,
+          "compareAtPrice": 799,
           "showCompareAtPrice": true,
-          "offerTag": "Flagship",
+          "offerTag": "One Moment a Day",
           "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Daily Journal / Memory Journal — 12 Months"
+          },
           "costPrice": 300,
           "sku": "HT-DJ-12M",
-          "badge": "Flagship · 365 Little Memories",
-          "shortDesc": "Your life deserves more than a camera roll — full 12-month A4 landscape Wire-O memory journal for 365 daily moments.",
-          "description": "365 Days. 365 Little Memories. An A4 landscape, Wire-O bound memory journal designed for collectors, hobbyists, and creators who want one small creation every single day of the year.\n\nEach of the 12 monthly spreads holds numbered day grids (28, 29, 30, or 31 spaces) where you can stick a printed daily photo using Half Tone stickers, sketch a letterform, jot down a note, and watch ordinary days turn into a lasting tactile album.",
+          "badge": "A4 · 31 Grids a Page",
+          "shortDesc": "An A4 landscape journal with 31 grids a page to stick, draw or write one small moment every day.",
+          "description": "Made for people who want to journal daily and build good habits. Each page has 31 grids, one for every day. Fill a grid with a sticker, a small drawing or a short note about your day. Over time, it becomes a visual record of your month. Finished with a thick 600 GSM wrapper and base.",
           "specs": [
             [
-              "Edition & Coverage",
-              "Full 12-Month Edition · 365 numbered daily slots"
+              "Size",
+              "A4 landscape"
             ],
             [
-              "Page size & format",
-              "A4 landscape · 12 monthly spreads with numbered daily grids"
+              "Layout",
+              "31 grids per page"
+            ],
+            [
+              "Use",
+              "Space for stickers, drawings or short notes"
+            ],
+            [
+              "Wrapper & base",
+              "600 GSM wrapper and base"
             ],
             [
               "Binding",
-              "Heavy-duty Wire-O binding"
+              "Wiro binding"
             ],
             [
-              "Wrapper & backboard",
-              "600 GSM Kraft paper"
-            ],
-            [
-              "Daily use",
-              "Paste photo stickers, draw, sketch, write notes, or build a creative habit"
-            ],
-            [
-              "Corner finish",
-              "Rounded corners / radius cutting"
+              "Duration",
+              "12 months"
             ]
           ],
           "image": {
-            "id": "photo-1483546416237-76fd26bbcdd1",
-            "alt": "Open A4 landscape 12-month memory journal",
-            "caption": "12 Months Edition"
+            "id": "/uploads/mxtbfl05-34f37f5ef56b9383.png",
+            "alt": "Open A4 landscape 12-month memory journal on wooden desk",
+            "caption": "12 Months · 365 Daily Memory Grids"
           },
           "images": [
             {
-              "id": "photo-1483546416237-76fd26bbcdd1",
+              "id": "/uploads/mxtbfl05-34f37f5ef56b9383.png",
               "alt": "Open A4 landscape 12-month memory journal on wooden desk",
               "caption": "12 Months · 365 Daily Memory Grids"
             },
             {
-              "id": "photo-1503694978374-8a2fa686963a",
+              "id": "/uploads/mxtbg2ho-ba0f81acefeec521.png",
               "alt": "Wire-O bound kraft paper 12-month memory journals",
               "caption": "600 GSM Kraft · Wire-O Binding"
+            },
+            {
+              "id": "/uploads/mxtbg9s3-41bc23d986c119ea.png",
+              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbgekd-6067fb2d322b9f5e.png",
+              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbgjm5-625f3f155a49e021.png",
+              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbgyta-9ff6bad54589acad.png",
+              "alt": "Daily Journal / Memory Journal — 12 Months",
+              "caption": "View"
             }
           ],
           "colors": [],
@@ -613,37 +719,48 @@
         },
         {
           "label": "6 Months",
-          "name": "Daily Journal / Memory Journal — 6 Months",
+          "name": "",
           "price": 0,
           "compareAtPrice": 0,
           "showCompareAtPrice": false,
-          "offerTag": "Compact Edition",
+          "offerTag": "Start Small, Stay Daily",
           "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Daily Journal / Memory Journal — 6 Months"
+          },
           "costPrice": 0,
           "sku": "HT-DJ-06M",
-          "badge": "Half-Year · Compact Edition",
-          "shortDesc": "Compact 6-month A4 landscape Wire-O memory journal — built for semester projects, creative seasons, and travel logs.",
-          "description": "Six Months. One Focused Tactile Volume. Built on the exact same A4 landscape layout and 600 GSM Kraft backboard in a slimmer, lighter half-year binding.\n\nIncludes 6 monthly spreads with numbered daily grids so you can capture a travel season, studio sprint, or 180-day creative habit without carrying a full-year volume.",
+          "badge": "A4 · 31 Grids a Page",
+          "shortDesc": "An A4 landscape journal with 31 grids a page to stick, draw or write one small moment every day.",
+          "description": "Made for people who want to journal daily and build good habits. Each page has 31 grids, one for every day. Fill a grid with a sticker, a small drawing or a short note about your day. Over time, it becomes a visual record of your month. Finished with a thick 600 GSM wrapper and base.",
           "specs": [
             [
-              "Edition & Coverage",
-              "Compact 6-Month Edition · ~182 numbered daily slots"
+              "Size",
+              "A4 landscape"
             ],
             [
-              "Page size & format",
-              "A4 landscape · 6 monthly spreads with numbered daily grids"
+              "Layout",
+              "31 grids per page"
+            ],
+            [
+              "Use",
+              "Space for stickers, drawings or short notes"
+            ],
+            [
+              "Wrapper & base",
+              "600 GSM wrapper and base"
             ],
             [
               "Binding",
-              "Slim Wire-O binding (lightweight flat-lay)"
+              "Wiro binding"
             ],
             [
-              "Wrapper & backboard",
-              "600 GSM Kraft paper"
-            ],
-            [
-              "Corner finish",
-              "Rounded corners / radius cutting"
+              "Duration",
+              "6 months"
             ]
           ],
           "image": {
@@ -678,7 +795,6 @@
       "suggestedHeading": "You May Also Like",
       "suggestedProductIds": [
         "stickers-size-a",
-        "stickers-size-b",
         "weekly-calendar-2027",
         "tearable-a5-calendar"
       ],
@@ -752,160 +868,21 @@
           "variant": "12 Months",
           "featuredOnHome": true,
           "text": "Bought this as a daily lettering practice book rather than a diary. Seeing thirty numbered frames on one spread keeps you accountable every evening."
-        },
-        {
-          "author": "Keerthana Subramanian",
-          "location": "Pollachi",
-          "rating": 4,
-          "date": "30 Nov 2026",
-          "variant": "6 Months",
-          "featuredOnHome": false,
-          "text": "Tested the 6-month format with family snapshots and short captions. Rounded corners keep the Kraft cover from dog-earing inside my tote bag."
-        }
-      ]
-    },
-    {
-      "id": "tc-greeting-setw",
-      "name": "Professional Screen-Printed Calendar",
-      "mode": "hand-crafted",
-      "productType": "standalone",
-      "price": 84,
-      "compareAtPrice": 120,
-      "showCompareAtPrice": true,
-      "offerTag": "Hand Pulled",
-      "showOfferTag": true,
-      "bulkDiscount": {
-        "enabled": true,
-        "minQty": 10,
-        "discountPercent": 50,
-        "label": ""
-      },
-      "costPrice": 20,
-      "suggestedHeading": "You May Also Like",
-      "suggestedProductIds": [
-        "tearable-a5-calendar",
-        "card-calendar-small-size",
-        "weekly-calendar-2027",
-        "tc-greeting-set"
-      ],
-      "sku": "HT-HC-01",
-      "category": "calendars",
-      "badge": "Hand Screen-Printed",
-      "featured": true,
-      "shortDesc": "Less, but better — 3 × 4 inch two-colour hand screen-printed desk calendar with 31-box grid & 6-inch wooden easel.",
-      "description": "31 Days. Your Mark. Deliberately free of photographs and decorative clutter, this minimalist easel calendar pairs Black and Post Office Red hand screen printing with tactile 300 GSM Natural Evolution paper.\n\nCrafted as a quiet daily ritual — tick off days, trace habits, or anchor your studio routine with a handmade feel in a digital world.",
-      "specs": [
-        [
-          "Product type",
-          "Professional wooden easel calendar"
-        ],
-        [
-          "Card size",
-          "3 × 4 inches"
-        ],
-        [
-          "Easel stand",
-          "6 inches (wooden easel included)"
-        ],
-        [
-          "Calendar layout",
-          "31 boxes per card · minimalist (no decorative imagery)"
-        ],
-        [
-          "Paper stock",
-          "300 GSM Natural Evolution paper"
-        ],
-        [
-          "Printing & ink",
-          "Hand screen printing · Black & Post Office Red"
-        ],
-        [
-          "Corner finish",
-          "Rounded corners / radius cutting"
-        ]
-      ],
-      "images": [
-        {
-          "id": "/uploads/mxdg3b3n-fff548577967dc3a.png",
-          "alt": "Side view 01",
-          "caption": "Front view"
-        },
-        {
-          "id": "/uploads/mxdg3fwm-73bb406347fa294e.png",
-          "alt": "Side view 02",
-          "caption": "Angle view"
-        },
-        {
-          "id": "/uploads/mxdg3kam-832553059df00e7c.png",
-          "alt": "Side view 03",
-          "caption": "Close-up print detail"
-        },
-        {
-          "id": "/uploads/mxdg3prj-46e41cca8026d3da.png",
-          "alt": "Card View",
-          "caption": "31-box layout"
-        },
-        {
-          "id": "/uploads/mxdg3vys-dfecaca5e1cfa3f2.png",
-          "alt": "Easel Dimension",
-          "caption": "6-inch easel"
-        },
-        {
-          "id": "photo-1543168256-4ae2229821f1",
-          "alt": "Card Dimension",
-          "caption": "3 × 4 inch scale"
-        }
-      ],
-      "colors": [],
-      "textures": [],
-      "shipping": {
-        "weightKg": 0.25,
-        "lengthCm": 22,
-        "breadthCm": 16,
-        "heightCm": 2
-      },
-      "reviews": [
-        {
-          "author": "Senthil Nathan",
-          "location": "Adyar, Chennai",
-          "rating": 5,
-          "date": "09 Dec 2026",
-          "variant": "",
-          "featuredOnHome": true,
-          "text": "The Black and Post Office Red ink sits slightly raised on the 300 GSM Natural Evolution paper — zero imagery, just crisp screen-printed boxes and the 6-inch wooden easel."
-        },
-        {
-          "author": "Meenakshi Venkataraman",
-          "location": "Thanjavur",
-          "rating": 4,
-          "date": "03 Dec 2026",
-          "variant": "",
-          "featuredOnHome": true,
-          "text": "Compact 3 × 4 inch card that stays calm beside my monitor. Ticking off each box by hand feels much steadier than checking another phone widget."
-        },
-        {
-          "author": "Prakash Palanisamy",
-          "location": "Erode",
-          "rating": 5,
-          "date": "29 Nov 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Clean registration on the two-colour screen pull and sturdy radius-cut edges. Picked up a couple more for our studio desks."
         }
       ]
     },
     {
       "id": "card-calendar-small-size",
-      "name": "Card Calendar (Small Size)",
+      "name": "Card Calendar",
       "mode": "hand-crafted",
-      "productType": "standalone",
-      "price": 69,
+      "productType": "variants",
+      "price": 399,
       "compareAtPrice": 99,
       "showCompareAtPrice": true,
       "offerTag": "Best Value",
       "showOfferTag": true,
       "soldOut": false,
-      "launchingSoon": true,
+      "launchingSoon": false,
       "bulkDiscount": {
         "enabled": true,
         "minQty": 10,
@@ -913,6 +890,161 @@
         "label": ""
       },
       "costPrice": 15,
+      "variantLabel": "Stand",
+      "variants": [
+        {
+          "label": "Wooden Easel",
+          "name": "Card Calendar",
+          "price": 399,
+          "compareAtPrice": 599,
+          "showCompareAtPrice": true,
+          "offerTag": "Printed by Hand",
+          "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Mini Calendar Cards"
+          },
+          "costPrice": 15,
+          "sku": "HT-CC-EASEL",
+          "badge": "Hand Screen-Printed · Black & Red",
+          "shortDesc": "A small, hand screen-printed card calendar in bold black and vibrant post-office red, with a wooden stand.",
+          "description": "Each card is screen printed by hand in black and a vivid post-office red. The grid layout lets you tick off each day as you track a habit. Choose how it stands on your desk: a 6-inch wooden easel or a wooden block.",
+          "specs": [
+            [
+              "Size",
+              "3.5 x 4.5 inches"
+            ],
+            [
+              "Printing",
+              "Screen printed in black and post-office red"
+            ],
+            [
+              "Layout",
+              "Grid-based for habit tracking"
+            ],
+            [
+              "Stand",
+              "6-inch wooden easel"
+            ]
+          ],
+          "images": [
+            {
+              "id": "/uploads/mxtbi498-dd1dd75217b4f30c.png",
+              "alt": "Minimalist small card calendar on crisp cardstock",
+              "caption": "Compact small size card calendar"
+            },
+            {
+              "id": "/uploads/mxtbieuk-1a0f1c721873de75.png",
+              "alt": "Card Calendar (Small Size)",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbw7v6-7b5b105b9678162b.png",
+              "alt": "Card Calendar (Small Size)",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbijwp-f9c4f156bf225e75.png",
+              "alt": "Card Calendar (Small Size)",
+              "caption": "View"
+            }
+          ],
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.1,
+            "lengthCm": 15,
+            "breadthCm": 11,
+            "heightCm": 1
+          },
+          "isDefault": true
+        },
+        {
+          "label": "Wooden Block",
+          "name": "Card Calendar",
+          "price": 399,
+          "compareAtPrice": 599,
+          "showCompareAtPrice": true,
+          "offerTag": "Printed by Hand",
+          "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Mini Calendar Cards"
+          },
+          "costPrice": 15,
+          "sku": "HT-CC-BLOCK",
+          "badge": "Hand Screen-Printed · Black & Red",
+          "shortDesc": "A small, hand screen-printed card calendar in bold black and vibrant post-office red, with a wooden stand.",
+          "description": "Each card is screen printed by hand in black and a vivid post-office red. The grid layout lets you tick off each day as you track a habit. Choose how it stands on your desk: a 6-inch wooden easel or a wooden block.",
+          "specs": [
+            [
+              "Size",
+              "3.5 x 4.5 inches"
+            ],
+            [
+              "Printing",
+              "Screen printed in black and post-office red"
+            ],
+            [
+              "Layout",
+              "Grid-based for habit tracking"
+            ],
+            [
+              "Stand",
+              "Wooden block"
+            ]
+          ],
+          "images": [
+            {
+              "id": "/uploads/mxtbi498-dd1dd75217b4f30c.png",
+              "alt": "Minimalist small card calendar on crisp cardstock",
+              "caption": "Compact small size card calendar"
+            },
+            {
+              "id": "/uploads/mxtbieuk-1a0f1c721873de75.png",
+              "alt": "Card Calendar (Small Size)",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbw7v6-7b5b105b9678162b.png",
+              "alt": "Card Calendar (Small Size)",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbijwp-f9c4f156bf225e75.png",
+              "alt": "Card Calendar (Small Size)",
+              "caption": "View"
+            }
+          ],
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.1,
+            "lengthCm": 15,
+            "breadthCm": 11,
+            "heightCm": 1
+          },
+          "isDefault": false
+        }
+      ],
       "suggestedHeading": "You May Also Like",
       "suggestedProductIds": [
         "tearable-a5-calendar",
@@ -924,27 +1056,50 @@
       "category": "calendars",
       "badge": "Compact Desk Card",
       "featured": true,
-      "shortDesc": "Compact small-size card calendar on crisp 300 GSM cardstock — great solo or as a ₹500+ cart reward.",
-      "description": "A pocket-friendly small-size card calendar crafted on crisp tactile cardstock to sit effortlessly on compact desks, pinboards, or bedside tables.\n\nAvailable standalone in the shop or offered free / at special reduced cart pricing on qualifying orders.",
+      "shortDesc": "A set of six colourful, matte-laminated mini cards covering all twelve months.",
+      "description": "Six colourful cards, printed front and back, with two months on each card, January to December in order. Multicolour printed and finished with matte lamination for a soft, premium feel. Small enough to keep anywhere.",
       "specs": [
         [
-          "Format",
-          "Compact card calendar — small size"
+          "Size",
+          "4 x 3 inches"
         ],
         [
-          "Paper stock",
-          "300 GSM Natural Evolution card"
+          "Set",
+          "6 cards, printed front and back (2 months per card)"
         ],
         [
-          "Corner finish",
-          "Rounded corners / radius cutting"
+          "Printing",
+          "Multicolour printing"
+        ],
+        [
+          "Paper & finish",
+          "300 GSM with matte lamination"
+        ],
+        [
+          "Base",
+          "No base"
         ]
       ],
       "images": [
         {
-          "id": "photo-1543168256-4ae2229821f1",
+          "id": "/uploads/mxtbi498-dd1dd75217b4f30c.png",
           "alt": "Minimalist small card calendar on crisp cardstock",
           "caption": "Compact small size card calendar"
+        },
+        {
+          "id": "/uploads/mxtbieuk-1a0f1c721873de75.png",
+          "alt": "Card Calendar (Small Size)",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxtbw7v6-7b5b105b9678162b.png",
+          "alt": "Card Calendar (Small Size)",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxtbijwp-f9c4f156bf225e75.png",
+          "alt": "Card Calendar (Small Size)",
+          "caption": "View"
         }
       ],
       "colors": [],
@@ -978,13 +1133,13 @@
     },
     {
       "id": "tearable-a5-calendar",
-      "name": "Tearable A5 Calendar",
+      "name": "A5 Calendar",
       "mode": "hand-crafted",
       "productType": "standalone",
-      "price": 0,
-      "compareAtPrice": 0,
-      "showCompareAtPrice": false,
-      "offerTag": "New Launch",
+      "price": 399,
+      "compareAtPrice": 599,
+      "showCompareAtPrice": true,
+      "offerTag": "Tick Off Every Day",
       "showOfferTag": true,
       "bulkDiscount": {
         "enabled": true,
@@ -997,38 +1152,52 @@
       "suggestedProductIds": [
         "card-calendar-small-size",
         "weekly-calendar-2027",
-        "tc-greeting-set",
-        "stickers-size-b"
+        "tc-greeting-set"
       ],
-      "sku": "HT-TC-A5",
+      "sku": "HT-A5C-01",
       "category": "calendars",
-      "badge": "A5 · 150 GSM",
+      "badge": "A5 · Habit Grid · With Hanger",
       "featured": true,
-      "shortDesc": "Tear-away A5 calendar crafted with Natural Evolution board stock, 150 GSM leaves, and clean corner cutting.",
-      "description": "Designed for tactile desk routines — tear cleanly through each period with ease. Printed on Natural Evolution board-type stock at 150 GSM and finished with rounded corner cutting.",
+      "shortDesc": "A grid-based A5 calendar you can hang on your wall or cubicle and tick off each day as you build a habit.",
+      "description": "Every month is a clean grid, so you can mark a tick on each day you stick to your habit. It comes with a hanger, so it fits on a wall at home or a cubicle panel at work. Printed on 300 GSM natural evolution paper with a sturdy hardboard back.",
       "specs": [
         [
-          "Size",
-          "A5"
+          "Size & layout",
+          "A5 size, grid-based layout for habit tracking"
         ],
         [
-          "Format",
-          "Tearable calendar"
+          "Paper",
+          "300 GSM natural evolution paper"
         ],
         [
-          "Paper & board type",
-          "Natural Evolution (board type) · 150 GSM"
+          "Back",
+          "Hardboard back"
         ],
         [
-          "Corner finish",
-          "Corner cutting (rounded edges)"
+          "Binding",
+          "Wiro binding with hanger"
         ]
       ],
       "images": [
         {
-          "id": "photo-1513077202514-c511b41bd4c7",
+          "id": "/uploads/mxtbxjvc-45609d80bda5f1ef.png",
+          "alt": "Tearable A5 Calendar",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxtbwpnf-9f9174e3d9aa5e6f.png",
           "alt": "Tearable A5 calendar on Natural Evolution board",
           "caption": "A5 · 150 GSM Natural Evolution"
+        },
+        {
+          "id": "/uploads/mxtbx0gi-9e6a0ac3e53605fe.png",
+          "alt": "Tearable A5 Calendar",
+          "caption": "View"
+        },
+        {
+          "id": "/uploads/mxtbxrc7-188ad35e2c021751.png",
+          "alt": "Tearable A5 Calendar",
+          "caption": "View"
         }
       ],
       "colors": [],
@@ -1039,33 +1208,257 @@
         "breadthCm": 15,
         "heightCm": 1.5
       },
-      "reviews": [
+      "reviews": []
+    },
+    {
+      "id": "tc-greeting-setw",
+      "name": "Mini Calendar Cards",
+      "mode": "hand-crafted",
+      "productType": "standalone",
+      "price": 99,
+      "compareAtPrice": 299,
+      "showCompareAtPrice": true,
+      "offerTag": "Fits in Your Pocket",
+      "showOfferTag": true,
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": ""
+      },
+      "costPrice": 20,
+      "variantLabel": "Stand",
+      "variants": [
         {
-          "author": "Arunachalam Veerasamy",
-          "location": "Karaikudi",
-          "rating": 5,
-          "date": "07 Dec 2026",
-          "variant": "",
-          "featuredOnHome": false,
-          "text": "Love the 150 GSM Natural Evolution board feel and neat rounded corners. Tears cleanly without jagged paper edges."
+          "label": "Wooden Easel",
+          "name": "Screen-Printed Card Calendar",
+          "price": 84,
+          "compareAtPrice": 120,
+          "showCompareAtPrice": true,
+          "offerTag": "Hand Pulled",
+          "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Screen-Printed Card Calendar"
+          },
+          "costPrice": 20,
+          "sku": "HT-HC-01",
+          "badge": "Hand Screen-Printed",
+          "shortDesc": "A small, hand screen-printed card calendar in bold black and vibrant post-office red, with a wooden stand.",
+          "description": "Each card is screen printed by hand in black and a vivid post-office red. The grid layout lets you tick off each day as you track a habit. Choose how it stands on your desk: a 6-inch wooden easel or a wooden block.",
+          "specs": [
+            [
+              "Size",
+              "3.5 x 4.5 inches"
+            ],
+            [
+              "Printing",
+              "Screen printed in black and post-office red"
+            ],
+            [
+              "Layout",
+              "Grid-based for habit tracking"
+            ],
+            [
+              "Stand",
+              "6-inch wooden easel"
+            ]
+          ],
+          "images": [
+            {
+              "id": "/uploads/mxtbhelv-72274c86180a561f.png",
+              "alt": "Side view 01",
+              "caption": "Front view"
+            },
+            {
+              "id": "/uploads/mxtbhk6b-33778d5713892ac6.png",
+              "alt": "Side view 02",
+              "caption": "Angle view"
+            },
+            {
+              "id": "/uploads/mxtby2qf-765381eb57770bc8.png",
+              "alt": "Professional Screen-Printed Calendar",
+              "caption": "View"
+            }
+          ],
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.25,
+            "lengthCm": 22,
+            "breadthCm": 16,
+            "heightCm": 2
+          },
+          "isDefault": true
         },
         {
-          "author": "Subbulakshmi Ganesan",
-          "location": "Dindigul",
-          "rating": 4,
-          "date": "01 Dec 2026",
+          "label": "Wooden Block",
+          "name": "Screen-Printed Card Calendar",
+          "price": 84,
+          "compareAtPrice": 120,
+          "showCompareAtPrice": true,
+          "offerTag": "Hand Pulled",
+          "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Screen-Printed Card Calendar"
+          },
+          "costPrice": 20,
+          "sku": "HT-HC-01-BLOCK",
+          "badge": "Hand Screen-Printed",
+          "shortDesc": "A small, hand screen-printed card calendar in bold black and vibrant post-office red, with a wooden stand.",
+          "description": "Each card is screen printed by hand in black and a vivid post-office red. The grid layout lets you tick off each day as you track a habit. Choose how it stands on your desk: a 6-inch wooden easel or a wooden block.",
+          "specs": [
+            [
+              "Size",
+              "3.5 x 4.5 inches"
+            ],
+            [
+              "Printing",
+              "Screen printed in black and post-office red"
+            ],
+            [
+              "Layout",
+              "Grid-based for habit tracking"
+            ],
+            [
+              "Stand",
+              "Wooden block"
+            ]
+          ],
+          "images": [
+            {
+              "id": "/uploads/mxtbhelv-72274c86180a561f.png",
+              "alt": "Side view 01",
+              "caption": "Front view"
+            },
+            {
+              "id": "/uploads/mxtbhk6b-33778d5713892ac6.png",
+              "alt": "Side view 02",
+              "caption": "Angle view"
+            },
+            {
+              "id": "/uploads/mxtby2qf-765381eb57770bc8.png",
+              "alt": "Professional Screen-Printed Calendar",
+              "caption": "View"
+            }
+          ],
+          "colors": [],
+          "textures": [],
+          "bulkDiscount": {
+            "enabled": true,
+            "minQty": 10,
+            "discountPercent": 50,
+            "label": ""
+          },
+          "shipping": {
+            "weightKg": 0.25,
+            "lengthCm": 22,
+            "breadthCm": 16,
+            "heightCm": 2
+          },
+          "isDefault": false
+        }
+      ],
+      "suggestedHeading": "You May Also Like",
+      "suggestedProductIds": [
+        "tearable-a5-calendar",
+        "card-calendar-small-size",
+        "weekly-calendar-2027",
+        "tc-greeting-set"
+      ],
+      "sku": "HT-MCC-BLUE",
+      "category": "calendars",
+      "badge": "Blue · 12 Months on 6 Cards",
+      "featured": true,
+      "shortDesc": "A set of six blue, matte-laminated mini cards covering all twelve months.",
+      "description": "Six colourful cards, printed front and back, with two months on each card, January to December in order. Multicolour printed and finished with matte lamination for a soft, premium feel. Small enough to keep anywhere.",
+      "specs": [
+        [
+          "Size",
+          "4 x 3 inches"
+        ],
+        [
+          "Set",
+          "6 cards, printed front and back (2 months per card)"
+        ],
+        [
+          "Printing",
+          "Multicolour printing"
+        ],
+        [
+          "Paper & finish",
+          "300 GSM with matte lamination"
+        ],
+        [
+          "Base",
+          "No base"
+        ]
+      ],
+      "images": [
+        {
+          "id": "/uploads/mxtbhelv-72274c86180a561f.png",
+          "alt": "Side view 01",
+          "caption": "Front view"
+        },
+        {
+          "id": "/uploads/mxtbhk6b-33778d5713892ac6.png",
+          "alt": "Side view 02",
+          "caption": "Angle view"
+        },
+        {
+          "id": "/uploads/mxtby2qf-765381eb57770bc8.png",
+          "alt": "Professional Screen-Printed Calendar",
+          "caption": "View"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "shipping": {
+        "weightKg": 0.25,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": [
+        {
+          "author": "Senthil Nathan",
+          "location": "Adyar, Chennai",
+          "rating": 5,
+          "date": "09 Dec 2026",
           "variant": "",
-          "featuredOnHome": false,
-          "text": "A5 sits flat right under my monitor without crowding my writing space. Looking forward to batch pricing release."
+          "featuredOnHome": true,
+          "text": "The Black and Post Office Red ink sits slightly raised on the 300 GSM Natural Evolution paper — zero imagery, just crisp screen-printed boxes and the 6-inch wooden easel."
+        },
+        {
+          "author": "Meenakshi Venkataraman",
+          "location": "Thanjavur",
+          "rating": 4,
+          "date": "03 Dec 2026",
+          "variant": "",
+          "featuredOnHome": true,
+          "text": "Compact 3 × 4 inch card that stays calm beside my monitor. Ticking off each box by hand feels much steadier than checking another phone widget."
         }
       ]
     },
     {
       "id": "stickers-size-a",
-      "name": "Stickers – Size A",
+      "name": "Photo Stickers",
       "mode": "hand-crafted",
       "productType": "variants",
-      "price": 10000,
+      "price": 249,
       "compareAtPrice": 0,
       "showCompareAtPrice": false,
       "offerTag": "Journal Fit",
@@ -1077,49 +1470,66 @@
         "label": ""
       },
       "costPrice": 0,
-      "variantLabel": "Edge Finish",
+      "variantLabel": "Finish",
       "variants": [
         {
-          "label": "Stamp Finish (Criss-Cross Ridges)",
-          "name": "Stickers – Size A (Stamp Finish)",
-          "price": 10000,
-          "compareAtPrice": 0,
-          "showCompareAtPrice": false,
-          "offerTag": "Journal Fit",
+          "label": "Stamp Finish",
+          "name": "",
+          "price": 249,
+          "compareAtPrice": 449,
+          "showCompareAtPrice": true,
+          "offerTag": "Made From Your Photos",
           "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Stickers – Size A (Stamp Finish)"
+          },
           "costPrice": 0,
-          "sku": "HT-ST-AS",
-          "badge": "Size A · Stamp Ridges",
-          "shortDesc": "Perforation-inspired criss-cross ridged Size A photo stickers built to frame daily snapshots like vintage postage stamps.",
-          "description": "A little detail makes a memory. Crafted in Size A with serrated criss-cross stamp ridges around the border so every printed photograph pops neatly off your Daily Journal grid like an archival postage stamp.\n\nSized specifically for Size A daily grids; exact sheet counts and batch release pricing can be confirmed on WhatsApp.",
+          "sku": "HT-PS-STAMP",
+          "badge": "35 Mirror Stickers · Your Photos",
+          "shortDesc": "Custom mirror stickers made from your own photos, 35 stickers in a pack, with a slight shine.",
+          "description": "Turn your favourite pictures into stickers. Send us your photos through the chat and we will make them into a pack of 35 custom stickers. Printed on mirror sticker stock, so each one has a slight shine.",
           "specs": [
             [
-              "Size family",
-              "Size A (Sized for Daily Journal grids)"
+              "Type",
+              "Customizable, made from your own photos"
             ],
             [
-              "Edge cut",
-              "Vintage Stamp Finish · Perforated criss-cross border ridges"
+              "Pack size",
+              "35 stickers per pack"
             ],
             [
-              "Adhesive finish",
-              "Matte peel-and-stick backing"
+              "Finish",
+              "Mirror stickers with a slight shine"
             ],
             [
-              "Best paired with",
-              "Daily Journal / Memory Journal & Trip-Based Calendar"
+              "How to order",
+              "Send your pictures to us via the chat"
             ]
           ],
           "image": {
-            "id": "photo-1577201872570-cf905a1a318e",
+            "id": "/uploads/mxtbygck-4c56973a1826a7d1.png",
             "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
-            "caption": "Stamp Finish"
+            "caption": "Size A · Stamp Finish Ridges"
           },
           "images": [
             {
-              "id": "photo-1577201872570-cf905a1a318e",
+              "id": "/uploads/mxtbygck-4c56973a1826a7d1.png",
               "alt": "Stamp-edged custom photo stickers with criss-cross ridges",
               "caption": "Size A · Stamp Finish Ridges"
+            },
+            {
+              "id": "/uploads/mxtbylbv-3bf1acd5dc389c4e.png",
+              "alt": "Stickers – Size A (Stamp Finish)",
+              "caption": "View"
+            },
+            {
+              "id": "/uploads/mxtbytiw-582871250e956e09.png",
+              "alt": "Stickers – Size A (Stamp Finish)",
+              "caption": "View"
             }
           ],
           "colors": [],
@@ -1139,34 +1549,41 @@
           "isDefault": true
         },
         {
-          "label": "Plain Finish (Straight Edge)",
-          "name": "Stickers – Size A (Plain Clean Edge)",
-          "price": 50000,
-          "compareAtPrice": 0,
-          "showCompareAtPrice": false,
-          "offerTag": "Clean Trim",
-          "showOfferTag": false,
+          "label": "Plain Finish",
+          "name": "",
+          "price": 149,
+          "compareAtPrice": 349,
+          "showCompareAtPrice": true,
+          "offerTag": "Your Photos, Simply Cut",
+          "showOfferTag": true,
+          "soldOut": false,
+          "launchingSoon": false,
+          "useCustomThumbnail": false,
+          "thumbnailImage": {
+            "id": "",
+            "alt": "Stickers – Size A (Plain Clean Edge)"
+          },
           "costPrice": 0,
-          "sku": "HT-ST-AP",
-          "badge": "Size A · Plain Straight Edge",
-          "shortDesc": "Minimal razor-clean straight-edged Size A photo stickers for seamless geometric grids without ridges.",
-          "description": "Crisp architectural framing without border ridges. Cut with flush straight edges in Size A so your photos sit edge-to-edge alongside hand sketches, ink notes, and clean Swiss layouts in the Daily Journal.",
+          "sku": "HT-PS-PLAIN",
+          "badge": "35 Mirror Stickers · Clean Edge",
+          "shortDesc": "Custom mirror stickers made from your own photos, 35 stickers in a pack, with a slight shine.",
+          "description": "Turn your favourite pictures into stickers. Send us your photos through the chat and we will make them into a pack of 35 custom stickers. Printed on mirror sticker stock, so each one has a slight shine.",
           "specs": [
             [
-              "Size family",
-              "Size A (Flush architectural trim)"
+              "Type",
+              "Customizable, made from your own photos"
             ],
             [
-              "Edge cut",
-              "Plain Finish · Clean 90-degree straight edge"
+              "Pack size",
+              "35 stickers per pack"
             ],
             [
-              "Adhesive finish",
-              "Matte peel-and-stick backing"
+              "Finish",
+              "Mirror stickers with a slight shine"
             ],
             [
-              "Best paired with",
-              "Minimalist journal spreads & clean photo collages"
+              "How to order",
+              "Send your pictures to us via the chat"
             ]
           ],
           "image": {
@@ -1200,7 +1617,6 @@
       ],
       "suggestedHeading": "You May Also Like",
       "suggestedProductIds": [
-        "stickers-size-b",
         "tc-greeting-set",
         "trip-based-calendar",
         "card-calendar-small-size"
@@ -1248,12 +1664,7 @@
           "variant": "Stamp Finish (Criss-Cross Ridges)",
           "featuredOnHome": true,
           "text": "Those perforated criss-cross ridges around the Size A frame turn everyday phone pictures into vintage postage stamps inside my Daily Journal.",
-          "images": [
-            {
-              "id": "photo-1577201872570-cf905a1a318e",
-              "alt": "Customer photo showing stamp-edged Size A stickers"
-            }
-          ]
+          "images": []
         },
         {
           "author": "Harishankar Natarajan",
@@ -1263,28 +1674,17 @@
           "variant": "Stamp Finish (Criss-Cross Ridges)",
           "featuredOnHome": false,
           "text": "Small edge detail, big difference to how a memory page feels. Pairs cleanly with the numbered monthly grids."
-        },
-        {
-          "author": "Anitha Krishnan",
-          "location": "Palayamkottai, Tirunelveli",
-          "rating": 5,
-          "date": "04 Dec 2026",
-          "variant": "Plain Finish (Straight Edge)",
-          "featuredOnHome": false,
-          "text": "Prefer straight borderless edges when lining up sketches beside photos on the same grid. The clean cut keeps everything neat."
         }
       ]
     },
     {
-      "id": "stickers-size-b",
-      "name": "Stickers – Size B",
+      "id": "trip-based-calendar",
+      "name": "Monthly Task Calendar",
       "mode": "hand-crafted",
-      "productType": "variants",
+      "productType": "standalone",
       "price": 0,
-      "compareAtPrice": 0,
-      "showCompareAtPrice": false,
-      "offerTag": "",
-      "showOfferTag": false,
+      "offerTag": "A New Challenge Monthly",
+      "showOfferTag": true,
       "soldOut": false,
       "launchingSoon": true,
       "bulkDiscount": {
@@ -1294,194 +1694,58 @@
         "label": ""
       },
       "costPrice": 0,
-      "variantLabel": "Edge Finish",
-      "variants": [
-        {
-          "label": "Stamp Finish (Criss-Cross Ridges)",
-          "name": "Stickers – Size B (Stamp Finish)",
-          "price": 0,
-          "compareAtPrice": 0,
-          "showCompareAtPrice": false,
-          "offerTag": "Stamp Cut",
-          "showOfferTag": false,
-          "soldOut": false,
-          "launchingSoon": false,
-          "useCustomThumbnail": false,
-          "thumbnailImage": {
-            "id": "",
-            "alt": "Stickers – Size B (Stamp Finish)"
-          },
-          "costPrice": 0,
-          "sku": "HT-ST-BS",
-          "badge": "Size B · Stamp Ridges",
-          "shortDesc": "Size B archival photo stickers finished with nostalgic criss-cross stamp perforations.",
-          "description": "Turn everyday snaps into collectible studio stamps in Size B. Precision criss-cross edge serrations add tactile texture across Weekly Calendars, envelopes, and Trip Journals.",
-          "specs": [
-            [
-              "Size family",
-              "Size B (Expanded alternate sticker format)"
-            ],
-            [
-              "Edge cut",
-              "Vintage Stamp Finish · Perforated criss-cross border ridges"
-            ],
-            [
-              "Adhesive finish",
-              "Archival matte sticker stock"
-            ]
-          ],
-          "image": {
-            "id": "photo-1577201872570-cf905a1a318e",
-            "alt": "Size B archival stickers in stamp finish",
-            "caption": "Stamp Finish"
-          },
-          "images": [
-            {
-              "id": "photo-1577201872570-cf905a1a318e",
-              "alt": "Size B archival stickers in stamp finish",
-              "caption": "Size B · Stamp Finish"
-            }
-          ],
-          "colors": [],
-          "textures": [],
-          "bulkDiscount": {
-            "enabled": true,
-            "minQty": 10,
-            "discountPercent": 50,
-            "label": ""
-          },
-          "shipping": {
-            "weightKg": 0.09,
-            "lengthCm": 18,
-            "breadthCm": 13,
-            "heightCm": 1
-          },
-          "isDefault": true
-        },
-        {
-          "label": "Plain Finish (Straight Edge)",
-          "name": "Stickers – Size B (Plain Clean Edge)",
-          "price": 0,
-          "compareAtPrice": 0,
-          "showCompareAtPrice": false,
-          "offerTag": "",
-          "showOfferTag": false,
-          "costPrice": 0,
-          "sku": "HT-ST-BP",
-          "badge": "Size B · Plain Straight Edge",
-          "shortDesc": "Clean straight-edged Size B archival stickers trimmed flat for clean modular layouts.",
-          "description": "Plain straight-cut borders in Size B for clean gallery walls inside notebooks, travel logs, and gift packaging — zero ridge overhang.",
-          "specs": [
-            [
-              "Size family",
-              "Size B (Flush alternate format)"
-            ],
-            [
-              "Edge cut",
-              "Plain Finish · Clean 90-degree straight edge"
-            ],
-            [
-              "Adhesive finish",
-              "Archival matte sticker stock"
-            ]
-          ],
-          "image": {
-            "id": "photo-1526614180703-827d23e7c8f2",
-            "alt": "Size B archival stickers with clean plain straight edge",
-            "caption": "Plain Finish"
-          },
-          "images": [
-            {
-              "id": "photo-1526614180703-827d23e7c8f2",
-              "alt": "Size B archival stickers with clean plain straight edge",
-              "caption": "Size B · Plain Finish"
-            }
-          ],
-          "colors": [],
-          "textures": [],
-          "bulkDiscount": {
-            "enabled": true,
-            "minQty": 10,
-            "discountPercent": 50,
-            "label": ""
-          },
-          "shipping": {
-            "weightKg": 0.09,
-            "lengthCm": 18,
-            "breadthCm": 13,
-            "heightCm": 1
-          },
-          "isDefault": false
-        }
-      ],
       "suggestedHeading": "You May Also Like",
       "suggestedProductIds": [
-        "stickers-size-a",
         "tc-greeting-set",
-        "trip-based-calendar",
-        "tearable-a5-calendar"
+        "stickers-size-a",
+        "weekly-calendar-2027"
       ],
-      "sku": "HT-ST-B",
-      "category": "stickers",
-      "badge": "Size B · Stamp / Plain",
-      "featured": false,
-      "shortDesc": "Size B journal photo stickers in two edge styles: nostalgic stamp criss-cross ridges or clean plain edges.",
-      "description": "Pair alternate Size B framing across your Daily Journal or Trip-Based Calendar memory spreads.\n\nChoose between Stamp Finish (with criss-cross ridges) or Plain Finish (borderless straight edge). Exact Size B dimensions and pack quantities are being confirmed ahead of studio release.",
+      "sku": "HT-MTC-01",
+      "category": "calendars",
+      "badge": "12 Months · New Tasks Every Month",
+      "featured": true,
+      "shortDesc": "A calendar that gives you a set of tasks to do each month.",
+      "description": "Every month comes with its own set of tasks to do. Tick them off as you go and make each month count.",
       "specs": [
         [
-          "Size family",
-          "Size B (Exact dimensions: To be confirmed)"
+          "Format",
+          "12 cards, one set of monthly tasks per card"
         ],
         [
-          "Edge finishes",
-          "Stamp-style criss-cross ridges OR Plain straight edge"
+          "Stand included",
+          "6-inch wooden easel"
         ],
         [
-          "Designed for",
-          "Daily Journal & memory keeping layouts"
+          "Printing",
+          "Multicolour digital printing"
+        ],
+        [
+          "Card stock",
+          "300 GSM Natural Evolution card"
+        ],
+        [
+          "Corner finish",
+          "Rounded corners / radius cutting"
         ]
       ],
       "images": [
         {
-          "id": "photo-1577201872570-cf905a1a318e",
-          "alt": "Size B stamp-ridged sticker collection",
-          "caption": "Size B · Stamp Finish"
-        },
-        {
-          "id": "photo-1526614180703-827d23e7c8f2",
-          "alt": "Minimalist plain-edge Size B photo sticker",
-          "caption": "Size B · Plain Finish"
+          "id": "/uploads/mxtbf7he-f4e01ec954a23132.png",
+          "alt": "Holding a memory travel print card",
+          "caption": "Go There. Bring a Memory Back."
         }
       ],
       "colors": [],
       "textures": [],
       "reviews": [
         {
-          "author": "Ramya Raghuraman",
-          "location": "T. Nagar, Chennai",
+          "author": "Janani Narayanan",
+          "location": "White Town, Puducherry",
           "rating": 5,
-          "date": "05 Dec 2026",
-          "variant": "Stamp Finish (Criss-Cross Ridges)",
+          "date": "02 Dec 2026",
+          "variant": "",
           "featuredOnHome": false,
-          "text": "Mixing Size B stamp-ridged prints with handwritten trip notes gives each memory spread real depth."
-        },
-        {
-          "author": "Balamurugan Perumal",
-          "location": "Hosur",
-          "rating": 4,
-          "date": "30 Nov 2026",
-          "variant": "Stamp Finish (Criss-Cross Ridges)",
-          "featuredOnHome": false,
-          "text": "Crisp zig-zag edges around every frame — adds nice nostalgia to our travel cards."
-        },
-        {
-          "author": "Pavithra Elangovan",
-          "location": "Srirangam, Trichy",
-          "rating": 5,
-          "date": "03 Dec 2026",
-          "variant": "Plain Finish (Straight Edge)",
-          "featuredOnHome": false,
-          "text": "Straight edges keep two-page spreads tidy when combining photos with ink drawings."
+          "text": "Stands cleanly on the 6-inch wooden easel. The 300 GSM Natural Evolution card feels matte and earthy, not overly glossy like ordinary photo calendars."
         }
       ]
     }
@@ -1500,32 +1764,18 @@
   ],
   "cartSuggestions": [
     {
-      "id": "sg-card-cal-500",
+      "id": "sg-rule-1",
       "active": true,
-      "productId": "card-calendar-small-size",
+      "productId": "tc-greeting-setw",
       "variant": "",
       "matchMode": "all",
       "triggerProductIds": [],
-      "minOrder": 500,
+      "minOrder": 300,
       "rewardType": "free",
-      "offerPrice": 0,
+      "offerPrice": 29,
       "headline": "Cart Offer · Orders {min}+",
       "upsellText": "Add {remaining} more to make {min} above and get {product} FREE!",
       "unlockedText": "Cart reached {min}+ — get {product} FREE!"
-    },
-    {
-      "id": "sg-rule-2",
-      "active": true,
-      "productId": "trip-based-calendar",
-      "variant": "",
-      "matchMode": "all",
-      "triggerProductIds": [],
-      "minOrder": 800,
-      "rewardType": "discounted",
-      "offerPrice": 200,
-      "headline": "Cart Offer · Orders {min}+",
-      "upsellText": "Add {remaining} more to make {min} above and get {product} at {offerPrice}!",
-      "unlockedText": "Cart reached {min}+ — get {product} for {offerPrice}!"
     }
   ],
   "freeGift": {},
@@ -1571,158 +1821,5 @@
       ]
     }
   },
-  "blogSettings": {
-    "showFooterCard": true,
-    "footerCardKicker": "Pressroom Blogs",
-    "footerCardTitle": "Stories on ink, paper & craft",
-    "footerCardDesc": "Field notes from our Chennai pressroom — screen printing, tactile paper GSMs, travel rituals, and daily memory keeping.",
-    "footerCardImage": {
-      "id": "photo-1456456496250-d5e7c0a9b44d",
-      "alt": "Half Tone pressroom blog journal and screen frame"
-    },
-    "footerCardCtaLabel": "Read Blogs →",
-    "footerCardOpenInNewTab": false,
-    "footerCardExternalLabel": "Instagram Pressroom ↗",
-    "footerCardExternalUrl": "",
-    "pageKicker": "Pressroom Journal · Notes & Craft",
-    "pageTitle": "Half Tone Blogs",
-    "pageDesc": "Essays, pressroom walkthroughs, and community discussions from Umamaheswari Prints, Chennai — built for Half-Toned People.",
-    "showTopDiscussion": true,
-    "topDiscussionKicker": "Top Discussion · Open Thread",
-    "topDiscussionTopic": "Memory Keeping",
-    "topDiscussionTitle": "Why writing one line a day on heavy paper beats 1,000 forgotten phone photos",
-    "topDiscussionSummary": "Camera rolls hold thousands of snapshots we rarely revisit. Pairing a numbered A4 Daily Memory Journal with tactile photo stickers turns ordinary routines into a physical archive you can flip through years later.",
-    "topDiscussionPoints": [
-      "Do you prefer undated weekly blocks (Sun–Sat) or numbered 365-day spreads?",
-      "Stamp-ridged sticker borders vs clean plain edges — which fits your journal layout?",
-      "How do you preserve concert tickets, boarding passes, and tiny desk keepsakes?"
-    ],
-    "topDiscussionAuthor": "Umamaheswari Pressroom",
-    "topDiscussionDate": "Dec 2026",
-    "topDiscussionPostId": "why-one-line-a-day-beats-camera-roll",
-    "topDiscussionCtaLabel": "Join Discussion on WhatsApp ↗",
-    "topDiscussionCtaHref": "",
-    "showOnAbout": true,
-    "aboutKicker": "From the Pressroom",
-    "aboutHeading": "Pressroom Blogs & Notes",
-    "aboutDesc": "Stories on hand screen printing, tactile paper weights, and keeping everyday memories alive."
-  },
-  "blogs": [
-    {
-      "id": "why-one-line-a-day-beats-camera-roll",
-      "title": "Why Writing One Line a Day on Heavy Paper Beats 1,000 Phone Photos",
-      "topic": "Memory Keeping",
-      "tags": [
-        "Daily Journal",
-        "Photo Stickers",
-        "365 Days"
-      ],
-      "excerpt": "Your phone holds thousands of unviewed pictures. Here is why a single printed thumbnail and two honest sentences on 600 GSM backed board stay with you for decades.",
-      "content": "Every evening we take dozens of photos and tell ourselves we will organize them someday. Most never leave the camera roll.\n\n## The tactile pause\nWhen you print one small square photo sticker and stick it inside a numbered day box, you make a tiny editorial choice: **this was the moment worth keeping today.**\n\n## Built to lie flat on a desk\nWe bind our A4 Landscape Daily Memory Journal with Wire-O loops and a **600 GSM Kraft backing board** so the spread stays steady whether you are sketching with ink, writing a quick note, or pasting travel receipts.\n\n> Paper does not ask for your attention with notifications — it waits quietly until you sit down with a pen.",
-      "coverImage": {
-        "id": "photo-1483546416237-76fd26bbcdd1",
-        "alt": "Open daily memory journal on a wooden desk",
-        "caption": "A4 Landscape Daily Memory Journal spread"
-      },
-      "author": "Halftoned Pressroom",
-      "authorRole": "Umamaheswari Prints, Chennai",
-      "publishedAt": "20 Dec 2026",
-      "readTime": "4 min read",
-      "featured": true,
-      "topDiscussion": true,
-      "published": true,
-      "externalUrl": "",
-      "relatedProductIds": [
-        "tc-greeting-set",
-        "stickers-size-a"
-      ]
-    },
-    {
-      "id": "two-colour-hand-screen-printing-post-office-red",
-      "title": "Black & Post Office Red: Inside Our Two-Colour Hand Screen-Printed Desk Easel",
-      "topic": "Screen Printing",
-      "tags": [
-        "Screen Print",
-        "300 GSM",
-        "Natural Evolution"
-      ],
-      "excerpt": "Why we print our 31-day desk easel calendar by pulling two spot inks by hand across 300 GSM Natural Evolution cotton-feel board.",
-      "content": "Digital printing excels at gradients and photographs, while hand screen printing rewards restraint. Every extra colour means a new screen, fresh registration marks, and another pass of the squeegee.\n\n## Why two inks are enough\nPairing deep carbon **Black** with **Post Office Red** keeps dates unmistakable from across a desk while leaving generous breathing room inside each of the 31 boxes.\n\n## Felt in the grain\nScreen ink sits slightly proud on **300 GSM Natural Evolution paper**, giving every card a crisp physical edge you can feel with your fingertips.",
-      "coverImage": {
-        "id": "photo-1456456496250-d5e7c0a9b44d",
-        "alt": "Checking silk screen mesh against daylight in the pressroom",
-        "caption": "Inspecting mesh registration before pulling Post Office Red"
-      },
-      "author": "Umamaheswari Prints",
-      "authorRole": "Est. 1995 · Choolaimedu",
-      "publishedAt": "16 Dec 2026",
-      "readTime": "5 min read",
-      "featured": true,
-      "topDiscussion": false,
-      "published": true,
-      "externalUrl": "",
-      "relatedProductIds": [
-        "tc-greeting-setw"
-      ]
-    },
-    {
-      "id": "choosing-paper-weights-130-to-600-gsm",
-      "title": "130 GSM to 600 GSM: How We Match Paper Thickness to Everyday Desk Habits",
-      "topic": "Paper & GSM",
-      "tags": [
-        "Paper Craft",
-        "Radius Corners",
-        "Tactile Stock"
-      ],
-      "excerpt": "Why tearable weekly sheets, pocket trip cards, and rigid desk backing boards each demand a completely different paper weight and corner finish.",
-      "content": "Paper weight changes how you behave around stationery. Too flimsy, and a calendar curls in monsoon humidity; too stiff, and sheets refuse to turn cleanly.\n\n- **130 GSM inner sheets** for crisp weekly flips without bulk.\n- **300–350 GSM boards** for pocketable Trip-Based cards and hand-pulled desk calendars.\n- **600 GSM Kraft backing** for rigid support with **radius-cut corners** that never dog-ear in a backpack.\n\nEvery sheet leaves Choolaimedu only after passing an in-house trim and corner inspection.",
-      "coverImage": {
-        "id": "photo-1581079289196-67865ea83118",
-        "alt": "Fan deck of paper swatches and heavy print stocks",
-        "caption": "Comparing board weights and surface textures"
-      },
-      "author": "Pressroom Team",
-      "authorRole": "Production & Binding",
-      "publishedAt": "11 Dec 2026",
-      "readTime": "3 min read",
-      "featured": true,
-      "topDiscussion": false,
-      "published": true,
-      "externalUrl": "",
-      "relatedProductIds": [
-        "weekly-calendar-2027",
-        "tearable-a5-calendar"
-      ]
-    },
-    {
-      "id": "go-there-bring-memory-back-trip-calendar",
-      "title": "Go There. Bring a Memory Back: Designing Our Reverse Trip-Based Calendar",
-      "topic": "Travel & Journals",
-      "tags": [
-        "Trip Calendar",
-        "Hidden Gems",
-        "Destinations"
-      ],
-      "excerpt": "Twelve curated Indian destinations on the front, a ruled memory log on the back — turning each month into a travel prompt you actually finish.",
-      "content": "Most travel calendars show pretty places you never visit. Our **Trip-Based Calendar** flips the idea into an active checklist for all 12 months.\n\n## Front for inspiration, reverse for your story\nThe front pairs a destination artwork with its ideal travel season; the back gives you space to jot who went with you, the route, a roadside chai stop, and a pasted sticker from the trip.",
-      "coverImage": {
-        "id": "photo-1526614180703-827d23e7c8f2",
-        "alt": "Printed travel card kept alongside desk notes",
-        "caption": "Twelve monthly travel prompts with reverse log sheets"
-      },
-      "author": "Halftoned Studio",
-      "authorRole": "Editorial & Travel",
-      "publishedAt": "05 Dec 2026",
-      "readTime": "4 min read",
-      "featured": false,
-      "topDiscussion": false,
-      "published": true,
-      "externalUrl": "",
-      "relatedProductIds": [
-        "trip-based-calendar",
-        "card-calendar-small-size"
-      ]
-    }
-  ],
-  "_savedAt": 1797528660353
+  "_savedAt": 1797830547567
 }

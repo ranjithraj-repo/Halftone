@@ -61,7 +61,8 @@ When DB env vars (`DATABASE_URL` or `DB_HOST` + `DB_USER` + `DB_NAME`) are set, 
 - **Staging -> Local `.local-data/`:** `npm run pull-staging`
 - **Live -> Local `.local-data/`:** `npm run pull-live`
   *(Both write only into gitignored `.local-data/` so local testing stays fresh without dirtying Git `data/`.)*
-- **Aligning Git seed once with Live before switching `SITE_ROLE=live`:** `node scripts/pull-live.mjs --seed` *(writes live `storeData` into `data/store-data.json` cleanly without orders/CRM).*
+- **Sync Staging into Git `data/store-data.json` manually (if needed):** `npm run seed:staging` *(or `node scripts/pull-live.mjs --seed` for Live; requires `ALLOW_DATA_COMMIT=1` to bypass `.githooks/pre-commit`).*
+- **Local Pre-Commit Guard (`.githooks/pre-commit`):** Run `npm run hooks:install` once per clone so local commits touching `data/store-data.json` or `data/uploads/` are automatically blocked unless `ALLOW_DATA_COMMIT=1` is set.
 
 ---
 
@@ -201,11 +202,12 @@ Server-provided environment variables (Hostinger -> **Node.js -> Environment var
 
 ## 7. Recommended Development & Release Workflow
 
-1. **Develop features locally (`stag`)**: Run `npm run dev` on `http://localhost:3000`. All local Storefront Editor changes (e.g. a test "Notebook" product), uploads, and QA orders write to `.local-data/` (**gitignored**), so `git status` only shows code changes.
-2. **Pull latest Staging data commit before pushing code**: Run `git pull --tags origin stag` (brings down any `data/store-data.json` edits committed from Staging with zero conflict since `.local-data/` is separate), run syntax checks (`node --check public/js/app.js`), and push code (`git push origin stag`).
-3. **Edit Live Catalog / Blogs ONLY on Staging (`https://staging.halftoned.in`)**:
+1. **One-time hook setup per clone**: Run `npm run hooks:install` (`git config core.hooksPath .githooks`) so `.githooks/pre-commit` blocks accidental commits to `data/store-data.json` or `data/uploads/` from local dev.
+2. **Develop features locally (`stag`)**: Run `npm run dev` on `http://localhost:3000`. All local Storefront Editor changes (e.g. a test "Notebook" product), uploads, and QA orders write to `.local-data/` (**gitignored**), so `git status` only shows code changes.
+3. **Pull latest Staging data commit before pushing code**: Run `git pull --tags origin stag` (brings down any `data/store-data.json` edits committed from Staging with zero conflict since `.local-data/` is separate), run syntax checks (`node --check public/js/app.js`), and push code (`git push origin stag`).
+4. **Edit Live Catalog / Blogs ONLY on Staging (`https://staging.halftoned.in`)**:
    - Hostinger Staging env vars: `NODE_ENV=production`, `SITE_ROLE=staging`, `ADMIN_PASSWORD=...`, `GITHUB_TOKEN=...` (`GITHUB_BRANCH=stag`).
    - Open `https://staging.halftoned.in/h-bb34a42b21d6abe0`, edit products/blogs/prices, preview safely, and click **Publish & Commit to stag**. Staging updates and commits `data/store-data.json` (+ new images in `data/uploads/`) to `stag` with full Git history.
-4. **Promote Staging -> Live (`stag` -> `master`)**:
+5. **Promote Staging -> Live (`stag` -> `master`)**:
    - Review the exact Git diff on GitHub (PR `stag` -> `master`) and click **Merge pull request**.
    - Hostinger Live (`NODE_ENV=production`, `SITE_ROLE=live`, MySQL `u799023156_halftoned` env vars) deploys `master`, detects the updated `data/store-data.json`, and updates Live catalog & uploads in MySQL automatically while keeping Orders, CRM, and pressroom staging intact. Live Editor stays read-only (`403` on catalog writes) so Staging stays your single source of truth.
