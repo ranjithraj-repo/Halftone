@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "pull-live": "node scripts/pull-live.mjs"
+    "pull-live": "node scripts/pull-live.mjs",
+    "pull-staging": "node scripts/pull-live.mjs --url=https://staging.halftoned.in"
   },
   "type": "module",
   "engines": {

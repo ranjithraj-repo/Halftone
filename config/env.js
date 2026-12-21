@@ -22,10 +22,6 @@ const num = (key, fallback) => {
 };
 const isPlaceholder = (val) => !val || val.includes('REPLACE_WITH') || val.startsWith('<');
 
-const dataDir = path.resolve(ROOT_DIR, str('DATA_DIR', 'data'));
-// Keep order records (including orders.csv) on a persistent host directory when configured.
-const ordersDir = path.resolve(dataDir, str('ORDERS_DIR', 'orders'));
-
 function parseDbConfig() {
   const rawUrl = str('DATABASE_URL');
   let host = str('DB_HOST');
@@ -66,16 +62,34 @@ function parseDbConfig() {
   };
 }
 
+const nodeEnv = str('NODE_ENV', 'development');
+const isProdEnv = nodeEnv === 'production';
+const dbConfig = parseDbConfig();
+const rawSiteRole = str('SITE_ROLE', '').toLowerCase();
+const siteRole = ['local', 'staging', 'live'].includes(rawSiteRole)
+  ? rawSiteRole
+  : (!isProdEnv && !dbConfig.configured ? 'local' : 'standalone');
+
+// Local development defaults to gitignored .local-data/ so local test data never enters Git or Staging.
+const defaultDataDir = siteRole === 'local' ? '.local-data' : 'data';
+const dataDir = path.resolve(ROOT_DIR, str('DATA_DIR', defaultDataDir));
+// Keep order records (including orders.csv) on a persistent host directory when configured.
+const ordersDir = path.resolve(dataDir, str('ORDERS_DIR', 'orders'));
+
 export const config = {
-  env: str('NODE_ENV', 'development'),
-  isProd: str('NODE_ENV', 'development') === 'production',
+  env: nodeEnv,
+  isProd: isProdEnv,
+  siteRole,
+  catalogReadOnly: bool('CATALOG_READONLY', siteRole === 'live'),
+  syncStoreFromGit: bool('SYNC_STORE_FROM_GIT', siteRole === 'live'),
   port: num('PORT', 3000),
   trustProxy: num('TRUST_PROXY', 1),
-  db: parseDbConfig(),
+  db: dbConfig,
 
   paths: {
     root: ROOT_DIR,
     seedStoreData: path.join(ROOT_DIR, 'data', 'store-data.json'),
+    seedUploadsDir: path.join(ROOT_DIR, 'data', 'uploads'),
     dataDir,
     storeData: path.join(dataDir, 'store-data.json'),
     ordersDir,
@@ -83,6 +97,30 @@ export const config = {
     publicDir: path.join(ROOT_DIR, 'public'),
     viewsDir: path.join(ROOT_DIR, 'views'),
   },
+
+  github: (() => {
+    const token = str('GITHUB_TOKEN');
+    const repo = str('GITHUB_REPO', 'ranjithraj-repo/Halftone');
+    const branch = str('GITHUB_BRANCH', 'stag');
+    const commitName = str('GITHUB_COMMIT_NAME', 'Halftoned Staging Editor');
+    const commitEmail = str('GITHUB_COMMIT_EMAIL', 'hello@halftoned.in');
+    return {
+      token,
+      repo,
+      branch,
+      commitName,
+      commitEmail,
+      get enabled() {
+        return Boolean(
+          !isPlaceholder(this.token)
+          && this.repo.includes('/')
+          && this.branch
+          && siteRole !== 'local'
+          && siteRole !== 'live',
+        );
+      },
+    };
+  })(),
 
   admin: (() => {
     const normalizePath = (raw, fallback) => {

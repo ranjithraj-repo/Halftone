@@ -3,6 +3,7 @@ import path from 'node:path';
 import { config } from '../config/env.js';
 
 const argUrl = process.argv.find((a) => a.startsWith('--url='))?.slice(6);
+const writeSeed = process.argv.includes('--seed');
 const baseUrl = String(argUrl || process.env.LIVE_SITE_URL || 'https://halftoned.in').replace(/\/+$/, '');
 
 if (!config.admin.enabled) {
@@ -21,13 +22,25 @@ if (!res.ok || !out?.ok) {
   process.exit(1);
 }
 
+if (writeSeed) {
+  if (!out.storeData || typeof out.storeData !== 'object') {
+    console.error('[pull-live] Remote snapshot contained no storeData to write into seed data/store-data.json.');
+    process.exit(1);
+  }
+  await fs.mkdir(path.dirname(config.paths.seedStoreData), { recursive: true });
+  await fs.writeFile(config.paths.seedStoreData, `${JSON.stringify(out.storeData, null, 2)}\n`, 'utf8');
+  console.log(`[pull-live] Seeded ${config.paths.seedStoreData} (${(out.storeData.products || []).length} products, ${(out.storeData.blogs || []).length} blogs, _savedAt=${out.storeData._savedAt || 0})`);
+  console.log(`[pull-live] Done (--seed updated Git seed file only; remote storageMode=${out.storageMode || 'unknown'}).`);
+  process.exit(0);
+}
+
 const dataDir = config.paths.dataDir;
 const ordersDir = config.paths.ordersDir;
 await fs.mkdir(ordersDir, { recursive: true });
 
 if (out.storeData && typeof out.storeData === 'object') {
   await fs.writeFile(config.paths.storeData, `${JSON.stringify(out.storeData, null, 2)}\n`, 'utf8');
-  console.log(`[pull-live] Saved store-data.json (${(out.storeData.products || []).length} products, _savedAt=${out.storeData._savedAt || 0})`);
+  console.log(`[pull-live] Saved ${config.paths.storeData} (${(out.storeData.products || []).length} products, _savedAt=${out.storeData._savedAt || 0})`);
 }
 
 if (out.crm && typeof out.crm === 'object') {

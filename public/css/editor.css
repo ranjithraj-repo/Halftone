@@ -21,6 +21,43 @@
   --topbar-h: 62px;
 }
 
+.ed-env-banner {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  background: var(--paper-card);
+  color: var(--ink);
+}
+
+.ed-env-banner[hidden] {
+  display: none;
+}
+
+.ed-env-banner.is-local {
+  background: #EEF6F1;
+  border-bottom-color: rgba(29, 107, 67, 0.35);
+  color: #134A2E;
+}
+
+.ed-env-banner.is-staging {
+  background: #EFF4FA;
+  border-bottom-color: rgba(24, 72, 130, 0.3);
+  color: #143A66;
+}
+
+.ed-env-banner.is-live {
+  background: #FFF3E0;
+  border-bottom-color: rgba(168, 93, 0, 0.45);
+  color: #6B3A00;
+}
+
+.ed-env-banner code {
+  padding: 1px 5px;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 0.78rem;
+}
+
 *,
 *::before,
 *::after {

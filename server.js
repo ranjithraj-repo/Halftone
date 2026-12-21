@@ -58,6 +58,9 @@ app.use(
   }),
 );
 app.use('/uploads', express.static(config.paths.uploadsDir, { index: false, maxAge: '30d', immutable: true }));
+if (config.paths.seedUploadsDir && config.paths.seedUploadsDir !== config.paths.uploadsDir) {
+  app.use('/uploads', express.static(config.paths.seedUploadsDir, { index: false, maxAge: '30d', immutable: true }));
+}
 app.get('/uploads/:filename', async (req, res, next) => {
   const filename = String(req.params.filename || '').trim();
   if (!isDbConfigured() || !/^[A-Za-z0-9._-]+$/.test(filename)) return next();
@@ -89,9 +92,15 @@ async function startServer() {
   ]);
   if (isDbConfigured()) {
     await ensureDbReady();
-    console.log(`[storage] MySQL connected (${config.db.host}:${config.db.port}/${config.db.database}) — live editor, OMS & CRM persist across deploys.`);
+    console.log(
+      `[storage] Role=${config.siteRole} | MySQL connected (${config.db.host}:${config.db.port}/${config.db.database})`
+      + `${config.syncStoreFromGit ? ' | Git catalog sync ON' : ''}`
+      + `${config.catalogReadOnly ? ' | Catalog read-only ON' : ''}`,
+    );
   } else {
-    console.log(`[storage] Using local JSON/file storage under ${config.paths.dataDir}`);
+    const localNote = config.siteRole === 'local' ? ' (local-only, gitignored)' : '';
+    const gitNote = config.github.enabled ? ` | Git auto-commit -> ${config.github.repo}@${config.github.branch}` : '';
+    console.log(`[storage] Role=${config.siteRole} | Using JSON/file storage under ${config.paths.dataDir}${localNote}${gitNote}`);
   }
   await getStoreData();
 

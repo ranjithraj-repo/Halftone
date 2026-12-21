@@ -7,25 +7,56 @@ import { listOrders, saveOrder, sanitizeReceipt } from '../services/orderStore.j
 import { getCrmData, replaceCrmData } from '../services/crmStore.js';
 import { getStagingData, replaceStagingData } from '../services/stagingStore.js';
 import { isDbConfigured, dbSaveUpload } from '../services/db.js';
+import { syncStoreToGitBranch } from '../services/gitDataSync.js';
 import { storeDataSchema } from '../schemas/storeData.js';
 import { detectImageSignature } from '../services/imageSignatures.js';
 import { httpError } from '../services/fsUtil.js';
+
+function getEnvironmentInfo() {
+  return {
+    siteRole: config.siteRole,
+    catalogReadOnly: config.catalogReadOnly,
+    syncStoreFromGit: config.syncStoreFromGit,
+    storageMode: isDbConfigured() ? 'mysql' : 'file',
+    dataDirName: path.basename(config.paths.dataDir),
+    gitSync: {
+      enabled: config.github.enabled,
+      repo: config.github.repo,
+      branch: config.github.branch,
+    },
+  };
+}
 
 export async function getPublishedData(_req, res) {
   res.json({
     ok: true,
     storageMode: isDbConfigured() ? 'mysql' : 'file',
+    environment: getEnvironmentInfo(),
     data: await getStoreData(),
   });
 }
 
-/** PUT /api/admin/store-data — publishes the editor's data to the live site. */
+/** PUT /api/admin/store-data — publishes the editor's data (locked on live when CATALOG_READONLY/SITE_ROLE=live). */
 export async function publishStoreData(req, res) {
+  if (config.catalogReadOnly) {
+    throw httpError(
+      403,
+      'Live storefront catalog is read-only. Edit products & blogs on Staging (staging.halftoned.in) and merge stag → master in Git to update Live.',
+    );
+  }
   const saved = await saveStoreData(req.body);
+  const productCount = Array.isArray(saved.products) ? saved.products.length : 0;
+  const blogCount = Array.isArray(saved.blogs) ? saved.blogs.length : 0;
+  const gitSync = await syncStoreToGitBranch(saved, {
+    commitMessage: `chore(staging): update storefront data (${productCount} products, ${blogCount} blogs)`,
+  });
+
   res.json({
     ok: true,
     storageMode: isDbConfigured() ? 'mysql' : 'file',
+    environment: getEnvironmentInfo(),
     savedAt: saved._savedAt,
+    gitSync,
     data: saved,
   });
 }
@@ -55,6 +86,12 @@ export async function importLiveSnapshot(req, res) {
   let importedOrders = 0;
 
   if (body.storeData && typeof body.storeData === 'object') {
+    if (config.catalogReadOnly) {
+      throw httpError(
+        403,
+        'Live storefront catalog is read-only. Edit catalog on Staging and merge stag → master in Git (remove storeData to restore OMS/CRM only).',
+      );
+    }
     const parsed = storeDataSchema.safeParse(body.storeData);
     if (!parsed.success) {
       return res.status(400).json({
@@ -82,16 +119,31 @@ export async function importLiveSnapshot(req, res) {
     await replaceStagingData(body.staging);
   }
 
+  const latestStore = await getStoreData();
+  const gitSync = body.storeData && typeof body.storeData === 'object'
+    ? await syncStoreToGitBranch(latestStore, {
+        commitMessage: 'chore(staging): import storefront snapshot data',
+      })
+    : { enabled: config.github.enabled, synced: false, skipped: true };
+
   return res.json({
     ok: true,
     storageMode: isDbConfigured() ? 'mysql' : 'file',
+    environment: getEnvironmentInfo(),
+    gitSync,
     importedOrders,
-    storeData: await getStoreData(),
+    storeData: latestStore,
   });
 }
 
 /** POST /api/admin/uploads — multipart field "image"; returns a public /uploads/... URL. */
 export async function uploadImage(req, res) {
+  if (config.catalogReadOnly) {
+    throw httpError(
+      403,
+      'Live storefront image uploads are disabled. Upload images on Staging and merge stag → master in Git.',
+    );
+  }
   const file = req.file;
   if (!file) throw httpError(400, 'No image received.');
   const match = detectImageSignature(file.buffer);

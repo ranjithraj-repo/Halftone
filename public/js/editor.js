@@ -173,8 +173,14 @@
   }
 
   let publishing = false;
+  let currentEnvInfo = null;
+
   async function publishToServer() {
     if (publishing) return;
+    if (currentEnvInfo && currentEnvInfo.catalogReadOnly) {
+      showToast('Live catalog is read-only. Edit on Staging and merge stag → master in Git.');
+      return;
+    }
     publishing = true;
     const btn = $('btn-publish');
     const label = btn ? btn.textContent : '';
@@ -200,16 +206,27 @@
         /* ignore */
       }
       dirty = false;
-      updateStorageBadge(out.storageMode);
+      updateStorageBadge(out.storageMode, out.environment);
       updateStatusUI();
       postPreviewData();
-      showToast('Published! Your changes are now live on the website.');
+      const gs = out.gitSync;
+      if (gs && gs.enabled && gs.synced && !gs.skipped) {
+        showToast(`Published to Staging & committed to Git ${gs.branch} (${gs.shortSha})!`);
+      } else if (gs && gs.enabled && gs.synced && gs.skipped) {
+        showToast(`Published to Staging (Git ${gs.branch} already up to date).`);
+      } else if (gs && gs.enabled && gs.error) {
+        showToast(`Saved on Staging, but Git commit failed: ${gs.error}`);
+      } else if (out.environment && out.environment.siteRole === 'local') {
+        showToast('Published to local sandbox (.local-data/). Local data will NOT be pushed to Git/Staging.');
+      } else {
+        showToast('Published! Your changes are now live on the website.');
+      }
     } catch (err) {
       showToast(`Not published: ${err.message || 'unknown error'}`);
     } finally {
       publishing = false;
       if (btn) {
-        btn.disabled = false;
+        btn.disabled = Boolean(currentEnvInfo && currentEnvInfo.catalogReadOnly);
         btn.textContent = label;
       }
     }
@@ -4904,13 +4921,59 @@
     }
   });
 
-  function updateStorageBadge(mode) {
+  function updateStorageBadge(mode, env = currentEnvInfo) {
+    if (env && typeof env === 'object') currentEnvInfo = env;
+    const info = currentEnvInfo || {};
     const noteEl = $('ed-storage-note-text');
+    const bannerEl = $('ed-env-banner');
+    const publishBtn = $('btn-publish');
+
+    if (publishBtn) {
+      if (info.catalogReadOnly) {
+        publishBtn.disabled = true;
+        publishBtn.title = 'Live storefront catalog is read-only — edit on Staging and merge stag → master in Git.';
+        publishBtn.textContent = 'Live Read-Only';
+      } else {
+        publishBtn.disabled = false;
+        publishBtn.textContent = info.siteRole === 'local'
+          ? 'Save Locally'
+          : (info.gitSync && info.gitSync.enabled ? 'Publish & Commit to stag' : 'Publish to Website');
+      }
+    }
+
+    if (bannerEl) {
+      if (info.siteRole === 'local') {
+        bannerEl.hidden = false;
+        bannerEl.className = 'ed-env-banner is-local';
+        bannerEl.innerHTML = '<strong>LOCAL SANDBOX (<code>' + esc(info.dataDirName || '.local-data') + '/</code>):</strong> Any products, blogs, or images edited here stay <strong>on your computer only</strong> and will NOT be committed or pushed to Staging/Live.';
+      } else if (info.catalogReadOnly) {
+        bannerEl.hidden = false;
+        bannerEl.className = 'ed-env-banner is-live';
+        bannerEl.innerHTML = '<strong>LIVE ENVIRONMENT (Read-Only Catalog):</strong> Live storefront data can only be changed on <strong>Staging</strong> and deployed by merging <code>stag → master</code> in Git. Orders (OMS) &amp; Customers (CRM) remain active on Live.';
+      } else if (info.siteRole === 'staging') {
+        bannerEl.hidden = false;
+        bannerEl.className = 'ed-env-banner is-staging';
+        if (info.gitSync && info.gitSync.enabled) {
+          bannerEl.innerHTML = '<strong>STAGING (Single Source of Truth):</strong> Clicking <em>Publish &amp; Commit to stag</em> updates Staging and commits <code>data/store-data.json</code> to Git branch <code>' + esc(info.gitSync.branch || 'stag') + '</code>. Merge <code>stag → master</code> on GitHub to deploy to Live.';
+        } else {
+          bannerEl.innerHTML = '<strong>STAGING:</strong> Saved to Staging server storage. Add <code>GITHUB_TOKEN</code> in Hostinger Staging env vars to auto-commit <code>data/store-data.json</code> to branch <code>stag</code>, or use <em>Export Seed data/store-data.json</em>.';
+        }
+      } else {
+        bannerEl.hidden = true;
+      }
+    }
+
     if (!noteEl) return;
-    if (mode === 'mysql') {
-      noteEl.innerHTML = '<strong>Storage: Live MySQL</strong> — Published edits, OMS orders, CRM &amp; uploads stay saved across every code deploy. <br/>Run <code>npm run pull-live</code> locally whenever you want to copy live data down to your computer.';
+    if (info.siteRole === 'local') {
+      noteEl.innerHTML = '<strong>Storage: Local Sandbox (<code>' + esc(info.dataDirName || '.local-data') + '/</code>)</strong> — Isolated &amp; gitignored so feature commits never overwrite Staging. Run <code>npm run pull-staging</code> to refresh local sandbox from Staging.';
+    } else if (info.catalogReadOnly) {
+      noteEl.innerHTML = '<strong>Storage: Live MySQL (Read-Only Catalog)</strong> — Catalog syncs from deployed Git <code>data/store-data.json</code> on merge to <code>master</code> while OMS &amp; CRM stay safe in MySQL.';
+    } else if (mode === 'mysql') {
+      noteEl.innerHTML = '<strong>Storage: Live MySQL</strong> — Published edits, OMS orders, CRM &amp; uploads stay saved across deploys.';
+    } else if (info.gitSync && info.gitSync.enabled) {
+      noteEl.innerHTML = '<strong>Storage: Staging -> Git (<code>' + esc(info.gitSync.branch || 'stag') + '</code>)</strong> — Every publish commits <code>data/store-data.json</code> + uploads cleanly for PR review into <code>master</code>.';
     } else {
-      noteEl.innerHTML = '<strong>Storage: Local JSON</strong> — Data is stored under <code>data/</code> locally. Use <em>Publish to Website</em> on live (MySQL) to persist across deploys.';
+      noteEl.innerHTML = '<strong>Storage: JSON (<code>' + esc(info.dataDirName || 'data') + '/</code>)</strong> — Configure <code>GITHUB_TOKEN</code> on Staging to auto-commit published changes to <code>stag</code>.';
     }
   }
 
@@ -4919,7 +4982,7 @@
       const res = await fetch('/api/admin/store-data', { credentials: 'same-origin' });
       const out = await res.json().catch(() => null);
       if (res.ok && out?.storageMode) {
-        updateStorageBadge(out.storageMode);
+        updateStorageBadge(out.storageMode, out.environment);
       }
     } catch {
       /* ignore */
@@ -4930,6 +4993,14 @@
     downloadFile('halftoned-backup.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
     showToast('Exported storefront JSON backup.');
   });
+
+  if ($('btn-export-seed-json')) {
+    $('btn-export-seed-json').addEventListener('click', () => {
+      const normalized = store.normalizeData(data);
+      downloadFile('store-data.json', `${JSON.stringify(normalized, null, 2)}\n`, 'application/json;charset=utf-8');
+      showToast('Exported store-data.json ready for data/store-data.json.');
+    });
+  }
 
   if ($('btn-export-full-snapshot')) {
     $('btn-export-full-snapshot').addEventListener('click', async () => {
@@ -4972,10 +5043,15 @@
           data = store.normalizeData(out.storeData);
           selectedProductId = data.products[0] ? data.products[0].id : null;
           dirty = false;
-          updateStorageBadge(out.storageMode);
+          updateStorageBadge(out.storageMode, out.environment);
           updateStatusUI();
           renderActiveTab();
-          showToast(`Snapshot restored (${out.importedOrders || 0} orders imported)!`);
+          const gs = out.gitSync;
+          if (gs && gs.enabled && gs.synced && !gs.skipped) {
+            showToast(`Snapshot restored & committed to ${gs.branch} (${gs.shortSha})!`);
+          } else {
+            showToast(`Snapshot restored (${out.importedOrders || 0} orders imported)!`);
+          }
           return;
         }
         data = store.normalizeData(parsed);
