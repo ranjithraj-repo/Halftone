@@ -349,20 +349,20 @@
         "alt": "Open A4 landscape daily journal"
       }
     },
-    "stickers": {
-      "label": "Stickers",
-      "desc": "Print your moments. Stick them in. Size A and Size B photo stickers — choose stamp-ridged or clean plain edges.",
-      "image": {
-        "id": "/uploads/mxwz52f9-4bc6bfb22a9b31de.png",
-        "alt": "Curated square journal photo stickers on desk"
-      }
-    },
     "notes": {
       "label": "Notes",
       "desc": "Explore our notes collection.",
       "image": {
         "id": "/uploads/mxwz5btm-07579e3cf27344d8.png",
         "alt": "Notes"
+      }
+    },
+    "stickers": {
+      "label": "Stickers",
+      "desc": "Print your moments. Stick them in. Size A and Size B photo stickers — choose stamp-ridged or clean plain edges.",
+      "image": {
+        "id": "/uploads/mxwz52f9-4bc6bfb22a9b31de.png",
+        "alt": "Curated square journal photo stickers on desk"
       }
     }
   },
@@ -1629,7 +1629,7 @@
       "sku": "HT-ST-A",
       "category": "stickers",
       "badge": "Size A · Stamp / Plain",
-      "featured": true,
+      "featured": false,
       "shortDesc": "Print your moments, stick them in — Size A journal stickers in two choosable edge finishes: Stamp Ridges or Plain Clean Edge.",
       "description": "A little detail makes a memory. Crafted especially to fit the numbered daily grids of your Daily Journal / Memory Journal in Size A.\n\nChoose between Stamp Finish (with perforation-like criss-cross ridges like vintage postage stamps) or Plain Finish (clean straight-cut edges without ridges). Exact Size A dimensions and pack quantities are being confirmed ahead of studio release.",
       "specs": [
@@ -1687,7 +1687,7 @@
       "name": "Dark Mode Notebook",
       "mode": "hand-crafted",
       "productType": "standalone",
-      "price": 450,
+      "price": 0,
       "compareAtPrice": 0,
       "showCompareAtPrice": false,
       "offerTag": "Made for White Pens",
@@ -1862,7 +1862,7 @@
       "sku": "HT-MTC-01",
       "category": "calendars",
       "badge": "12 Months · New Tasks Every Month",
-      "featured": true,
+      "featured": false,
       "shortDesc": "A calendar that gives you a set of tasks to do each month.",
       "description": "Every month comes with its own set of tasks to do. Tick them off as you go and make each month count.",
       "specs": [
@@ -1980,5 +1980,5 @@
       ]
     }
   },
-  "_savedAt": 1797915833650
+  "_savedAt": 1797948997216
 }
