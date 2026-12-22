@@ -4,7 +4,7 @@
     "email": "hello@halftoned.in",
     "orderNotifyEmail": "hello@halftoned.in",
     "maintenanceMode": false,
-    "qaMode": true,
+    "qaMode": false,
     "shippingFee": 0,
     "freeShippingThreshold": 500,
     "visibleModes": "hand-crafted",
@@ -1980,5 +1980,5 @@
       ]
     }
   },
-  "_savedAt": 1797915621502
+  "_savedAt": 1797915833650
 }
