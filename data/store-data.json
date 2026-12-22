@@ -257,7 +257,7 @@
           "secondaryCtaLabel": "Browse Categories",
           "secondaryCtaHref": "#categories",
           "hero": {
-            "id": "/uploads/mxwzckbj-8fc28f92c7669a9f.png",
+            "id": "/uploads/mxy8enmq-a5ab9363c2e05ee3.png",
             "alt": "Printer holding a silk screen frame near a window",
             "caption": "52 Weeks · One Page Each"
           }
@@ -1683,6 +1683,160 @@
       ]
     },
     {
+      "id": "dark-mode-notebook",
+      "name": "Dark Mode Notebook",
+      "mode": "hand-crafted",
+      "productType": "standalone",
+      "price": 450,
+      "compareAtPrice": 0,
+      "showCompareAtPrice": false,
+      "offerTag": "Made for White Pens",
+      "showOfferTag": true,
+      "soldOut": false,
+      "launchingSoon": true,
+      "useCustomThumbnail": false,
+      "thumbnailImage": {
+        "id": "",
+        "alt": "New stationery piece"
+      },
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": "",
+        "tiers": [
+          {
+            "minQty": 10,
+            "discountPercent": 50
+          }
+        ]
+      },
+      "costPrice": 0,
+      "suggestedHeading": "",
+      "suggestedProductIds": [],
+      "sku": "HT-DMN-01",
+      "category": "notes",
+      "badge": "A5 · 128 Dark Pages",
+      "featured": false,
+      "shortDesc": "An A5 notebook with dark pages, made for writing with white pens.",
+      "description": "Most notebooks give you white paper and dark ink. This one flips it. Every page is dark, so your white pen stands out. Inside are 64 sheets (128 pages) of 120 GSM paper, spine-stitched into a 300 GSM wrapper. A5 in size, easy to carry and easy to fill.",
+      "specs": [
+        [
+          "Size",
+          "A5 (148 × 210 mm)"
+        ],
+        [
+          "Pages",
+          "128 pages (64 sheets)"
+        ],
+        [
+          "Paper",
+          "120 GSM dark pages"
+        ],
+        [
+          "Wrapper",
+          "300 GSM wrapper"
+        ],
+        [
+          "Binding",
+          "Spine-stitched"
+        ],
+        [
+          "Use",
+          "Write with white pens"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "Dark Mode Notebook",
+          "caption": "Front view"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "shipping": {
+        "weightKg": 0.3,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": []
+    },
+    {
+      "id": "weekly-planner-notebook",
+      "name": "Weekly Planner Notebook",
+      "mode": "hand-crafted",
+      "productType": "standalone",
+      "price": 0,
+      "compareAtPrice": 0,
+      "showCompareAtPrice": false,
+      "offerTag": "One Week, One Spread",
+      "showOfferTag": true,
+      "soldOut": false,
+      "launchingSoon": true,
+      "useCustomThumbnail": false,
+      "thumbnailImage": {
+        "id": "",
+        "alt": "New stationery piece"
+      },
+      "bulkDiscount": {
+        "enabled": true,
+        "minQty": 10,
+        "discountPercent": 50,
+        "label": "",
+        "tiers": [
+          {
+            "minQty": 10,
+            "discountPercent": 50
+          }
+        ]
+      },
+      "costPrice": 0,
+      "suggestedHeading": "",
+      "suggestedProductIds": [],
+      "sku": "HT-WPN-01",
+      "category": "notes",
+      "badge": "A5 · Full Year, Week by Week",
+      "featured": false,
+      "shortDesc": "An A5 weekly planner notebook that opens to one full week at a time, for every week of the year.",
+      "description": "Open it and your whole week is in front of you. The left and right pages work together as one spread with 8 boxes: one for the week name and one for each of the 7 days. Every week of the year gets its own spread, so you can plan the days ahead and look back on the ones you finished.",
+      "specs": [
+        [
+          "Size",
+          "A5 (148 × 210 mm)"
+        ],
+        [
+          "Layout",
+          "One week across the left and right pages"
+        ],
+        [
+          "Boxes",
+          "8 per week: 1 week name + 7 days"
+        ],
+        [
+          "Duration",
+          "Every week of the year"
+        ]
+      ],
+      "images": [
+        {
+          "id": "photo-1543168256-4ae2229821f1",
+          "alt": "Weekly Planner Notebook",
+          "caption": "Front view"
+        }
+      ],
+      "colors": [],
+      "textures": [],
+      "shipping": {
+        "weightKg": 0.25,
+        "lengthCm": 22,
+        "breadthCm": 16,
+        "heightCm": 2
+      },
+      "reviews": []
+    },
+    {
       "id": "trip-based-calendar",
       "name": "Monthly Task Calendar",
       "mode": "hand-crafted",
@@ -1826,5 +1980,5 @@
       ]
     }
   },
-  "_savedAt": 1797839722803
+  "_savedAt": 1797915603107
 }
